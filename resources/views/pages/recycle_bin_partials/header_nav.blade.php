@@ -1,6 +1,6 @@
 @php
     $modulesList = [
-        ['id' => 'astap', 'name' => 'Master ASTAP', 'icon' => '📦', 'desc' => 'Paket Pengadaan & Register NIBAR Individual'],
+        ['id' => 'sk_penghapusan', 'name' => 'SK Penghapusan', 'icon' => '📋', 'desc' => 'Penghapusan Resmi BMD & Register NIBAR (Kolom 11 RMB)'],
         ['id' => 'unit', 'name' => 'Unit & Paviliun', 'icon' => '🏥', 'desc' => 'Ruangan, Paviliun & Lokasi Penempatan RSUD'],
         ['id' => 'distribusi', 'name' => 'Distribusi Aset', 'icon' => '🚚', 'desc' => 'Pengajuan & Dokumen BAST Distribusi Antar-Ruang'],
         ['id' => 'mutasi', 'name' => 'Mutasi Aset', 'icon' => '🔄', 'desc' => 'Mutasi Internal (Ruangan) & Eksternal (OPD)'],

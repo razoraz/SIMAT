@@ -83,6 +83,10 @@
                                                 <span x-text="item.item_count + ' Register NIBAR'"></span>
                                             </span>
                                             <span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-slate-800/80 text-slate-300 border border-slate-700/60" x-text="item.category"></span>
+                                            <template x-if="item.tipe_hapus === 'sk_penghapusan'">
+                                                <span class="px-2 py-0.5 rounded text-[9.5px] font-mono font-bold bg-rose-500/15 text-rose-300 border border-rose-500/35"
+                                                      x-text="'📋 SK: ' + (item.nomor_sk_penghapusan || '-')"></span>
+                                            </template>
                                         </div>
                                     </td>
                                     <td class="px-4 py-4">

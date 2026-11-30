@@ -220,7 +220,14 @@ class RmbController extends Controller
         $grandTotal = $subtotals['KIB A']; // Struktur sama
 
         // 1. Ambil Seluruh Data ASTAP untuk tahun berjalan (atau seluruh tahun jika $tahun === null)
-        $astapQuery = Astap::where('is_deleted', 0)
+        //    Sertakan aset tahun berjalan yang dihapus resmi melalui SK Penghapusan agar perolehan awalnya tetap tercatat sebelum dikurangi di Kolom 11 (c9_sk_penghapusan).
+        $astapQuery = Astap::where(function ($q) {
+                $q->where('is_deleted', 0)
+                  ->orWhere(function ($q2) {
+                      $q2->where('is_deleted', 1)
+                         ->where('tipe_hapus', 'sk_penghapusan');
+                  });
+            })
             ->when($tahun !== null, fn($q) => $q->where('tahun_perolehan', $tahun))
             ->with(['jenisAstap', 'belanjaModal', 'belanjaBarang', 'mutasiEksternalMasuk']);
 
@@ -273,6 +280,68 @@ class RmbController extends Controller
             ->pluck('id')
             ->all();
 
+        // 2B. Ambil Data SK Penghapusan Resmi (Penghapusan Penuh ASTAP & Penghapusan Parsial per-NIBAR)
+        $skPenghapusanFullAstaps = Astap::where('is_deleted', 1)
+            ->where('tipe_hapus', 'sk_penghapusan')
+            ->with(['jenisAstap', 'allRegisters'])
+            ->get()
+            ->filter(function ($a) use ($tahun, $triwulan) {
+                $refDate = $a->tanggal_sk_penghapusan ?: $a->deleted_at;
+                $dt = $refDate ? \Carbon\Carbon::parse($refDate) : null;
+                if ($tahun !== null) {
+                    $yr = $dt ? (int) $dt->year : (int) ($a->tahun_perolehan ?: 0);
+                    if ($yr !== (int) $tahun) {
+                        return false;
+                    }
+                }
+                if ($triwulan !== 'all') {
+                    $tw = $dt ? (intdiv($dt->month - 1, 3) + 1) : 1;
+                    if ($tw !== (int) $triwulan) {
+                        return false;
+                    }
+                }
+                return true;
+            })
+            ->values();
+
+        $skPenghapusanPartialRegs = \App\Models\AstapRegister::where('is_deleted', 1)
+            ->where('tipe_hapus', 'sk_penghapusan')
+            ->whereHas('astap', fn($q) => $q->where('is_deleted', 0))
+            ->with(['astap.jenisAstap', 'astap.allRegisters'])
+            ->get()
+            ->filter(function ($r) use ($tahun, $triwulan) {
+                $refDate = $r->tanggal_sk_penghapusan ?: $r->deleted_at;
+                $dt = $refDate ? \Carbon\Carbon::parse($refDate) : null;
+                if ($tahun !== null) {
+                    $yr = $dt ? (int) $dt->year : (int) ($r->tahun_perolehan ?: ($r->astap?->tahun_perolehan ?: 0));
+                    if ($yr !== (int) $tahun) {
+                        return false;
+                    }
+                }
+                if ($triwulan !== 'all') {
+                    $tw = $dt ? (intdiv($dt->month - 1, 3) + 1) : 1;
+                    if ($tw !== (int) $triwulan) {
+                        return false;
+                    }
+                }
+                return true;
+            })
+            ->values();
+
+        // Hitung nilai SK Penghapusan parsial per astap_id untuk mengembalikan nilai awal perolehan tahun berjalan
+        $skPartialValueByAstap = [];
+        foreach ($skPenghapusanPartialRegs as $reg) {
+            $parent = $reg->astap;
+            if (!$parent) continue;
+            $unitVal = (float) ($parent->harga_satuan ?: 0);
+            if ($unitVal <= 0) {
+                $totalRegs = max(1, $parent->allRegisters ? $parent->allRegisters->count() : 1);
+                $activeCount = max(1, (int) ($parent->jumlah_volume ?: 1));
+                $unitVal = (float) ($parent->total_realisasi ?: 0) / $activeCount;
+            }
+            $skPartialValueByAstap[$parent->id] = ($skPartialValueByAstap[$parent->id] ?? 0.0) + $unitVal;
+        }
+
         // 3. Akumulasi Belanja Modal & Penambahan dari ASTAP Tahun Berjalan
         foreach ($astaps as $astap) {
             // Jika aset mengalami KOREKSI_REKENING pada tahun ini, akui perolehan awalnya di rekening ASAL sebelum mutasi pindah KIB
@@ -289,6 +358,9 @@ class RmbController extends Controller
             if (!$code || !isset($rows[$code])) continue;
 
             $val = (float) ($astap->total_realisasi ?: ($astap->jumlah_anggaran ?: 0));
+            if (!empty($skPartialValueByAstap[$astap->id])) {
+                $val += (float) $skPartialValueByAstap[$astap->id];
+            }
 
             // Jika aset memiliki transaksi penyesuaian nilai (KOREKSI_LAIN atau extracom_info) pada periode ini,
             // kembalikan nilai awal ke nilai semula sebelum perubahan agar mutasi tambah/kurang neto akurat
@@ -502,6 +574,57 @@ class RmbController extends Controller
             }
         }
 
+        // 4B. Akumulasi SK Penghapusan Resmi (Kolom 11: c9_sk_penghapusan)
+        foreach ($skPenghapusanFullAstaps as $skAstap) {
+            $code = $this->resolveRmbCodeForAstap($skAstap, $defs);
+            if (!$code || !isset($rows[$code])) {
+                continue;
+            }
+            $val = (float) ($skAstap->total_realisasi ?: ($skAstap->jumlah_anggaran ?: 0));
+            if ($val <= 0) {
+                continue;
+            }
+            $isNonIntrakom = (bool) $skAstap->is_extracomtable
+                || in_array(strtoupper(trim((string) $skAstap->category)), ['EXTRACOM', 'EKSTRAKOMPTABEL', 'ASET LAIN', 'ASET LAIN-LAIN', 'ASET LAINNYA', 'KEMITRAAN', 'ATB'], true)
+                || str_starts_with(trim((string) $skAstap->kode_108), '1.5.');
+            if ($isNonIntrakom) {
+                continue;
+            }
+            if ($tahun !== null && (int) $skAstap->tahun_perolehan < $tahun) {
+                $rows[$code]['saldo_awal'] += $val;
+            }
+            $rows[$code]['c9_sk_penghapusan'] += $val;
+        }
+
+        foreach ($skPenghapusanPartialRegs as $skReg) {
+            $parent = $skReg->astap;
+            if (!$parent) {
+                continue;
+            }
+            $code = $this->resolveRmbCodeForAstap($parent, $defs);
+            if (!$code || !isset($rows[$code])) {
+                continue;
+            }
+            $isNonIntrakom = (bool) $parent->is_extracomtable
+                || in_array(strtoupper(trim((string) $parent->category)), ['EXTRACOM', 'EKSTRAKOMPTABEL', 'ASET LAIN', 'ASET LAIN-LAIN', 'ASET LAINNYA', 'KEMITRAAN', 'ATB'], true)
+                || str_starts_with(trim((string) $parent->kode_108), '1.5.');
+            if ($isNonIntrakom) {
+                continue;
+            }
+            $unitVal = (float) ($parent->harga_satuan ?: 0);
+            if ($unitVal <= 0) {
+                $activeCount = max(1, (int) ($parent->jumlah_volume ?: 1));
+                $unitVal = (float) ($parent->total_realisasi ?: 0) / $activeCount;
+            }
+            if ($unitVal <= 0) {
+                continue;
+            }
+            if ($tahun !== null && (int) $parent->tahun_perolehan < $tahun) {
+                $rows[$code]['saldo_awal'] += $unitVal;
+            }
+            $rows[$code]['c9_sk_penghapusan'] += $unitVal;
+        }
+
         // 5. Hitung Total Penambahan, Total Pengurangan, Saldo Akhir, dan Subtotals
         foreach ($rows as $code => &$r) {
             $r['total_penambahan'] = $r['c1_belanja_modal']
@@ -699,6 +822,9 @@ class RmbController extends Controller
             }
 
             $val = (float) ($astap->total_realisasi ?: ($astap->jumlah_anggaran ?: 0));
+            if (!empty($skPartialValueByAstap[$astap->id])) {
+                $val += (float) $skPartialValueByAstap[$astap->id];
+            }
             if (isset($reklasByAstap[$astap->id])) {
                 $firstKor = $reklasByAstap[$astap->id]->firstWhere('jenis_reklas', 'KOREKSI_LAIN');
                 $firstInfo = $firstKor?->spesifikasi_baru['koreksi_info'] ?? null;

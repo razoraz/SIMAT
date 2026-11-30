@@ -14,6 +14,7 @@ class AstapRegister extends Model
     protected $casts = [
         'is_deleted' => 'integer',
         'deleted_at' => 'datetime',
+        'tanggal_sk_penghapusan' => 'date',
     ];
 
     protected $hidden = [

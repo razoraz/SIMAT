@@ -2772,7 +2772,7 @@ class ReklasifikasiController extends Controller
                                 $stdKondisi = 'Kurang Baik';
                             }
                             $regToMove->kondisi = $stdKondisi;
-                            $regToMove->status  = ($stdKondisi === 'Baik') ? 'Tersedia' : 'Rusak Berat';
+                            $regToMove->status  = ($stdKondisi === 'Baik') ? 'Tersedia' : 'Tidak Tersedia';
                         }
                         $regToMove->save();
                         if (!$firstTransferredReg) {
@@ -2911,7 +2911,7 @@ class ReklasifikasiController extends Controller
                             $stdK = (stripos($rawK, 'Baik') !== false && stripos($rawK, 'Kurang') === false && stripos($rawK, 'Rusak') === false) ? 'Baik' : ((stripos($rawK, 'Kurang') !== false) ? 'Kurang Baik' : 'Rusak Berat');
                             $regUpdate['kondisi'] = $stdK;
                             if (\Illuminate\Support\Facades\Schema::hasColumn('astap_registers', 'status')) {
-                                $regUpdate['status']  = ($stdK === 'Baik') ? 'Tersedia' : 'Rusak Berat';
+                                $regUpdate['status']  = ($stdK === 'Baik') ? 'Tersedia' : 'Tidak Tersedia';
                             }
                         } elseif (!empty($astap->kondisi)) {
                             $regUpdate['kondisi'] = $astap->kondisi;

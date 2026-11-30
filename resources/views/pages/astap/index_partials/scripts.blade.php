@@ -5285,21 +5285,30 @@
             return matchYear && matchTw;
         });
 
-        // Filter data pengurangan aset tetap (Recycle Bin / is_deleted = 1) berdasarkan Tahun dan Triwulan
-        let filteredDeletedAstaps = rawDeletedAstaps.filter(item => {
-            const matchYear = filterYear === 'all' || String(item.deleted_year) === String(filterYear) || String(item.tahun_perolehan) === String(filterYear);
+        // Filter data pengurangan aset tetap (Recycle Bin is_deleted = 1, Hibah Keluar, & Mutasi Eksternal Keluar) berdasarkan Tahun dan Triwulan
+        window.normalizePenguranganTw = window.normalizePenguranganTw || function(twStr) {
+            const raw = String(twStr || 'TWI').replace(/[\s_]/g, '').toUpperCase();
+            const alias = { 'TW1': 'TWI', '1': 'TWI', 'I': 'TWI', 'TW2': 'TWII', '2': 'TWII', 'II': 'TWII', 'TW3': 'TWIII', '3': 'TWIII', 'III': 'TWIII', 'TW4': 'TWIV', '4': 'TWIV', 'IV': 'TWIV' };
+            return alias[raw] || raw;
+        };
+        window.matchesPenguranganPeriod = window.matchesPenguranganPeriod || function(item, targetYear, targetTw) {
+            const yr = String(targetYear || 'all');
+            let matchYear = true;
+            if (yr !== 'all') {
+                if (item.reduction_source) {
+                    matchYear = String(item.deleted_year || '') === yr;
+                } else {
+                    matchYear = String(item.deleted_year || '') === yr || String(item.tahun_perolehan || '') === yr;
+                }
+            }
+            const tw = String(targetTw || 'all');
             let matchTw = true;
-            if (filterTw !== 'all') {
-                const targetKey = filterTw.replace(/[\s_]/g, '').toUpperCase();
-                const itemTw = (item.deleted_tw || item.triwulan || 'TWI').replace(/[\s_]/g, '').toUpperCase();
-                matchTw = (itemTw === targetKey) ||
-                          (targetKey === 'TWI' && itemTw === 'TW1') || (targetKey === 'TW1' && itemTw === 'TWI') ||
-                          (targetKey === 'TWII' && itemTw === 'TW2') || (targetKey === 'TW2' && itemTw === 'TWII') ||
-                          (targetKey === 'TWIII' && itemTw === 'TW3') || (targetKey === 'TW3' && itemTw === 'TWIII') ||
-                          (targetKey === 'TWIV' && itemTw === 'TW4') || (targetKey === 'TW4' && itemTw === 'TWIV');
+            if (tw !== 'all') {
+                matchTw = window.normalizePenguranganTw(item.deleted_tw || item.triwulan || 'TWI') === window.normalizePenguranganTw(tw);
             }
             return matchYear && matchTw;
-        });
+        };
+        let filteredDeletedAstaps = rawDeletedAstaps.filter(item => window.matchesPenguranganPeriod(item, filterYear, filterTw));
 
         // Label Dinamis untuk Periode Laporan
         let twLabel = "KESELURUHAN (TAHUNAN)";
@@ -5835,7 +5844,7 @@
 
         // =========================================================================
         // SHEET 2: 2. DAFTAR PENGURANGAN AT RSDK (Template Resmi 14 Kolom)
-        // Data diambil murni dari Recycle Bin (is_deleted = 1), tanpa belanja modal 2-5
+        // Data diambil dari Recycle Bin (is_deleted = 1), Hibah Keluar, & Mutasi Eksternal Keluar
         // =========================================================================
         let sheet2Rows = [
             ["PEMERINTAH KABUPATEN BONDOWOSO"],
@@ -5893,16 +5902,21 @@
             { code: 'KIB D', label: 'Jalan, Irigasi dan Jaringan' },
             { code: 'KIB E', label: 'Aset Tetap Lainnya' },
             { code: 'KIB F', label: 'Konstruksi Dalam Pengerjaan' },
+            { code: 'KEMITRAAN', label: 'Kemitraan dengan Pihak Ketiga' },
             { code: 'ATB', label: 'Aset Tak Berwujud' },
+            { code: 'ASET LAIN', label: 'Aset Lain-Lain' },
             { code: 'EXTRACOM', label: 'Aset Ekstrakomptabel' }
         ];
 
         s2Categories.forEach(cat => {
             const catItems = filteredDeletedAstaps.filter(item => {
-                if (cat.code === 'EXTRACOM') return item.is_extracomtable;
-                if (item.is_extracomtable) return false;
-                const c = (item.category || '').toUpperCase();
+                const c = (item.category || '').toUpperCase().trim();
+                const isExtracomItem = Boolean(item.is_extracomtable) || c === 'EXTRACOM';
+                if (cat.code === 'EXTRACOM') return isExtracomItem;
+                if (isExtracomItem) return false;
                 if (cat.code === 'ATB') return c === 'ATB' || c === 'ASET TAK BERWUJUD';
+                if (cat.code === 'ASET LAIN') return c === 'ASET LAIN' || c === 'ASET LAIN-LAIN' || c === 'ASET LAINNYA';
+                if (cat.code === 'KEMITRAAN') return c === 'KEMITRAAN';
                 return c === cat.code || c.startsWith(cat.code);
             });
 
@@ -5964,7 +5978,9 @@
                         const regNibar = reg.nibar || reg.no_register || item.nibar || item.no_register || "-";
                         const regKondisi = reg.kondisi || item.kondisi || "RB";
                         const vol = 1;
-                        const nilai = registers.length > 1 ? (item.harga_satuan || (item.total_realisasi_num / registers.length) || 0) : (item.total_realisasi_num || item.harga_satuan || 0);
+                        const nilai = (reg.nilai_aset !== undefined && reg.nilai_aset !== null)
+                            ? (parseFloat(reg.nilai_aset) || 0)
+                            : (registers.length > 1 ? (item.harga_satuan || (item.total_realisasi_num / registers.length) || 0) : (item.total_realisasi_num || item.harga_satuan || 0));
                         pushSheet2Row(
                             item.kode_barang,
                             regNibar,
@@ -14525,7 +14541,10 @@
                     if (isRekap && this.exportRekapSheet === 'sheet2') {
                         const deletedItems = window.__simatDeletedAstaps || [];
                         return deletedItems.filter(item => {
-                            const matchYear = fYear === 'all' || String(item.deleted_year) === String(fYear) || String(item.tahun_perolehan) === String(fYear);
+                            if (typeof window.matchesPenguranganPeriod === 'function') {
+                                return window.matchesPenguranganPeriod(item, fYear, fTw);
+                            }
+                            const matchYear = fYear === 'all' || (item.reduction_source ? String(item.deleted_year) === String(fYear) : (String(item.deleted_year) === String(fYear) || String(item.tahun_perolehan) === String(fYear)));
                             const itemTw = item.deleted_tw || item.triwulan || 'TWI';
                             return matchYear && isTwMatch(itemTw, fTw);
                         }).length;
@@ -14961,6 +14980,48 @@
                 isDeleting: false,
                 deleteAlasan: '',
 
+                // Modal SK Penghapusan Resmi BMD (Multi-Barang)
+                showSkPenghapusanModal: false,
+                skSearchQuery: '',
+                skSelectedItems: [],
+                skNomor: '',
+                skTanggal: '',
+                isSubmittingSkPenghapusan: false,
+
+                get skFilteredAssets() {
+                    const q = (this.skSearchQuery || '').trim().toLowerCase();
+                    const list = Array.isArray(this.astaps) ? this.astaps : [];
+                    const filtered = q === ''
+                        ? list
+                        : list.filter(a => {
+                            const nama = String(a.nama_barang || '').toLowerCase();
+                            const kode = String(a.kode_barang || a.kode_108 || '').toLowerCase();
+                            const thn = String(a.tahun_perolehan || '').toLowerCase();
+                            const cat = String(a.category || '').toLowerCase();
+                            return nama.includes(q) || kode.includes(q) || thn.includes(q) || cat.includes(q);
+                        });
+                    return filtered.slice(0, 50);
+                },
+
+                get skTotalUnitsSelected() {
+                    return (this.skSelectedItems || []).reduce((sum, entry) => {
+                        const regs = Array.isArray(entry.asset?.registers) ? entry.asset.registers : [];
+                        return sum + (regs.length > 0 ? (entry.registerIds || []).length : (Number(entry.asset?.jumlah_volume) || 1));
+                    }, 0);
+                },
+
+                get skTotalNilaiFormatted() {
+                    const total = (this.skSelectedItems || []).reduce((sum, entry) => {
+                        const a = entry.asset || {};
+                        const regs = Array.isArray(a.registers) ? a.registers : [];
+                        const totalVal = Number(a.total_realisasi_num || 0) || Number(String(a.total_realisasi || '0').replace(/[^\d]/g, '')) || 0;
+                        if (regs.length === 0) return sum + totalVal;
+                        const selectedCount = (entry.registerIds || []).length;
+                        return sum + ((totalVal / Math.max(1, regs.length)) * selectedCount);
+                    }, 0);
+                    return 'Rp ' + Math.round(total).toLocaleString('id-ID');
+                },
+
                 getPlacementSummary(item) {
                     if (!item) return '-';
                     if (item.ruangan_tujuan) return item.ruangan_tujuan;
@@ -15288,6 +15349,117 @@
                     this.itemToDelete = item;
                     this.deleteAlasan = '';
                     this.showDeleteModal = true;
+                },
+
+                openSkPenghapusanModal() {
+                    this.skSearchQuery = '';
+                    this.skSelectedItems = [];
+                    this.skNomor = '';
+                    this.skTanggal = new Date().toISOString().slice(0, 10);
+                    this.isSubmittingSkPenghapusan = false;
+                    this.showSkPenghapusanModal = true;
+                },
+
+                isSkAssetSelected(astapId) {
+                    return (this.skSelectedItems || []).some(e => Number(e.asset?.id) === Number(astapId));
+                },
+
+                toggleSkAsset(asset) {
+                    if (!asset) return;
+                    if (this.isSkAssetSelected(asset.id)) {
+                        this.removeSkItem(asset.id);
+                    } else {
+                        const regs = Array.isArray(asset.registers) ? asset.registers : [];
+                        this.skSelectedItems.push({
+                            asset: asset,
+                            registerIds: regs.map(r => r.id)
+                        });
+                    }
+                },
+
+                removeSkItem(astapId) {
+                    this.skSelectedItems = (this.skSelectedItems || []).filter(e => Number(e.asset?.id) !== Number(astapId));
+                },
+
+                toggleItemSkRegisters(astapId, selectAll) {
+                    const entry = (this.skSelectedItems || []).find(e => Number(e.asset?.id) === Number(astapId));
+                    if (!entry) return;
+                    const regs = Array.isArray(entry.asset?.registers) ? entry.asset.registers : [];
+                    entry.registerIds = selectAll ? regs.map(r => r.id) : [];
+                },
+
+                async submitSkPenghapusan() {
+                    if (!this.skSelectedItems || this.skSelectedItems.length === 0 || this.isSubmittingSkPenghapusan) return;
+
+                    for (const entry of this.skSelectedItems) {
+                        const regs = Array.isArray(entry.asset?.registers) ? entry.asset.registers : [];
+                        if (regs.length > 0 && (!entry.registerIds || entry.registerIds.length === 0)) {
+                            this.showToast('Pilih minimal satu unit NIBAR untuk barang "' + (entry.asset?.nama_barang || 'Aset') + '".', 'error');
+                            return;
+                        }
+                    }
+
+                    if (!this.skNomor.trim() || !this.skTanggal) {
+                        this.showToast('Nomor SK dan Tanggal SK Penghapusan wajib diisi.', 'error');
+                        return;
+                    }
+
+                    this.isSubmittingSkPenghapusan = true;
+                    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+                    try {
+                        const res = await fetch('/astap/sk-penghapusan', {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': token,
+                                'Accept': 'application/json',
+                                'Content-Type': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            },
+                            body: JSON.stringify({
+                                nomor_sk: this.skNomor.trim(),
+                                tanggal_sk: this.skTanggal,
+                                items: this.skSelectedItems.map(entry => ({
+                                    astap_id: Number(entry.asset.id),
+                                    register_ids: (entry.registerIds || []).map(id => Number(id))
+                                }))
+                            })
+                        });
+
+                        const d = await res.json().catch(() => ({}));
+                        this.isSubmittingSkPenghapusan = false;
+
+                        if (res.ok && d.success !== false) {
+                            const results = Array.isArray(d.results) ? d.results : [];
+                            const fullDeletedIds = new Set(results.filter(r => r.mode === 'full').map(r => Number(r.astap_id)));
+                            const partialMap = new Map(
+                                results.filter(r => r.mode === 'partial').map(r => [Number(r.astap_id), new Set((r.register_ids || []).map(id => Number(id)))])
+                            );
+
+                            this.astaps = this.astaps
+                                .filter(a => !fullDeletedIds.has(Number(a.id)))
+                                .map(a => {
+                                    const removedSet = partialMap.get(Number(a.id));
+                                    if (!removedSet) return a;
+                                    const remainingRegs = (a.registers || []).filter(r => !removedSet.has(Number(r.id)));
+                                    return {
+                                        ...a,
+                                        registers: remainingRegs,
+                                        jumlah_volume: remainingRegs.length
+                                    };
+                                });
+
+                            this.showSkPenghapusanModal = false;
+                            this.skSelectedItems = [];
+                            this.showToast(d.message || 'SK Penghapusan berhasil diproses.', 'success');
+                        } else {
+                            this.showToast(d.message || 'Gagal memproses SK Penghapusan.', 'error');
+                        }
+                    } catch (err) {
+                        this.isSubmittingSkPenghapusan = false;
+                        console.error('submitSkPenghapusan error:', err);
+                        this.showToast('Terjadi kesalahan jaringan saat memproses SK Penghapusan.', 'error');
+                    }
                 },
 
                 async executeDelete() {

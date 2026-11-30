@@ -29,6 +29,16 @@
                             <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
                             <span>🔒 Tutup Buku</span>
                         </a>
+
+                        @if(Auth::user()?->role === 'master_admin' || Auth::user()?->canDo('astap', 'delete'))
+                        <!-- Tombol SK Penghapusan Resmi (Masuk Recycle Bin dengan tipe SK Penghapusan) -->
+                        <button type="button" @click="openSkPenghapusanModal()"
+                            title="Penghapusan Resmi Aset Tetap berdasarkan SK Penghapusan (Masuk Recycle Bin & Kolom 11 RMB)"
+                            class="px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 sm:gap-2 shadow-sm cursor-pointer active:scale-95 bg-rose-950/60 hover:bg-rose-900/60 text-rose-300 hover:text-rose-200 border-rose-500/35 hover:border-rose-400/60 shrink-0">
+                            <span class="w-2 h-2 rounded-full bg-rose-400 animate-pulse"></span>
+                            <span>📋 SK Penghapusan</span>
+                        </button>
+                        @endif
                     </div>
                 </div>
 

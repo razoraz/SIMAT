@@ -36,6 +36,9 @@
         <!-- 7b. Modal Konfirmasi Pindahkan ke Tong Sampah (Sesuai Mutasi Eksternal) -->
         @include('pages.astap.index_partials.modal_delete')
 
+        <!-- 7c. Modal SK Penghapusan Resmi BMD -->
+        @include('pages.astap.index_partials.modal_sk_penghapusan')
+
         <!-- 8. Modal Pilih Tahun & Triwulan untuk Ekspor Excel -->
         @include('pages.astap.index_partials.modal_export_excel')
 

@@ -29,9 +29,9 @@ class RecycleBinController extends Controller
     {
         Carbon::setLocale('id');
         $user = Auth::user();
-        $activeTab = $request->query('tab', 'astap');
-        if ($activeTab === 'bast') {
-            $activeTab = 'astap';
+        $activeTab = $request->query('tab', 'sk_penghapusan');
+        if ($activeTab === 'bast' || $activeTab === 'astap') {
+            $activeTab = 'sk_penghapusan';
         }
 
         // =========================================================================
@@ -224,6 +224,10 @@ class RecycleBinController extends Controller
         // =========================================================================
         $rawDeletedBelanjaModals = Astap::onlyDeleted()
             ->where(function ($q) {
+                $q->whereNull('tipe_hapus')
+                  ->orWhere('tipe_hapus', '!=', 'sk_penghapusan');
+            })
+            ->where(function ($q) {
                 $q->whereNull('sumber_dana')
                   ->orWhere('sumber_dana', 'belanja_modal');
             })
@@ -282,7 +286,10 @@ class RecycleBinController extends Controller
                 'jenis_pengadaan'      => $a->jenisPengadaan?->nama ?: '-',
                 'item_count'           => $regCount,
                 'items'                => $registersMapped,
-                'status_terakhir'      => 'Terhapus',
+                'tipe_hapus'           => $a->tipe_hapus,
+                'nomor_sk_penghapusan' => $a->nomor_sk_penghapusan,
+                'tanggal_sk_penghapusan' => $a->tanggal_sk_penghapusan ? Carbon::parse($a->tanggal_sk_penghapusan)->locale('id')->translatedFormat('d M Y') : null,
+                'status_terakhir'      => $a->tipe_hapus === 'sk_penghapusan' ? 'SK Penghapusan' : 'Terhapus',
                 ...$this->formatDeletedInfo($a->deleted_at, $a->deleted_by),
             ];
         });
@@ -291,6 +298,10 @@ class RecycleBinController extends Controller
         // 2B. DATA TERHAPUS: REGISTER NIBAR BELANJA MODAL INDIVIDUAL
         // =========================================================================
         $rawDeletedBelanjaModalNibars = AstapRegister::onlyDeleted()
+            ->where(function ($q) {
+                $q->whereNull('tipe_hapus')
+                  ->orWhere('tipe_hapus', '!=', 'sk_penghapusan');
+            })
             ->whereHas('astap', function ($q) {
                 $q->where('is_deleted', 0)
                   ->where(function ($sq) {
@@ -324,12 +335,17 @@ class RecycleBinController extends Controller
             ];
         });
 
+
         // =========================================================================
         // 2C. DATA TERHAPUS: MASTER ASTAP
         // =========================================================================
         // Sesuai Opsi 1: Aset dari pelimpahan masuk yang dibatalkan tidak masuk Recycle Bin
         // karena belum resmi menjadi aset RSUD dan riwayatnya sudah tercatat di Mutasi Eksternal.
         $rawDeletedAstaps = Astap::onlyDeleted()
+            ->where(function ($q) {
+                $q->whereNull('tipe_hapus')
+                  ->orWhere('tipe_hapus', '!=', 'sk_penghapusan');
+            })
             ->whereDoesntHave('mutasiEksternals', function ($q) {
                 $q->where('status', 'Dibatalkan');
             })
@@ -393,6 +409,10 @@ class RecycleBinController extends Controller
         // =========================================================================
         // Hanya tampilkan register yang dihapus satuan dari paket pengadaan yang masih aktif di katalog
         $rawDeletedNibars = AstapRegister::onlyDeleted()
+            ->where(function ($q) {
+                $q->whereNull('tipe_hapus')
+                  ->orWhere('tipe_hapus', '!=', 'sk_penghapusan');
+            })
             ->whereHas('astap', function ($q) {
                 $q->where('is_deleted', 0);
             })
@@ -420,6 +440,158 @@ class RecycleBinController extends Controller
                 ...$this->formatDeletedInfo($r->deleted_at, $r->deleted_by),
             ];
         });
+
+        // =========================================================================
+        // 2C. DATA TERHAPUS RESMI: SK PENGHAPUSAN (DIKELOMPOKKAN PER NOMOR SK)
+        // =========================================================================
+        $rawSkAstaps = Astap::onlyDeleted()
+            ->where('tipe_hapus', 'sk_penghapusan')
+            ->with(['jenisAstap', 'registers.unit'])
+            ->latest('deleted_at')
+            ->latest('id')
+            ->get();
+
+        $rawSkPartialRegs = AstapRegister::onlyDeleted()
+            ->where('tipe_hapus', 'sk_penghapusan')
+            ->whereHas('astap', fn($q) => $q->where('is_deleted', 0))
+            ->with(['astap.jenisAstap', 'astap.allRegisters', 'unit'])
+            ->latest('deleted_at')
+            ->latest('id')
+            ->get();
+
+        $skGroups = [];
+        foreach ($rawSkAstaps as $a) {
+            $noSk = trim((string) ($a->nomor_sk_penghapusan ?: 'TANPA-NOMOR-SK'));
+            if (!isset($skGroups[$noSk])) {
+                $skGroups[$noSk] = [
+                    'nomor_sk'      => $noSk,
+                    'tanggal_sk'    => $a->tanggal_sk_penghapusan,
+                    'deleted_at'    => $a->deleted_at,
+                    'deleted_by'    => $a->deleted_by,
+                    'items'         => [],
+                    'astap_ids'     => [],
+                    'register_ids'  => [],
+                    'total_unit'    => 0,
+                    'total_nilai'   => 0.0,
+                ];
+            }
+            $regs = $a->registers->map(function ($r, $idx) {
+                return [
+                    'no'      => $idx + 1,
+                    'id'      => $r->id,
+                    'nibar'   => preg_replace('/^DEL_\d+_/', '', $r->nibar ?: ($r->no_register ?: '-')),
+                    'ruang'   => $r->ruang_pemegang ?: ($r->unit?->nama ?: 'Belum ditempatkan'),
+                    'kondisi' => $r->kondisi ?: 'Baik',
+                ];
+            })->values()->toArray();
+
+            $nilai = (float) ($a->total_realisasi ?: ($a->jumlah_anggaran ?: 0));
+            $unitCnt = max(1, count($regs) ?: (int) ($a->jumlah_volume ?: 1));
+
+            $skGroups[$noSk]['astap_ids'][] = $a->id;
+            $skGroups[$noSk]['total_unit'] += $unitCnt;
+            $skGroups[$noSk]['total_nilai'] += $nilai;
+            $skGroups[$noSk]['items'][] = [
+                'astap_id'        => $a->id,
+                'nama_barang'     => $a->nama_barang ?: 'Aset Tetap',
+                'kode_108'        => $a->kode_108 ?: ($a->jenisAstap?->sub_sub_rincian_objek ?: '-'),
+                'category'        => $a->category ?: 'KIB B',
+                'tahun'           => $a->tahun_perolehan ?: '-',
+                'mode'            => 'full',
+                'unit_count'      => $unitCnt,
+                'nilai_num'       => $nilai,
+                'nilai_formatted' => 'Rp ' . number_format($nilai, 0, ',', '.'),
+                'registers'       => $regs,
+            ];
+        }
+
+        // Kelompokkan register parsial berdasarkan nomor SK + astap_id
+        $partialBySkAndAstap = [];
+        foreach ($rawSkPartialRegs as $r) {
+            $noSk = trim((string) ($r->nomor_sk_penghapusan ?: 'TANPA-NOMOR-SK'));
+            $astapId = (int) $r->astap_id;
+            $partialBySkAndAstap[$noSk][$astapId][] = $r;
+        }
+        foreach ($partialBySkAndAstap as $noSk => $astapMap) {
+            foreach ($astapMap as $astapId => $regsList) {
+                $firstReg = $regsList[0];
+                $parent = $firstReg->astap;
+                if (!isset($skGroups[$noSk])) {
+                    $skGroups[$noSk] = [
+                        'nomor_sk'      => $noSk,
+                        'tanggal_sk'    => $firstReg->tanggal_sk_penghapusan,
+                        'deleted_at'    => $firstReg->deleted_at,
+                        'deleted_by'    => $firstReg->deleted_by,
+                        'items'         => [],
+                        'astap_ids'     => [],
+                        'register_ids'  => [],
+                        'total_unit'    => 0,
+                        'total_nilai'   => 0.0,
+                    ];
+                }
+                $unitVal = (float) ($parent?->harga_satuan ?: 0);
+                if ($unitVal <= 0 && $parent) {
+                    $activeCount = max(1, (int) ($parent->jumlah_volume ?: 1));
+                    $unitVal = (float) ($parent->total_realisasi ?: 0) / $activeCount;
+                }
+                $unitCnt = count($regsList);
+                $nilai = $unitVal * $unitCnt;
+
+                $regsMapped = collect($regsList)->map(function ($r, $idx) {
+                    return [
+                        'no'      => $idx + 1,
+                        'id'      => $r->id,
+                        'nibar'   => preg_replace('/^DEL_\d+_/', '', $r->nibar ?: ($r->no_register ?: 'REG-' . $r->id)),
+                        'ruang'   => $r->ruang_pemegang ?: ($r->unit?->nama ?: 'Belum ditempatkan'),
+                        'kondisi' => $r->kondisi ?: 'Baik',
+                    ];
+                })->values()->toArray();
+
+                foreach ($regsList as $r) {
+                    $skGroups[$noSk]['register_ids'][] = $r->id;
+                }
+                $skGroups[$noSk]['total_unit'] += $unitCnt;
+                $skGroups[$noSk]['total_nilai'] += $nilai;
+                $skGroups[$noSk]['items'][] = [
+                    'astap_id'        => $astapId,
+                    'nama_barang'     => $parent?->nama_barang ?: 'Aset Tetap',
+                    'kode_108'        => $parent?->kode_108 ?: ($parent?->jenisAstap?->sub_sub_rincian_objek ?: '-'),
+                    'category'        => $parent?->category ?: 'KIB B',
+                    'tahun'           => $parent?->tahun_perolehan ?: '-',
+                    'mode'            => 'partial',
+                    'unit_count'      => $unitCnt,
+                    'nilai_num'       => $nilai,
+                    'nilai_formatted' => 'Rp ' . number_format($nilai, 0, ',', '.'),
+                    'registers'       => $regsMapped,
+                ];
+            }
+        }
+
+        $deletedSkPenghapusans = collect(array_values($skGroups))->map(function ($g) {
+            $itemNames = collect($g['items'])->pluck('nama_barang')->values();
+            $ringkasan = $itemNames->count() <= 2
+                ? $itemNames->implode(', ')
+                : ($itemNames->take(2)->implode(', ') . ' (+' . ($itemNames->count() - 2) . ' lainnya)');
+            $tglSkFormatted = $g['tanggal_sk']
+                ? Carbon::parse($g['tanggal_sk'])->locale('id')->translatedFormat('d M Y')
+                : '-';
+
+            return [
+                'id'               => 'sk_' . md5($g['nomor_sk']),
+                'nomor_sk'         => $g['nomor_sk'],
+                'tanggal_sk'       => $tglSkFormatted,
+                'tanggal_sk_raw'   => $g['tanggal_sk'] ? Carbon::parse($g['tanggal_sk'])->format('Y-m-d') : null,
+                'total_barang'     => count($g['items']),
+                'total_unit'       => $g['total_unit'],
+                'total_nilai'      => 'Rp ' . number_format($g['total_nilai'], 0, ',', '.'),
+                'total_nilai_num'  => $g['total_nilai'],
+                'barang_ringkasan' => $ringkasan ?: '-',
+                'items'            => $g['items'],
+                'astap_ids'        => array_values(array_unique($g['astap_ids'])),
+                'register_ids'     => array_values(array_unique($g['register_ids'])),
+                ...$this->formatDeletedInfo($g['deleted_at'], $g['deleted_by']),
+            ];
+        })->values();
 
         // =========================================================================
         // 3. DATA TERHAPUS: DISTRIBUSI ASET
@@ -774,6 +946,7 @@ class RecycleBinController extends Controller
             ];
         });
 
+
         // 2) REGISTER NIBAR MUTASI EKSTERNAL INDIVIDUAL
         // Murni khusus unit fisik NIBAR yang dihapus satuan dari aset mutasi eksternal aktif di RSUD (tidak menduplikasi dokumen BAST terhapus)
         $hasMutasiRegTable = Schema::hasTable('mutasi_eksternal_registers');
@@ -840,6 +1013,7 @@ class RecycleBinController extends Controller
             ];
         });
 
+
         // 3) REGISTER NIBAR HIBAH INDIVIDUAL
         $rawDeletedHibahNibars = AstapRegister::onlyDeleted()
             ->whereHas('astap', function ($q) {
@@ -875,6 +1049,7 @@ class RecycleBinController extends Controller
                 ...$this->formatDeletedInfo($r->deleted_at, $r->deleted_by),
             ];
         });
+
 
         // 4) REGISTER NIBAR BELANJA BARANG INDIVIDUAL
         // Tampilkan seluruh register NIBAR belanja barang yang terhapus selama Faktur Belanja Barang masih aktif (belum dihapus faktur utuhnya)
@@ -916,6 +1091,7 @@ class RecycleBinController extends Controller
             ];
         });
 
+
         // =========================================================================
         // 9. STATISTIK TERPUSAT SELURUH MODUL
         // =========================================================================
@@ -931,6 +1107,7 @@ class RecycleBinController extends Controller
         $mutasiCount                = $mutasiInternalCount + $mutasiEksternalCount;
         $astapCount                 = $deletedAstaps->count();
         $nibarCount                 = $deletedNibars->count();
+        $skPenghapusanCount         = $deletedSkPenghapusans->count();
         $distribusiCount            = $deletedDistribusis->count();
         $hibahCount                 = $deletedHibahs->count();
         $hibahNibarCount            = $deletedHibahNibars->count();
@@ -944,7 +1121,7 @@ class RecycleBinController extends Controller
 
         $totalAllDeleted = $belanjaModalCount + $belanjaModalNibarCount 
             + $mutasiCount + $mutasiEksternalNibarCount 
-            + $astapCount + $nibarCount 
+            + $skPenghapusanCount 
             + $distribusiCount 
             + $hibahCount + $hibahNibarCount 
             + $kemitraanCount + $kemitraanNibarCount 
@@ -1000,13 +1177,12 @@ class RecycleBinController extends Controller
                 'color'       => 'emerald',
                 'ready'       => true,
             ],
-            'astap' => [
-                'name'        => 'Master ASTAP',
-                'icon'        => '📦',
-                'count'       => $astapCount,
-                'nibar_count' => $nibarCount,
-                'color'       => 'blue',
-                'ready'       => true,
+            'sk_penghapusan' => [
+                'name'  => 'SK Penghapusan',
+                'icon'  => '📋',
+                'count' => $skPenghapusanCount,
+                'color' => 'rose',
+                'ready' => true,
             ],
             'unit' => [
                 'name'  => 'Unit & Paviliun',
@@ -1082,6 +1258,7 @@ class RecycleBinController extends Controller
             'deletedMutasiEksternalNibars',
             'deletedAstaps',
             'deletedNibars',
+            'deletedSkPenghapusans',
             'deletedDistribusis',
             'deletedHibahs',
             'deletedHibahNibars',
@@ -3088,6 +3265,10 @@ class RecycleBinController extends Controller
         }
 
         $astap->restoreData();
+        $astap->tipe_hapus = null;
+        $astap->nomor_sk_penghapusan = null;
+        $astap->tanggal_sk_penghapusan = null;
+        $astap->save();
         foreach ($astap->allRegisters as $r) {
             $cleanNibar = $this->resolveCleanNibarForRestore($r, $astap, $allocatedNibars);
             $r->nibar = $cleanNibar;
@@ -3097,6 +3278,9 @@ class RecycleBinController extends Controller
             $r->deleted_by = null;
             $r->deleted_by_id = null;
             $r->deleted_at = null;
+            $r->tipe_hapus = null;
+            $r->nomor_sk_penghapusan = null;
+            $r->tanggal_sk_penghapusan = null;
             $r->save();
         }
 
@@ -3144,6 +3328,81 @@ class RecycleBinController extends Controller
             || \App\Models\AstapMutasiRegister::whereIn('astap_register_id', $ids)
             ->whereHas('mutasi', fn($q) => $q->where('is_deleted', 0))
             ->exists();
+    }
+
+    /**
+     * Pulihkan seluruh aset & unit NIBAR yang tergabung dalam 1 Nomor SK Penghapusan
+     */
+    public function restoreSkPenghapusan(Request $request)
+    {
+        $request->validate([
+            'nomor_sk' => 'required|string|max:255',
+        ]);
+
+        $nomorSk = trim((string) $request->input('nomor_sk'));
+        $restoredAssets = 0;
+        $restoredUnits = 0;
+
+        DB::transaction(function () use ($nomorSk, &$restoredAssets, &$restoredUnits) {
+            $allocatedNibars = [];
+
+            // 1. Pulihkan aset induk yang dihapus penuh berdasarkan SK ini
+            $fullAstaps = Astap::onlyDeleted()
+                ->where('tipe_hapus', 'sk_penghapusan')
+                ->where('nomor_sk_penghapusan', $nomorSk)
+                ->with('allRegisters')
+                ->get();
+
+            foreach ($fullAstaps as $astap) {
+                $restoredUnits += $this->restoreAstapWithRegisters($astap, $allocatedNibars);
+                $restoredAssets++;
+            }
+
+            // 2. Pulihkan register NIBAR parsial yang dihapus berdasarkan SK ini
+            $partialRegs = AstapRegister::onlyDeleted()
+                ->where('tipe_hapus', 'sk_penghapusan')
+                ->where('nomor_sk_penghapusan', $nomorSk)
+                ->whereHas('astap', fn($q) => $q->where('is_deleted', 0))
+                ->with('astap.allRegisters')
+                ->get();
+
+            $touchedParents = [];
+            foreach ($partialRegs as $r) {
+                $parent = $r->astap;
+                $cleanNibar = $this->resolveCleanNibarForRestore($r, $parent, $allocatedNibars);
+                $r->nibar = $cleanNibar;
+                $r->no_register = $cleanNibar;
+                $r->qr_code_path = "/scan/{$cleanNibar}";
+                $r->is_deleted = 0;
+                $r->deleted_by = null;
+                $r->deleted_by_id = null;
+                $r->deleted_at = null;
+                $r->tipe_hapus = null;
+                $r->nomor_sk_penghapusan = null;
+                $r->tanggal_sk_penghapusan = null;
+                $r->save();
+                $restoredUnits++;
+                if ($parent) {
+                    $touchedParents[$parent->id] = $parent;
+                }
+            }
+
+            foreach ($touchedParents as $parent) {
+                $activeCount = max(1, $parent->allRegisters()->where('is_deleted', 0)->count());
+                $parent->jumlah_volume = $activeCount;
+                if ((float) $parent->harga_satuan > 0) {
+                    $parent->total_realisasi = $activeCount * (float) $parent->harga_satuan;
+                    if ((float) $parent->jumlah_anggaran > 0) {
+                        $parent->jumlah_anggaran = $parent->total_realisasi;
+                    }
+                }
+                $parent->save();
+                $restoredAssets++;
+            }
+        });
+
+        $msg = "SK Penghapusan No. {$nomorSk} berhasil dipulihkan ({$restoredAssets} jenis barang, {$restoredUnits} unit NIBAR kembali aktif).";
+        return response()->json(['success' => true, 'message' => $msg]);
     }
 
     /**

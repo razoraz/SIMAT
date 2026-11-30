@@ -72,6 +72,7 @@ class Astap extends Model
         'is_reklas'        => 'boolean',
         'is_deleted'       => 'integer',
         'deleted_at'       => 'datetime',
+        'tanggal_sk_penghapusan' => 'date',
         'jumlah_anggaran' => 'decimal:2',
         'jumlah_realisasi' => 'decimal:2',
         'harga_satuan' => 'decimal:2',

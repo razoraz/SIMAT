@@ -1117,6 +1117,74 @@
                         </div>
                     </template>
 
+                    <!-- KONTEN KHUSUS: SK PENGHAPUSAN RESMI -->
+                    <template x-if="currentTargetModule === 'sk_penghapusan'">
+                        <div class="space-y-4">
+                            <div class="p-4 rounded-2xl bg-gradient-to-r from-rose-950/60 via-slate-950 to-amber-950/30 border border-rose-500/35 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                                <div>
+                                    <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">Nomor SK Penghapusan</span>
+                                    <span class="font-mono font-black text-rose-300 text-sm block mt-0.5" x-text="selectedItem.nomor_sk"></span>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">Tanggal SK</span>
+                                    <span class="font-bold text-white text-sm block mt-0.5" x-text="selectedItem.tanggal_sk || '-'"></span>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">Total Nilai &amp; Volume</span>
+                                    <span class="font-mono font-black text-amber-300 text-sm block mt-0.5" x-text="selectedItem.total_nilai + ' (' + (selectedItem.total_unit || 0) + ' Unit)'"></span>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2.5">
+                                <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
+                                    Rincian Barang &amp; Register NIBAR Dalam SK Ini (<span class="text-white" x-text="(selectedItem.items || []).length"></span> Jenis Barang)
+                                </span>
+                                <template x-for="(brg, bIdx) in (selectedItem.items || [])" :key="brg.astap_id + '_' + bIdx">
+                                    <div class="p-3.5 rounded-2xl bg-slate-950/85 border border-slate-800 space-y-2.5">
+                                        <div class="flex items-start justify-between gap-3 flex-wrap">
+                                            <div class="min-w-0">
+                                                <div class="flex items-center gap-2 flex-wrap">
+                                                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"
+                                                          x-text="'#' + (bIdx + 1) + ' • ' + (brg.category || 'ASTAP')"></span>
+                                                    <span class="text-[10px] font-mono text-slate-400" x-text="brg.kode_108 || '-'"></span>
+                                                    <span class="text-[10px] text-slate-500" x-text="'• T.A. ' + (brg.tahun || '-')"></span>
+                                                </div>
+                                                <h4 class="text-sm font-bold text-white mt-1" x-text="brg.nama_barang"></h4>
+                                            </div>
+                                            <div class="text-right shrink-0">
+                                                <span class="font-mono font-bold text-amber-300 text-xs block" x-text="brg.nilai_formatted"></span>
+                                                <span class="text-[10px] text-slate-400 block" x-text="(brg.unit_count || 0) + ' Unit (' + (brg.mode === 'full' ? 'Penuh' : 'Parsial') + ')'"></span>
+                                            </div>
+                                        </div>
+
+                                        <div class="overflow-x-auto rounded-xl border border-slate-800/80" x-show="(brg.registers || []).length > 0">
+                                            <table class="w-full text-left text-[11px]">
+                                                <thead>
+                                                    <tr class="bg-slate-900/90 text-[10px] font-mono text-slate-400 border-b border-slate-800">
+                                                        <th class="px-3 py-2">No</th>
+                                                        <th class="px-3 py-2">NIBAR</th>
+                                                        <th class="px-3 py-2">Ruangan / Penempatan</th>
+                                                        <th class="px-3 py-2">Kondisi</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody class="divide-y divide-slate-800/60">
+                                                    <template x-for="reg in (brg.registers || [])" :key="reg.id">
+                                                        <tr>
+                                                            <td class="px-3 py-1.5 font-mono text-slate-400" x-text="reg.no"></td>
+                                                            <td class="px-3 py-1.5 font-mono font-bold text-cyan-300" x-text="reg.nibar"></td>
+                                                            <td class="px-3 py-1.5 text-slate-300" x-text="reg.ruang"></td>
+                                                            <td class="px-3 py-1.5 text-slate-300" x-text="reg.kondisi"></td>
+                                                        </tr>
+                                                    </template>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+
                 </div>
             </template>
         </div>
@@ -1125,12 +1193,12 @@
         <div class="shrink-0 flex items-center justify-center sm:justify-between flex-wrap gap-2.5 px-4 sm:px-6 py-4 border-t border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
             <div class="flex items-center space-x-2">
                 <template x-if="selectedItem">
-                    <button type="button" @click="restoreSingle(currentTargetModule, selectedItem); showDetailModal = false;"
+                    <button type="button" @click="currentTargetModule === 'sk_penghapusan' ? restoreSkPenghapusan(selectedItem) : (restoreSingle(currentTargetModule, selectedItem), showDetailModal = false)"
                         class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-lg shadow-emerald-600/25 border border-emerald-500/40 transition-all flex items-center space-x-2 cursor-pointer active:scale-95">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                         </svg>
-                        <span>Pulihkan Data Ini</span>
+                        <span x-text="currentTargetModule === 'sk_penghapusan' ? 'Pulihkan Seluruh SK Ini' : 'Pulihkan Data Ini'"></span>
                     </button>
                 </template>
             </div>

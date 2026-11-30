@@ -321,6 +321,7 @@ Route::middleware('auth')->group(function () {
 
     // 4b. Pusat Pemulihan Data (Recycle Bin Center Terpadu SIMAT)
     Route::get('/recycle-bin',                                     [RecycleBinController::class, 'index'])->name('recycle_bin.index')->middleware('module:recycle_bin.view');
+    Route::post('/recycle-bin/sk-penghapusan/restore',             [RecycleBinController::class, 'restoreSkPenghapusan'])->name('recycle_bin.sk_penghapusan.restore')->middleware('module:recycle_bin.restore');
     Route::post('/recycle-bin/{module}/{id}/restore',              [RecycleBinController::class, 'restore'])->name('recycle_bin.restore')->middleware('module:recycle_bin.restore');
     Route::post('/recycle-bin/{module}/bulk-restore',              [RecycleBinController::class, 'bulkRestore'])->name('recycle_bin.bulk_restore')->middleware('module:recycle_bin.restore');
     Route::post('/recycle-bin/{module}/bulk-force-delete',         [RecycleBinController::class, 'bulkForceDelete'])->name('recycle_bin.bulk_force_delete')->middleware('module:recycle_bin.force_delete');
@@ -2406,6 +2407,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/astap/check-duplicate', [AstapController::class, 'checkDuplicate'])->name('astap.checkDuplicate');
         Route::put('/astap/{id}', [AstapController::class, 'update'])->name('astap.update');
         Route::delete('/astap/{id}', [AstapController::class, 'destroy'])->name('astap.destroy');
+        Route::post('/astap/sk-penghapusan', [AstapController::class, 'storeSkPenghapusan'])->name('astap.sk_penghapusan');
         Route::post('/astap/{id}/restore', [AstapController::class, 'restore'])->name('astap.restore');
         Route::put('/astap-register/{id}', [AstapController::class, 'updateRegister'])->name('astap_register.update');
         Route::delete('/astap-register/{id}', [AstapController::class, 'destroyRegister'])->name('astap_register.destroy');

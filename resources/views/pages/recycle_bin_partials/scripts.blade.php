@@ -17,6 +17,7 @@
             mutasiEksternalFilter: 'all', // 'all', 'masuk', 'keluar'
             astaps: {{ Js::from($deletedAstaps ?? []) }},
             nibars: {{ Js::from($deletedNibars ?? []) }},
+            skPenghapusans: {{ Js::from($deletedSkPenghapusans ?? []) }},
             distribusis: {{ Js::from($deletedDistribusis ?? []) }},
             units: {{ Js::from($deletedUnits ?? []) }},
             users: {{ Js::from($deletedUsers ?? []) }},
@@ -192,8 +193,8 @@
                 if (this.activeModule === 'belanja_barang') {
                     return this.belanjaBarangMainTab === 'nibar' ? 'belanja_barang_nibar' : 'belanja_barang';
                 }
-                if (this.activeModule === 'astap' && this.astapSubTab === 'nibar') {
-                    return 'nibar';
+                if (this.activeModule === 'sk_penghapusan') {
+                    return 'sk_penghapusan';
                 }
                 return this.activeModule;
             },
@@ -201,7 +202,7 @@
             get activeModuleIcon() {
                 const map = {
                     belanja_modal: '🏛️',
-                    astap: '📦',
+                    sk_penghapusan: '📋',
                     unit: '🏥',
                     distribusi: '🚚',
                     mutasi: '🔄',
@@ -217,7 +218,7 @@
             get totalCount() {
                 return ((this.belanjaModals || []).length) + ((this.belanjaModalNibars || []).length) 
                     + ((this.mutasis || []).length) + ((this.mutasiEksternals || []).length) + ((this.mutasiEksternalNibars || []).length) 
-                    + ((this.astaps || []).length) + ((this.nibars || []).length) 
+                    + ((this.skPenghapusans || []).length) 
                     + ((this.distribusis || []).length) 
                     + ((this.units || []).length) + ((this.users || []).length) 
                     + ((this.hibahs || []).length) + ((this.hibahNibars || []).length) 
@@ -229,7 +230,7 @@
             getModuleCount(mod) {
                 if (mod === 'belanja_modal') return (this.belanjaModals || []).length + (this.belanjaModalNibars || []).length;
                 if (mod === 'mutasi') return (this.mutasis || []).length + (this.mutasiEksternals || []).length + (this.mutasiEksternalNibars || []).length;
-                if (mod === 'astap') return (this.astaps || []).length + (this.nibars || []).length;
+                if (mod === 'sk_penghapusan') return (this.skPenghapusans || []).length;
                 if (mod === 'distribusi') return (this.distribusis || []).length;
                 if (mod === 'unit') return (this.units || []).length;
                 if (mod === 'users') return (this.users || []).length;
@@ -250,8 +251,8 @@
                     }
                     return 'Mutasi Internal (Antar-Ruangan)';
                 }
-                if (this.activeModule === 'astap') {
-                    return this.astapSubTab === 'nibar' ? 'Register NIBAR' : 'Paket Master ASTAP';
+                if (this.activeModule === 'sk_penghapusan') {
+                    return 'SK Penghapusan Resmi';
                 }
                 if (this.activeModule === 'kemitraan') {
                     if (this.kemitraanMainTab === 'nibar') {
@@ -296,11 +297,8 @@
                     }
                     return 'Cari BAMB / nama aset / NIBAR / ruangan asal / tujuan / penghapus...';
                 }
-                if (this.activeModule === 'astap') {
-                    if (this.astapSubTab === 'nibar') {
-                        return 'Cari NIBAR (45-digit) / nama aset / kode 108 / ruangan / kondisi / penghapus...';
-                    }
-                    return 'Cari nama aset / kode 108 / NIBAR / penyedia / SPK / penghapus...';
+                if (this.activeModule === 'sk_penghapusan') {
+                    return 'Cari nomor SK / tanggal SK / nama barang / kode 108...';
                 }
                 if (this.activeModule === 'kemitraan') {
                     if (this.kemitraanMainTab === 'nibar') {
@@ -348,12 +346,8 @@
                     }
                     return this.mutasis || [];
                 }
-                if (this.activeModule === 'astap') {
-                    let list = this.astapSubTab === 'nibar' ? (this.nibars || []) : (this.astaps || []);
-                    if (this.astapSumberDanaFilter !== 'all') {
-                        list = list.filter(item => item.sumber_dana === this.astapSumberDanaFilter);
-                    }
-                    return list;
+                if (this.activeModule === 'sk_penghapusan') {
+                    return this.skPenghapusans || [];
                 }
                 if (this.activeModule === 'distribusi') return this.distribusis;
                 if (this.activeModule === 'unit') return this.units;
@@ -428,6 +422,35 @@
             openDetail(item) {
                 this.selectedItem = item;
                 this.showDetailModal = true;
+            },
+
+            async restoreSkPenghapusan(item) {
+                if (!item || !item.nomor_sk || this.isProcessing) return;
+                this.isProcessing = true;
+                try {
+                    const res = await fetch('/recycle-bin/sk-penghapusan/restore', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: JSON.stringify({ nomor_sk: item.nomor_sk })
+                    });
+                    const d = await res.json().catch(() => ({}));
+                    this.isProcessing = false;
+                    if (res.ok && d.success) {
+                        this.skPenghapusans = (this.skPenghapusans || []).filter(s => s.nomor_sk !== item.nomor_sk);
+                        this.showDetailModal = false;
+                        this.showToast(d.message || 'SK Penghapusan berhasil dipulihkan.', 'success');
+                    } else {
+                        this.showToast(d.message || 'Gagal memulihkan SK Penghapusan.', 'error');
+                    }
+                } catch (e) {
+                    this.isProcessing = false;
+                    this.showToast('Terjadi kesalahan jaringan saat memulihkan SK Penghapusan.', 'error');
+                }
             },
 
             removeItemsFromState(targetMod, ids, extra = {}) {
