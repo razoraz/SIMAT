@@ -523,9 +523,15 @@ class RmbController extends Controller
                     // Pindah KIB / Rekening (jika asal EXTRACOM/1.5.x, jangan potong saldo Aset Tetap 1.3.x kedua kalinya)
                     $destKibUpper = strtoupper(trim((string) $rk->tujuan_kib));
                     $destKodeStr = trim((string) ($rk->tujuan_kode ?: $rk->jenisReklasTujuan?->kode_prefix ?: ''));
+                    $destNamaUpper = strtoupper(trim((string) ($rk->tujuan_nama ?: $rk->jenisReklasTujuan?->jenis ?: '')));
+                    $isDestHilang = str_starts_with($destKodeStr, '1.5.4.01.01.03.003')
+                        || str_contains($destNamaUpper, 'ASET HILANG')
+                        || str_contains($destNamaUpper, 'HILANG / TIDAK DITEMUKAN');
                     $isDestAsetLain = str_contains($destKibUpper, 'ASET LAIN') || str_starts_with($destKodeStr, '1.5.4');
                     if (!$isOriginOutsideIntrakom && $asalCode && isset($rows[$asalCode])) {
-                        if ($isDestAsetLain) {
+                        if ($isDestHilang) {
+                            $rows[$asalCode]['c14_hilang'] += $val;
+                        } elseif ($isDestAsetLain) {
                             $rows[$asalCode]['c13_direklas_aset_lain'] += $val;
                         } else {
                             $rows[$asalCode]['c15_koreksi_kurang'] += $val;
@@ -567,8 +573,17 @@ class RmbController extends Controller
                     break;
 
                 case 'ASET_LAIN_LAIN':
+                    $destKodeStrAl = trim((string) ($rk->tujuan_kode ?: $rk->jenisReklasTujuan?->kode_prefix ?: ''));
+                    $destNamaUpperAl = strtoupper(trim((string) ($rk->tujuan_nama ?: $rk->jenisReklasTujuan?->jenis ?: '')));
+                    $isDestHilangAl = str_starts_with($destKodeStrAl, '1.5.4.01.01.03.003')
+                        || str_contains($destNamaUpperAl, 'ASET HILANG')
+                        || str_contains($destNamaUpperAl, 'HILANG / TIDAK DITEMUKAN');
                     if (!$isOriginOutsideIntrakom && $asalCode && isset($rows[$asalCode])) {
-                        $rows[$asalCode]['c13_direklas_aset_lain'] += $val;
+                        if ($isDestHilangAl) {
+                            $rows[$asalCode]['c14_hilang'] += $val;
+                        } else {
+                            $rows[$asalCode]['c13_direklas_aset_lain'] += $val;
+                        }
                     }
                     break;
             }

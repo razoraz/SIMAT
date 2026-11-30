@@ -607,7 +607,9 @@ class AstapController extends Controller
             $deletedTw = $skDate ? ('TW ' . (intdiv($skDate->month - 1, 3) + 1)) : ($a->triwulan ?: 'TW I');
             $isSkPenghapusan = ($a->tipe_hapus === 'sk_penghapusan');
             $skLabel = $isSkPenghapusan && $a->nomor_sk_penghapusan
-                ? 'SK Penghapusan No. ' . $a->nomor_sk_penghapusan . ($a->tanggal_sk_penghapusan ? ' (' . \Carbon\Carbon::parse($a->tanggal_sk_penghapusan)->format('d/m/Y') . ')' : '')
+                ? 'SK Penghapusan No. ' . $a->nomor_sk_penghapusan
+                    . ($a->tanggal_sk_penghapusan ? ' (' . \Carbon\Carbon::parse($a->tanggal_sk_penghapusan)->format('d/m/Y') . ')' : '')
+                    . ($a->alasan_sk_penghapusan ? ' — ' . $a->alasan_sk_penghapusan : '')
                 : null;
 
             $registersMapped = $sortedRegisters->map(function ($r) {
@@ -4188,23 +4190,29 @@ class AstapController extends Controller
             $request->merge(['items' => $rawItems]);
         }
 
+        $todayWib = \Carbon\Carbon::now('Asia/Jakarta')->toDateString();
+
         $validated = $request->validate([
             'nomor_sk'                => 'required|string|max:255',
-            'tanggal_sk'              => 'required|date',
+            'tanggal_sk'              => ['required', 'date', 'before_or_equal:' . $todayWib],
+            'alasan_sk'               => 'required|string|max:1000',
             'items'                   => 'required|array|min:1',
             'items.*.astap_id'        => 'required|integer|exists:astaps,id',
             'items.*.register_ids'    => 'nullable|array',
             'items.*.register_ids.*'  => 'integer',
         ], [
-            'nomor_sk.required'   => 'Nomor SK Penghapusan wajib diisi.',
-            'tanggal_sk.required' => 'Tanggal SK Penghapusan wajib diisi.',
-            'tanggal_sk.date'     => 'Format Tanggal SK Penghapusan tidak valid.',
-            'items.required'      => 'Pilih minimal satu aset tetap yang akan dihapuskan.',
-            'items.min'           => 'Pilih minimal satu aset tetap yang akan dihapuskan.',
+            'nomor_sk.required'          => 'Nomor SK Penghapusan wajib diisi.',
+            'tanggal_sk.required'        => 'Tanggal SK Penghapusan wajib diisi.',
+            'tanggal_sk.date'            => 'Format Tanggal SK Penghapusan tidak valid.',
+            'tanggal_sk.before_or_equal' => 'Tanggal SK Penghapusan tidak boleh melebihi hari ini (Waktu Indonesia Barat).',
+            'alasan_sk.required'         => 'Alasan Penghapusan aset wajib diisi.',
+            'items.required'             => 'Pilih minimal satu aset tetap yang akan dihapuskan.',
+            'items.min'                  => 'Pilih minimal satu aset tetap yang akan dihapuskan.',
         ]);
 
         $nomorSk = trim($validated['nomor_sk']);
         $tanggalSk = $validated['tanggal_sk'];
+        $alasanSk = trim($validated['alasan_sk']);
         $user = auth()->user();
         $deleterName = $user ? ($user->name . ' (' . ucfirst($user->role ?? 'user') . ')') : 'Administrator';
 
@@ -4289,11 +4297,12 @@ class AstapController extends Controller
         }
 
         $results = [];
-        \Illuminate\Support\Facades\DB::transaction(function () use ($preparedItems, $nomorSk, $tanggalSk, $deleterName, $user, &$results) {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($preparedItems, $nomorSk, $tanggalSk, $alasanSk, $deleterName, $user, &$results) {
             $skMeta = [
                 'tipe_hapus'             => 'sk_penghapusan',
                 'nomor_sk_penghapusan'   => $nomorSk,
                 'tanggal_sk_penghapusan' => $tanggalSk,
+                'alasan_sk_penghapusan'  => $alasanSk,
             ];
 
             foreach ($preparedItems as $entry) {
@@ -4404,6 +4413,7 @@ class AstapController extends Controller
                     'tipe_hapus'             => null,
                     'nomor_sk_penghapusan'   => null,
                     'tanggal_sk_penghapusan' => null,
+                    'alasan_sk_penghapusan'  => null,
                 ]);
                 $astap->registers()->update([
                     'is_deleted'             => 0,
@@ -4413,6 +4423,7 @@ class AstapController extends Controller
                     'tipe_hapus'             => null,
                     'nomor_sk_penghapusan'   => null,
                     'tanggal_sk_penghapusan' => null,
+                    'alasan_sk_penghapusan'  => null,
                 ]);
                 if ($astap->mutasiEksternal) {
                     $astap->mutasiEksternal->restoreData();
@@ -5160,6 +5171,26 @@ class AstapController extends Controller
         }, $fileName, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
+    }
+
+    /**
+     * Ekspor Laporan Lampiran ATB (.xlsx) 7 Sheet secara programatik
+     */
+    public function exportLampiranAtb(Request $request, \App\Services\LampiranAtbExportService $exporter)
+    {
+        $tahun    = (string) $request->query('tahun', 'all');
+        $triwulan = (string) $request->query('triwulan', 'all');
+
+        $yearLabel = ($tahun === 'all' || trim($tahun) === '') ? (string) date('Y') : (string) (int) $tahun;
+        $twInt     = $exporter->parseTriwulanInt($triwulan);
+        $twSlug    = $twInt ? ([1 => 'TWI', 2 => 'TWII', 3 => 'TWIII', 4 => 'TWIV'][$twInt] ?? 'Tahunan') : 'Tahunan';
+
+        $xlsxPath = $exporter->generateXlsxFile($tahun, $triwulan);
+        $fileName = "Lampiran_ATB_{$twSlug}-RSDK-{$yearLabel}.xlsx";
+
+        return response()->download($xlsxPath, $fileName, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
     }
 
     /**

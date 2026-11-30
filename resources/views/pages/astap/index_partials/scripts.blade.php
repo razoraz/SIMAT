@@ -7435,115 +7435,6 @@
             XLSX.utils.book_append_sheet(wb, wsSheet4, filterSheet === 'sheet4' ? "RMB (excel) RSDK" : "4. RMB (excel) RSDK");
         }
 
-        // =========================================================================
-        // LEMBAR 5: HIBAH RSDK
-        // =========================================================================
-        if (filterSheet === 'all' || filterSheet === 'sheet5' || filterSheet === 'sheet5_hibah') {
-            const hibahItems = rawAstaps.filter(item => {
-                if (item.sumber_dana !== 'hibah') return false;
-                const matchYear = filterYear === 'all' || String(item.tahun_perolehan) === String(filterYear);
-                let matchTw = true;
-                if (filterTw !== 'all') {
-                    const targetKey = filterTw.replace(/[\s_]/g, '').toUpperCase();
-                    const itemTw = (item.triwulan || 'TWI').replace(/[\s_]/g, '').toUpperCase();
-                    matchTw = (itemTw === targetKey) ||
-                              (targetKey === 'TWI' && itemTw === 'TW1') || (targetKey === 'TW1' && itemTw === 'TWI') ||
-                              (targetKey === 'TWII' && itemTw === 'TW2') || (targetKey === 'TW2' && itemTw === 'TWII') ||
-                              (targetKey === 'TWIII' && itemTw === 'TW3') || (targetKey === 'TW3' && itemTw === 'TWIII') ||
-                              (targetKey === 'TWIV' && itemTw === 'TW4') || (targetKey === 'TW4' && itemTw === 'TWIV');
-                }
-                return matchYear && matchTw;
-            });
-
-            if (hibahItems.length > 0 || filterSheet === 'sheet5' || filterSheet === 'sheet5_hibah') {
-                const hibahRows = [];
-                // Header laporan
-                hibahRows.push(["PEMERINTAH KABUPATEN BONDOWOSO"]);
-                hibahRows.push(["RUMAH SAKIT UMUM DAERAH Dr. H. KOESNANDI"]);
-                hibahRows.push(["REKAPITULASI REALISASI MUTASI BERTAMBAH HIBAH / BANTUAN"]);
-                hibahRows.push(["TAHUN ANGGARAN " + yearLabel + (filterTw === 'all' ? "" : (" — " + twFullLabel))]);
-                hibahRows.push([]); // Baris kosong
-
-                // Kolom Header
-                hibahRows.push([
-                    "NO",
-                    "NAMA BARANG / SPESIFIKASI",
-                    "KODE BARANG",
-                    "TAHUN",
-                    "VOL",
-                    "SATUAN",
-                    "PEMBERI HIBAH",
-                    "NOMOR BAST",
-                    "TANGGAL BAST",
-                    "NILAI HIBAH (Rp)",
-                    "KETERANGAN"
-                ]);
-
-                let grandHibahTotal = 0;
-                hibahItems.forEach((item, idx) => {
-                    const val = parseFloat(item.total_realisasi_num || item.total_realisasi || 0);
-                    grandHibahTotal += val;
-                    
-                    let tglBast = item.hibah_tanggal_bast || item.bast_dokumen_tanggal || '-';
-                    hibahRows.push([
-                        idx + 1,
-                        item.nama_barang || '-',
-                        item.kode_barang || '-',
-                        item.tahun_perolehan || '-',
-                        item.jumlah_volume || 1,
-                        item.satuan || 'Unit',
-                        item.hibah_pemberi || '-',
-                        item.hibah_nomor_bast || '-',
-                        tglBast,
-                        val,
-                        item.hibah_keterangan || item.keterangan_tambahan || '-'
-                    ]);
-                });
-
-                // Row Total Hibah
-                const hibahTotalRowIdx = hibahRows.length;
-                hibahRows.push([
-                    "JUMLAH TOTAL NILAI HIBAH",
-                    "", "", "", "", "", "", "", "",
-                    grandHibahTotal,
-                    "Total " + hibahItems.length + " Aset Hibah TA " + yearLabel
-                ]);
-
-                // Tanda tangan
-                const hibahSignStart = hibahRows.length;
-                const hibahSignRows = buildKibSignatureRows(11, 7, ppkNama, ppkNip, signDate, 1);
-                hibahSignRows.forEach(r => hibahRows.push(r));
-
-                const wsHibah = XLSX.utils.aoa_to_sheet(hibahRows);
-                wsHibah['!cols'] = [
-                    { wch: 5  },  // NO
-                    { wch: 36 },  // NAMA BARANG
-                    { wch: 18 },  // KODE BARANG
-                    { wch: 10 },  // TAHUN
-                    { wch: 8  },  // VOLUME
-                    { wch: 8  },  // SATUAN
-                    { wch: 34 },  // PEMBERI HIBAH
-                    { wch: 28 },  // NOMOR BAST
-                    { wch: 20 },  // TGL BAST
-                    { wch: 22 },  // NILAI
-                    { wch: 30 }   // KET
-                ];
-
-                wsHibah['!merges'] = [
-                    { s: { r: 0, c: 0 }, e: { r: 0, c: 10 } },
-                    { s: { r: 1, c: 0 }, e: { r: 1, c: 10 } },
-                    { s: { r: 2, c: 0 }, e: { r: 2, c: 10 } },
-                    { s: { r: 3, c: 0 }, e: { r: 3, c: 10 } },
-                    { s: { r: hibahTotalRowIdx, c: 0 }, e: { r: hibahTotalRowIdx, c: 8 } },
-                    ...getKibSignatureMerges(hibahSignStart, 11, 7, 1, 4, 10)
-                ];
-
-                applyCleanReportStyling(wsHibah, hibahRows.length, 11, 6, 2, hibahTotalRowIdx);
-                applySignatureBlockStyling(wsHibah, hibahSignStart, 11);
-                XLSX.utils.book_append_sheet(wb, wsHibah, (filterSheet === 'sheet5' || filterSheet === 'sheet5_hibah') ? "Hibah RSDK" : "5. Hibah RSDK");
-            }
-        }
-
         // Pastikan ada lembar sheet yang dimasukkan ke workbook
         if (!wb.SheetNames || wb.SheetNames.length === 0) {
             alert('⚠️ Tidak ada lembar sheet yang dipilih atau data tidak ditemukan.');
@@ -7552,12 +7443,11 @@
         }
 
         // DOWNLOAD FILE EXCEL SESUAI PILIHAN SHEET REKAPITULASI
-        let sheetSlug = 'PAKET_5_SHEET';
+        let sheetSlug = 'PAKET_4_SHEET';
         if (filterSheet === 'sheet1') sheetSlug = 'DAFTAR_AT';
         else if (filterSheet === 'sheet2') sheetSlug = 'PENGURANGAN_AT';
         else if (filterSheet === 'sheet3') sheetSlug = 'REKLAS';
         else if (filterSheet === 'sheet4') sheetSlug = 'RMB';
-        else if (filterSheet === 'sheet5' || filterSheet === 'sheet5_hibah') sheetSlug = 'HIBAH';
 
         const twSlug = filterTw === 'all' ? 'TAHUNAN' : filterTw.replace(/[\s_]/g, '');
         const fileName = "LAPORAN_REKAP_TRIWULAN_" + sheetSlug + "_RSDK_" + yearLabel + "_" + twSlug + ".xlsx";
@@ -14581,12 +14471,13 @@
                 async submitExport() {
                     this.isSubmittingExport = true;
                     try {
-                        if (this.exportFormatType === 'lampiran_extracom') {
+                        if (this.exportFormatType === 'lampiran_extracom' || this.exportFormatType === 'lampiran_atb') {
                             const params = new URLSearchParams({
                                 tahun: this.exportYear || 'all',
                                 triwulan: this.exportTriwulan || 'all'
                             });
-                            const exportUrl = "{{ route('astap.export_lampiran_extracom') }}?" + params.toString();
+                            const isAtb = this.exportFormatType === 'lampiran_atb';
+                            const exportUrl = (isAtb ? "{{ route('astap.export_lampiran_atb') }}" : "{{ route('astap.export_lampiran_extracom') }}") + "?" + params.toString();
                             const resp = await fetch(exportUrl, {
                                 method: 'GET',
                                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
@@ -14596,7 +14487,10 @@
                             }
                             const blob = await resp.blob();
                             const yearLabel = (this.exportYear === 'all' || !this.exportYear) ? new Date().getFullYear() : this.exportYear;
-                            const fallbackName = 'Lampiran_Extracom_RSUD-' + yearLabel + '_RSDK_' + yearLabel + '.xlsx';
+                            const twSlug = (this.exportTriwulan === 'all' || !this.exportTriwulan) ? 'Tahunan' : String(this.exportTriwulan).replace(/\s+/g, '');
+                            const fallbackName = isAtb
+                                ? ('Lampiran_ATB_' + twSlug + '-RSDK-' + yearLabel + '.xlsx')
+                                : ('Lampiran_Extracom_RSUD-' + yearLabel + '_RSDK_' + yearLabel + '.xlsx');
                             const disposition = resp.headers.get('Content-Disposition') || '';
                             const fnMatch = disposition.match(/filename\*?=(?:UTF-8''|")?([^";\n]+)"?/i);
                             const fileName = fnMatch && fnMatch[1] ? decodeURIComponent(fnMatch[1].trim()) : fallbackName;
@@ -14616,7 +14510,7 @@
                             return;
                         }
 
-                        if (['lampiran_aset_tetap', 'lampiran_atb'].includes(this.exportFormatType)) {
+                        if (this.exportFormatType === 'lampiran_aset_tetap') {
                             this.isSubmittingExport = false;
                             this.showToast('Format lampiran ini sudah terdaftar di dropdown — struktur isi sheet Excel menyusul.', 'info');
                             return;
@@ -14709,7 +14603,6 @@
                                 else if (this.exportRekapSheet === 'sheet2') sheetName = 'Daftar Pengurangan AT RSDK';
                                 else if (this.exportRekapSheet === 'sheet3') sheetName = 'Reklas RSDK';
                                 else if (this.exportRekapSheet === 'sheet4') sheetName = 'RMB (excel) RSDK';
-                                else if (this.exportRekapSheet === 'sheet5' || this.exportRekapSheet === 'sheet5_hibah') sheetName = 'Hibah RSDK';
                                 this.showToast('Berhasil mengekspor Laporan ' + sheetName + ' ' + (this.exportTriwulan === 'all' ? 'Tahunan' : this.exportTriwulan) + ' ' + this.exportYear + '!', 'success');
                             }, 800);
                         } else {
@@ -14986,6 +14879,7 @@
                 skSelectedItems: [],
                 skNomor: '',
                 skTanggal: '',
+                skAlasan: '',
                 isSubmittingSkPenghapusan: false,
 
                 get skFilteredAssets() {
@@ -15001,6 +14895,20 @@
                             return nama.includes(q) || kode.includes(q) || thn.includes(q) || cat.includes(q);
                         });
                     return filtered.slice(0, 50);
+                },
+
+                get skMaxDateWib() {
+                    try {
+                        return new Intl.DateTimeFormat('en-CA', {
+                            timeZone: 'Asia/Jakarta',
+                            year: 'numeric',
+                            month: '2-digit',
+                            day: '2-digit'
+                        }).format(new Date());
+                    } catch (e) {
+                        const d = new Date(Date.now() + (7 * 60 * 60 * 1000));
+                        return d.toISOString().slice(0, 10);
+                    }
                 },
 
                 get skTotalUnitsSelected() {
@@ -15355,7 +15263,8 @@
                     this.skSearchQuery = '';
                     this.skSelectedItems = [];
                     this.skNomor = '';
-                    this.skTanggal = new Date().toISOString().slice(0, 10);
+                    this.skTanggal = this.skMaxDateWib;
+                    this.skAlasan = '';
                     this.isSubmittingSkPenghapusan = false;
                     this.showSkPenghapusanModal = true;
                 },
@@ -15403,6 +15312,14 @@
                         this.showToast('Nomor SK dan Tanggal SK Penghapusan wajib diisi.', 'error');
                         return;
                     }
+                    if (this.skTanggal > this.skMaxDateWib) {
+                        this.showToast('Tanggal SK Penghapusan tidak boleh lebih dari hari ini (WIB).', 'error');
+                        return;
+                    }
+                    if (!this.skAlasan.trim()) {
+                        this.showToast('Alasan Penghapusan aset wajib diisi.', 'error');
+                        return;
+                    }
 
                     this.isSubmittingSkPenghapusan = true;
                     const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
@@ -15419,6 +15336,7 @@
                             body: JSON.stringify({
                                 nomor_sk: this.skNomor.trim(),
                                 tanggal_sk: this.skTanggal,
+                                alasan_sk: this.skAlasan.trim(),
                                 items: this.skSelectedItems.map(entry => ({
                                     astap_id: Number(entry.asset.id),
                                     register_ids: (entry.registerIds || []).map(id => Number(id))

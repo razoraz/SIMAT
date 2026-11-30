@@ -453,6 +453,45 @@
                 }
             },
 
+            forceDeleteSkPenghapusan(item) {
+                if (!item || !item.nomor_sk || this.isSubmitting) return;
+                this.askConfirmation({
+                    title: 'Musnahkan Permanen SK Penghapusan?',
+                    message: `Seluruh aset dan unit NIBAR yang tergabung dalam SK No. "${item.nomor_sk}" akan dihapus permanen dari database dan tidak dapat dipulihkan kembali.`,
+                    itemName: `SK No. ${item.nomor_sk} (${item.total_barang || 0} Jenis Barang, ${item.total_unit || 0} Unit)`,
+                    type: 'danger',
+                    btnText: 'Ya, Hapus Permanen',
+                    onConfirm: async () => {
+                        this.isSubmitting = true;
+                        try {
+                            const res = await fetch('/recycle-bin/sk-penghapusan/force-delete', {
+                                method: 'DELETE',
+                                headers: {
+                                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                                    'Accept': 'application/json',
+                                    'Content-Type': 'application/json',
+                                    'X-Requested-With': 'XMLHttpRequest'
+                                },
+                                body: JSON.stringify({ nomor_sk: item.nomor_sk })
+                            });
+                            const d = await res.json().catch(() => ({}));
+                            this.isSubmitting = false;
+                            if (res.ok && d.success) {
+                                this.skPenghapusans = (this.skPenghapusans || []).filter(s => s.nomor_sk !== item.nomor_sk);
+                                this.showDetailModal = false;
+                                this.confirmModal.open = false;
+                                this.showToast(d.message || 'SK Penghapusan berhasil dimusnahkan permanen.', 'success');
+                            } else {
+                                this.showToast(d.message || 'Gagal menghapus permanen SK Penghapusan.', 'error');
+                            }
+                        } catch (e) {
+                            this.isSubmitting = false;
+                            this.showToast('Terjadi kesalahan jaringan saat menghapus permanen SK Penghapusan.', 'error');
+                        }
+                    }
+                });
+            },
+
             removeItemsFromState(targetMod, ids, extra = {}) {
                 if (!Array.isArray(ids)) {
                     ids = [ids];

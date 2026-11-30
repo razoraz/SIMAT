@@ -141,13 +141,6 @@
                     <span class="text-[10px] text-amber-500/80">arsip</span>
                 </div>
             </div>
-            <div class="px-3.5 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center gap-2 text-left">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-                <div>
-                    <span class="text-[10px] uppercase font-bold text-emerald-300 block leading-tight">Audit Log</span>
-                    <span class="text-[10px] text-slate-400 block leading-tight">Terlindungi</span>
-                </div>
-            </div>
         </div>
     </div>
 </div>

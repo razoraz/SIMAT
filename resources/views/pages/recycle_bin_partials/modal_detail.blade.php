@@ -1133,6 +1133,10 @@
                                     <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">Total Nilai &amp; Volume</span>
                                     <span class="font-mono font-black text-amber-300 text-sm block mt-0.5" x-text="selectedItem.total_nilai + ' (' + (selectedItem.total_unit || 0) + ' Unit)'"></span>
                                 </div>
+                                <div class="sm:col-span-3 pt-2 border-t border-rose-500/20">
+                                    <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">Alasan Penghapusan</span>
+                                    <p class="text-xs font-semibold text-slate-100 mt-0.5 leading-relaxed" x-text="selectedItem.alasan_sk || '-'"></p>
+                                </div>
                             </div>
 
                             <div class="space-y-2.5">
@@ -1191,7 +1195,15 @@
 
         <!-- Fixed Pinned Footer (Selalu Terlihat, Tidak Terpotong) -->
         <div class="shrink-0 flex items-center justify-center sm:justify-between flex-wrap gap-2.5 px-4 sm:px-6 py-4 border-t border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
-            <div class="flex items-center space-x-2">
+            <div class="flex items-center space-x-2 flex-wrap gap-y-2">
+                <template x-if="selectedItem && currentTargetModule === 'sk_penghapusan'">
+                    <a :href="'{{ route('recycle_bin.sk_penghapusan.cetak') }}?nomor_sk=' + encodeURIComponent(selectedItem.nomor_sk)"
+                       target="_blank"
+                       class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs shadow-lg shadow-indigo-600/25 border border-indigo-500/40 transition-all flex items-center space-x-2 cursor-pointer active:scale-95">
+                        <span>🖨️</span>
+                        <span>Cetak Dokumen SK</span>
+                    </a>
+                </template>
                 <template x-if="selectedItem">
                     <button type="button" @click="currentTargetModule === 'sk_penghapusan' ? restoreSkPenghapusan(selectedItem) : (restoreSingle(currentTargetModule, selectedItem), showDetailModal = false)"
                         class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-lg shadow-emerald-600/25 border border-emerald-500/40 transition-all flex items-center space-x-2 cursor-pointer active:scale-95">

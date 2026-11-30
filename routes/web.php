@@ -270,6 +270,7 @@ Route::middleware('auth')->group(function () {
     // 1. Data ASTAP Pages
     Route::get('/astap', [AstapController::class, 'index'])->name('astap.index')->middleware('module:astap');
     Route::get('/astap/export-lampiran-extracom', [AstapController::class, 'exportLampiranExtracom'])->name('astap.export_lampiran_extracom')->middleware('module:astap');
+    Route::get('/astap/export-lampiran-atb', [AstapController::class, 'exportLampiranAtb'])->name('astap.export_lampiran_atb')->middleware('module:astap');
 
 
 
@@ -321,7 +322,9 @@ Route::middleware('auth')->group(function () {
 
     // 4b. Pusat Pemulihan Data (Recycle Bin Center Terpadu SIMAT)
     Route::get('/recycle-bin',                                     [RecycleBinController::class, 'index'])->name('recycle_bin.index')->middleware('module:recycle_bin.view');
+    Route::get('/recycle-bin/sk-penghapusan/cetak',                [RecycleBinController::class, 'cetakSkPenghapusan'])->name('recycle_bin.sk_penghapusan.cetak')->middleware('module:recycle_bin.view');
     Route::post('/recycle-bin/sk-penghapusan/restore',             [RecycleBinController::class, 'restoreSkPenghapusan'])->name('recycle_bin.sk_penghapusan.restore')->middleware('module:recycle_bin.restore');
+    Route::delete('/recycle-bin/sk-penghapusan/force-delete',      [RecycleBinController::class, 'forceDeleteSkPenghapusan'])->name('recycle_bin.sk_penghapusan.force_delete')->middleware('module:recycle_bin.force_delete');
     Route::post('/recycle-bin/{module}/{id}/restore',              [RecycleBinController::class, 'restore'])->name('recycle_bin.restore')->middleware('module:recycle_bin.restore');
     Route::post('/recycle-bin/{module}/bulk-restore',              [RecycleBinController::class, 'bulkRestore'])->name('recycle_bin.bulk_restore')->middleware('module:recycle_bin.restore');
     Route::post('/recycle-bin/{module}/bulk-force-delete',         [RecycleBinController::class, 'bulkForceDelete'])->name('recycle_bin.bulk_force_delete')->middleware('module:recycle_bin.force_delete');

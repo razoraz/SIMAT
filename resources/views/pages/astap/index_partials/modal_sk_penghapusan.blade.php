@@ -188,9 +188,29 @@
                         <label class="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
                             Tanggal SK Penghapusan <span class="text-rose-400">*</span>
                         </label>
-                        <input type="date" x-model="skTanggal"
+                        <input type="date" x-model="skTanggal" :max="skMaxDateWib"
                             class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs font-mono text-white focus:outline-none focus:border-rose-500 transition-all">
                     </div>
+                </div>
+
+                <!-- 4. Alasan Penghapusan -->
+                <div class="space-y-2">
+                    <label class="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
+                        Alasan Penghapusan Aset <span class="text-rose-400">*</span>
+                    </label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <template x-for="preset in ['Rusak Berat / Tidak Layak Pakai', 'Tidak Ekonomis untuk Diperbaiki', 'Usang / Ketinggalan Teknologi', 'Hilang / Tidak Ditemukan']" :key="preset">
+                            <button type="button" @click="skAlasan = preset"
+                                class="px-2.5 py-1 rounded-lg text-[10px] font-semibold border transition-all cursor-pointer"
+                                :class="skAlasan === preset
+                                    ? 'bg-rose-500/20 border-rose-500 text-rose-200'
+                                    : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'"
+                                x-text="preset"></button>
+                        </template>
+                    </div>
+                    <textarea x-model="skAlasan" rows="2"
+                        placeholder="Tuliskan alasan resmi penghapusan aset berdasarkan SK (contoh: Barang dalam kondisi rusak berat dan tidak ekonomis untuk diperbaiki)..."
+                        class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500 transition-all"></textarea>
                 </div>
             </div>
 
@@ -208,7 +228,7 @@
                         class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-bold text-xs sm:text-sm border border-slate-700 transition-all active:scale-95 cursor-pointer disabled:opacity-50">
                         Batal
                     </button>
-                    <button type="button" @click="submitSkPenghapusan()" :disabled="isSubmittingSkPenghapusan || skSelectedItems.length === 0 || !skNomor.trim() || !skTanggal"
+                    <button type="button" @click="submitSkPenghapusan()" :disabled="isSubmittingSkPenghapusan || skSelectedItems.length === 0 || !skNomor.trim() || !skTanggal || !skAlasan.trim()"
                         class="px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-lg shadow-rose-600/30 transition-all active:scale-95 cursor-pointer flex items-center gap-2 bg-rose-600 hover:bg-rose-500 text-white border border-rose-500/30 disabled:opacity-50 disabled:cursor-not-allowed">
                         <svg x-show="isSubmittingSkPenghapusan" class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>

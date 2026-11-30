@@ -66,7 +66,11 @@
                        class="text-[10.5px] text-amber-300/90 mt-1.5 leading-snug">
                         Format 2 Sheet siap ekspor (Penambahan Reklas ke Extracom &amp; Pengurangan Extracom).
                     </p>
-                    <p x-show="['lampiran_aset_tetap', 'lampiran_atb'].includes(exportFormatType)"
+                    <p x-show="exportFormatType === 'lampiran_atb'"
+                       class="text-[10.5px] text-indigo-300/90 mt-1.5 leading-snug">
+                        Format 7 Sheet siap ekspor (Pembatas TW.1, Pembatas TW.2, Pembatas Baru, Daftar ATB, ATB Lain-Lain, Amortisasi ATB, &amp; Kuisioner ATB).
+                    </p>
+                    <p x-show="exportFormatType === 'lampiran_aset_tetap'"
                        class="text-[10.5px] text-slate-400 mt-1.5 leading-snug">
                         Opsi format telah ditambahkan (mencakup semua sumber perolehan; struktur isi sheet Excel menyusul).
                     </p>
@@ -291,7 +295,6 @@
                         <option value="sheet2">2. Daftar Pengurangan AT RSDK</option>
                         <option value="sheet3">3. Reklas RSDK</option>
                         <option value="sheet4">4. RMB (excel) RSDK</option>
-                        <option value="sheet5_hibah">5. Hibah RSDK</option>
                     </select>
                 </div>
 
