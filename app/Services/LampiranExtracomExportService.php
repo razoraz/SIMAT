@@ -4,10 +4,14 @@ namespace App\Services;
 
 use App\Models\Astap;
 use App\Models\AstapBastTriwulan;
+use App\Models\AstapHibah;
+use App\Models\AstapKemitraan;
 use App\Models\AstapRegister;
 use App\Models\AstapReklas;
+use App\Models\MutasiEksternal;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -312,13 +316,17 @@ class LampiranExtracomExportService
     }
 
     /**
-     * Ambil data pengurangan Extracom untuk Sheet 2:
-     * hanya aset yang pernah direklasifikasi menjadi Extracom (atau berasal dari reklas Extracom)
-     * yang dihapus (is_deleted = 1) atau direklasifikasi keluar dari Extracom (Kapitalisasi Intrakom / Hibah / Mutasi Eksternal).
+     * Ambil data pengurangan Extracom untuk Sheet 2 (`2. Daftar Pengurangan Extra RSU`):
+     * mencakup Kapitalisasi ke Intrakomptabel + seluruh barang Extracom yang keluar dari RS
+     * (Mutasi Keluar OPD, Hibah Keluar, SK Penghapusan Resmi, Kemitraan Dikembalikan ke Rekanan,
+     * dan Aset Hilang 1.5.4.01.01.03.003), tanpa mengikutkan hapus biasa / salah input.
      */
     private function fetchPenguranganData(string $tahun, ?int $twInt): array
     {
         $rows = [];
+        $coveredRegIds = [];
+        $coveredFullAstapIds = [];
+
         $reklasToExtracomAstapIds = AstapReklas::active()
             ->where(function ($q) {
                 $q->where('jenis_reklas', 'EKSTRAKOMPTABEL')
@@ -326,145 +334,534 @@ class LampiranExtracomExportService
             })
             ->pluck('astap_id')
             ->filter()
+            ->map(fn ($id) => (int) $id)
             ->unique()
             ->values()
             ->all();
 
-        // 1. Transaksi reklas KELUAR dari Extracom (Kapitalisasi Intrakom / Hibah Keluar / Mutasi Keluar OPD pada aset hasil reklas Extracom)
+        // 1. Reklasifikasi keluar dari Extracom / keluar RS (KAPITALISASI_INTRAKOM, MUTASI_EKSTERNAL, HIBAH_KELUAR, Aset Hilang)
         $outReklasQuery = AstapReklas::active()
-            ->where(function ($q) use ($reklasToExtracomAstapIds) {
-                $q->where('jenis_reklas', 'KAPITALISASI_INTRAKOM')
+            ->where(function ($q) {
+                $q->whereIn('jenis_reklas', ['KAPITALISASI_INTRAKOM', 'HIBAH_KELUAR', 'MUTASI_EKSTERNAL', 'ASET_LAIN_LAIN', 'KOREKSI_REKENING'])
                   ->orWhere('asal_kib', 'EKSTRAKOMPTABEL')
                   ->orWhere('asal_kode', 'KOR_EXTRACOM');
-
-                if (!empty($reklasToExtracomAstapIds)) {
-                    $q->orWhere(function ($q2) use ($reklasToExtracomAstapIds) {
-                        $q2->whereIn('astap_id', $reklasToExtracomAstapIds)
-                           ->whereIn('jenis_reklas', ['HIBAH_KELUAR', 'MUTASI_EKSTERNAL']);
-                    });
-                }
             })
-            ->with(['astap.jenisAstap', 'astap.registers'])
+            ->with(['astap.jenisAstap', 'astap.allRegisters', 'astap.registers'])
             ->orderBy('tanggal_reklas', 'asc')
             ->orderBy('id', 'asc');
 
-        if ($tahun !== 'all' && is_numeric($tahun)) {
-            $outReklasQuery->where('tahun', (int) $tahun);
-        }
-        if ($twInt !== null) {
-            $outReklasQuery->where('triwulan', $twInt);
-        }
-
-        $outReklas = $outReklasQuery->get();
-        $handledAstapOutIds = [];
-
-        foreach ($outReklas as $reklas) {
+        foreach ($outReklasQuery->get() as $reklas) {
             $astap = $reklas->astap;
             if (!$astap) {
                 continue;
             }
-            $handledAstapOutIds[] = $astap->id;
-            $rows[] = $this->formatPenguranganRow(
+            if (!$this->matchesExplicitOrDatePeriod($reklas->tahun, $reklas->triwulan, $reklas->tanggal_reklas ?: $reklas->created_at, $tahun, $twInt)) {
+                continue;
+            }
+
+            $jenis = (string) $reklas->jenis_reklas;
+            $isKapitalisasi = $jenis === 'KAPITALISASI_INTRAKOM'
+                || strtoupper((string) $reklas->asal_kib) === 'EKSTRAKOMPTABEL'
+                || strtoupper((string) $reklas->asal_kode) === 'KOR_EXTRACOM';
+            $isHilang = in_array($jenis, ['ASET_LAIN_LAIN', 'KOREKSI_REKENING'], true)
+                && (
+                    str_starts_with(trim((string) $reklas->tujuan_kode), '1.5.4.01.01.03.003')
+                    || str_contains(strtoupper((string) $reklas->tujuan_nama), 'HILANG')
+                );
+
+            if (in_array($jenis, ['ASET_LAIN_LAIN', 'KOREKSI_REKENING'], true) && !$isHilang) {
+                continue;
+            }
+            if (!$isKapitalisasi && !$this->isExtracomAsset($astap, $reklasToExtracomAstapIds)) {
+                continue;
+            }
+            if ((int) $astap->is_deleted === 1 && !in_array($jenis, ['HIBAH_KELUAR', 'MUTASI_EKSTERNAL', 'ASET_LAIN_LAIN', 'KOREKSI_REKENING'], true)) {
+                continue;
+            }
+
+            $specBaru = is_array($reklas->spesifikasi_baru) ? $reklas->spesifikasi_baru : (json_decode((string) $reklas->spesifikasi_baru, true) ?? []);
+            $info = $jenis === 'HIBAH_KELUAR' ? ($specBaru['hibah_info'] ?? []) : ($specBaru['mutasi_info'] ?? []);
+            $selectedIds = array_values(array_filter(array_map('intval', (array) ($info['selected_register_ids'] ?? []))));
+
+            $allRegs = $astap->allRegisters ?? collect();
+            $activeRegs = $allRegs->where('is_deleted', 0)->values();
+            $pickedRegs = collect();
+
+            if (!empty($selectedIds)) {
+                $pickedRegs = $allRegs->whereIn('id', $selectedIds)->whereNotIn('id', $coveredRegIds)->values();
+            } elseif ($jenis === 'MUTASI_EKSTERNAL') {
+                $pickedRegs = $activeRegs->where('status', 'Mutasi Keluar OPD')->whereNotIn('id', $coveredRegIds)->values();
+                if ($pickedRegs->isEmpty() && $activeRegs->isNotEmpty() && ($astap->jenis_reklas === 'MUTASI_EKSTERNAL' || !empty($info['is_full_transfer']))) {
+                    $pickedRegs = $activeRegs->whereNotIn('id', $coveredRegIds)->values();
+                }
+            } elseif ($jenis === 'HIBAH_KELUAR') {
+                $pickedRegs = $allRegs->where('status', 'Dihibahkan')->whereNotIn('id', $coveredRegIds)->values();
+                if ($pickedRegs->isEmpty() && $activeRegs->isNotEmpty() && ($astap->jenis_reklas === 'HIBAH_KELUAR' || !empty($info['is_full_transfer']))) {
+                    $pickedRegs = $activeRegs->whereNotIn('id', $coveredRegIds)->values();
+                }
+            } elseif ($activeRegs->isNotEmpty()) {
+                $pickedRegs = $activeRegs->whereNotIn('id', $coveredRegIds)->values();
+            }
+
+            if ($pickedRegs->isEmpty() && in_array((int) $astap->id, $coveredFullAstapIds, true)) {
+                continue;
+            }
+
+            $actionLabel = match (true) {
+                $jenis === 'KAPITALISASI_INTRAKOM' => 'Kapitalisasi ke Intrakomptabel (' . ($reklas->tujuan_kib ?: 'KIB B') . ')',
+                $jenis === 'MUTASI_EKSTERNAL'      => 'Mutasi Keluar OPD' . (!empty($info['skpd_tujuan'] ?? $reklas->tujuan_nama) ? ' ke ' . ($info['skpd_tujuan'] ?? $reklas->tujuan_nama) : ''),
+                $jenis === 'HIBAH_KELUAR'          => 'Hibah Keluar' . (!empty($info['pihak'] ?? $reklas->tujuan_nama) ? ' ke ' . ($info['pihak'] ?? $reklas->tujuan_nama) : ''),
+                $isHilang                          => 'Aset Hilang / Tidak Ditemukan (1.5.4.01.01.03.003)',
+                default                            => str_replace('_', ' ', $jenis),
+            };
+
+            $keterangan = trim(implode(' · ', array_filter([
+                $actionLabel,
+                $reklas->nomor_ba_reklas ? 'BA: ' . $reklas->nomor_ba_reklas : null,
+                $reklas->alasan_reklas ?: $reklas->keterangan,
+            ]))) ?: '-';
+
+            $totalNilai = (float) ($reklas->nilai_reklas > 0 ? $reklas->nilai_reklas : ($astap->total_realisasi ?: 0));
+            $fallbackQty = max(1, (int) ($info['transferred_count'] ?? $astap->jumlah_volume ?? 1));
+
+            $this->appendPenguranganRowsForSelection(
+                $rows,
                 $astap,
-                $astap->registers?->first(),
-                (int) ($astap->jumlah_volume ?: 1),
-                (float) ($reklas->nilai_reklas ?: $astap->total_realisasi ?: 0),
-                trim(implode(' · ', array_filter([
-                    $reklas->jenis_reklas === 'KAPITALISASI_INTRAKOM'
-                        ? 'Kapitalisasi ke Intrakomptabel (' . ($reklas->tujuan_kib ?: 'KIB') . ')'
-                        : str_replace('_', ' ', (string) $reklas->jenis_reklas),
-                    $reklas->nomor_ba_reklas ? 'BA: ' . $reklas->nomor_ba_reklas : null,
-                    $reklas->alasan_reklas ?: $reklas->keterangan,
-                ]))) ?: '-'
+                $pickedRegs,
+                $totalNilai,
+                $fallbackQty,
+                $keterangan,
+                $coveredRegIds,
+                $coveredFullAstapIds
             );
         }
 
-        // 2. Aset Master hasil reklas Extracom yang dihapus (is_deleted = 1)
-        $deletedAstaps = Astap::where('is_deleted', 1)
-            ->where(function ($q) use ($reklasToExtracomAstapIds) {
-                if (!empty($reklasToExtracomAstapIds)) {
-                    $q->whereIn('id', $reklasToExtracomAstapIds);
-                }
-                $q->orWhere(function ($q2) {
-                    $q2->where('is_reklas', true)
-                       ->where('jenis_reklas', 'EKSTRAKOMPTABEL');
-                });
+        // 2. Transaksi Mutasi Eksternal Keluar OPD langsung (mutasi_eksternals tipe = 'keluar')
+        $mutasiKeluars = MutasiEksternal::active()
+            ->keluar()
+            ->where(function ($q) {
+                $q->whereNull('status')->orWhere('status', '!=', 'Dibatalkan');
             })
-            ->when(!empty($handledAstapOutIds), fn ($q) => $q->whereNotIn('id', $handledAstapOutIds))
-            ->with(['jenisAstap', 'registers'])
-            ->orderBy('deleted_at', 'asc')
+            ->with(['astap.jenisAstap', 'astap.allRegisters', 'mutasiRegisters.register'])
+            ->orderBy('tanggal_mutasi', 'asc')
+            ->orderBy('id', 'asc')
             ->get();
 
-        foreach ($deletedAstaps as $astap) {
-            if (!$this->matchesDeletedPeriod($astap->deleted_at, $astap->tahun_perolehan, $astap->triwulan, $tahun, $twInt)) {
+        foreach ($mutasiKeluars as $mutasi) {
+            $astap = $mutasi->astap;
+            if (!$astap || !$this->isExtracomAsset($astap, $reklasToExtracomAstapIds)) {
                 continue;
             }
-            $regs = $astap->registers ?? collect();
-            if ($regs->isNotEmpty()) {
-                $hargaPerUnit = (float) ($astap->harga_satuan ?: ($regs->count() > 0 ? ((float) $astap->total_realisasi / $regs->count()) : 0));
-                foreach ($regs as $reg) {
-                    $rows[] = $this->formatPenguranganRow(
-                        $astap,
-                        $reg,
-                        1,
-                        $hargaPerUnit,
-                        $astap->keterangan_tambahan ?: ($astap->deleted_by ? 'Dihapus (' . $astap->deleted_by . ')' : 'Penghapusan Barang Ekstrakomptabel')
-                    );
+            $eventDate = $mutasi->tanggal_mutasi ?: $mutasi->created_at;
+            if (!$this->matchesDeletedPeriod($eventDate, $astap->tahun_perolehan, $astap->triwulan, $tahun, $twInt)) {
+                continue;
+            }
+
+            $allRegs = $astap->allRegisters ?? collect();
+            $pickedRegs = collect();
+
+            if ($mutasi->mutasiRegisters && $mutasi->mutasiRegisters->isNotEmpty()) {
+                $pickedRegs = $mutasi->mutasiRegisters->pluck('register')
+                    ->filter(fn ($r) => $r && !in_array((int) $r->id, $coveredRegIds, true))
+                    ->values();
+            } elseif (!in_array((int) $astap->id, $coveredFullAstapIds, true)) {
+                $pickedRegs = $allRegs->where('status', 'Mutasi Keluar OPD')
+                    ->whereNotIn('id', $coveredRegIds)
+                    ->values();
+                if ($pickedRegs->isEmpty() && $allRegs->isNotEmpty()) {
+                    $pickedRegs = $allRegs->whereNotIn('id', $coveredRegIds)->values();
                 }
-            } else {
-                $rows[] = $this->formatPenguranganRow(
+            }
+
+            if ($pickedRegs->isEmpty() && ($allRegs->isNotEmpty() || in_array((int) $astap->id, $coveredFullAstapIds, true))) {
+                continue;
+            }
+
+            $keterangan = trim(implode(' · ', array_filter([
+                'Mutasi Keluar OPD ke ' . ($mutasi->opd_tujuan ?: 'OPD Luar'),
+                $mutasi->nomor_bamb ? 'BAST/BAMB: ' . $mutasi->nomor_bamb : null,
+                $mutasi->alasan_mutasi,
+            ]))) ?: '-';
+
+            $totalNilai = (float) ($mutasi->nilai_perolehan > 0 ? $mutasi->nilai_perolehan : ($astap->total_realisasi ?: 0));
+            $fallbackQty = max(1, (int) ($mutasi->jumlah_volume ?: ($astap->jumlah_volume ?: 1)));
+
+            $this->appendPenguranganRowsForSelection(
+                $rows,
+                $astap,
+                $pickedRegs,
+                $totalNilai,
+                $fallbackQty,
+                $keterangan,
+                $coveredRegIds,
+                $coveredFullAstapIds
+            );
+        }
+
+        // 3. Transaksi Hibah Keluar langsung (astap_hibahs tipe_hibah = 'keluar')
+        $hibahKeluars = AstapHibah::active()
+            ->where('tipe_hibah', 'keluar')
+            ->with(['astap.jenisAstap', 'astap.allRegisters', 'register'])
+            ->orderBy('tanggal_bast', 'asc')
+            ->orderBy('id', 'asc')
+            ->get();
+
+        foreach ($hibahKeluars as $hibah) {
+            $astap = $hibah->astap;
+            if (!$astap || !$this->isExtracomAsset($astap, $reklasToExtracomAstapIds)) {
+                continue;
+            }
+            if (!$this->matchesExplicitOrDatePeriod($hibah->tahun, $hibah->triwulan, $hibah->tanggal_bast ?: $hibah->created_at, $tahun, $twInt)) {
+                continue;
+            }
+
+            $allRegs = $astap->allRegisters ?? collect();
+            $pickedRegs = collect();
+
+            if ($hibah->astap_register_id && $hibah->register) {
+                if (!in_array((int) $hibah->register->id, $coveredRegIds, true)) {
+                    $pickedRegs = collect([$hibah->register]);
+                }
+            } elseif (!in_array((int) $astap->id, $coveredFullAstapIds, true)) {
+                $pickedRegs = $allRegs->where('status', 'Dihibahkan')
+                    ->whereNotIn('id', $coveredRegIds)
+                    ->values();
+                if ($pickedRegs->isEmpty() && $allRegs->isNotEmpty()) {
+                    $pickedRegs = $allRegs->whereNotIn('id', $coveredRegIds)->values();
+                }
+            }
+
+            if ($pickedRegs->isEmpty() && ($allRegs->isNotEmpty() || in_array((int) $astap->id, $coveredFullAstapIds, true))) {
+                continue;
+            }
+
+            $keterangan = trim(implode(' · ', array_filter([
+                'Hibah Keluar ke ' . ($hibah->pihak_hibah ?: ($hibah->nama_penerima ?: 'Pihak Luar RSUD')),
+                $hibah->nomor_bast ? 'BAST: ' . $hibah->nomor_bast : null,
+                $hibah->keterangan,
+            ]))) ?: '-';
+
+            $totalNilai = (float) ($hibah->nilai_aset > 0 ? $hibah->nilai_aset : ($astap->total_realisasi ?: 0));
+            $fallbackQty = max(1, (int) ($hibah->jumlah_volume ?: ($astap->jumlah_volume ?: 1)));
+
+            $this->appendPenguranganRowsForSelection(
+                $rows,
+                $astap,
+                $pickedRegs,
+                $totalNilai,
+                $fallbackQty,
+                $keterangan,
+                $coveredRegIds,
+                $coveredFullAstapIds
+            );
+        }
+
+        // 4. Pengembalian Aset Kemitraan ke Rekanan (Dikembalikan ke Rekanan)
+        $kemitraanReturns = AstapKemitraan::active()
+            ->whereNull('dibatalkan_at')
+            ->where(function ($q) {
+                $q->where('status_konsesi', 'Dikembalikan ke Rekanan')
+                  ->orWhere('jenis_terminasi', 'dikembalikan_ke_mitra');
+            })
+            ->with(['astap.jenisAstap', 'astap.allRegisters'])
+            ->orderBy('tanggal_terminasi', 'asc')
+            ->orderBy('id', 'asc')
+            ->get();
+
+        foreach ($kemitraanReturns as $kem) {
+            $astap = $kem->astap;
+            if (!$astap || !$this->isExtracomAsset($astap, $reklasToExtracomAstapIds)) {
+                continue;
+            }
+            $eventDate = $kem->tanggal_terminasi ?: ($kem->tanggal_ba_terminasi ?: $kem->updated_at);
+            if (!$this->matchesDeletedPeriod($eventDate, $kem->tahun ?: $astap->tahun_perolehan, $kem->triwulan ?: $astap->triwulan, $tahun, $twInt)) {
+                continue;
+            }
+
+            $allRegs = $astap->allRegisters ?? collect();
+            $pickedRegs = $allRegs->where('status', 'Dikembalikan ke Rekanan')
+                ->whereNotIn('id', $coveredRegIds)
+                ->values();
+
+            if ($pickedRegs->isEmpty() && !in_array((int) $astap->id, $coveredFullAstapIds, true)) {
+                $pickedRegs = $allRegs->whereNotIn('id', $coveredRegIds)->values();
+            }
+
+            if ($pickedRegs->isEmpty() && ($allRegs->isNotEmpty() || in_array((int) $astap->id, $coveredFullAstapIds, true))) {
+                continue;
+            }
+
+            $keterangan = trim(implode(' · ', array_filter([
+                'Pengembalian Aset Kemitraan ke ' . ($kem->mitra_nama ?: 'Rekanan'),
+                $kem->nomor_ba_terminasi ? 'BA: ' . $kem->nomor_ba_terminasi : null,
+                $kem->catatan_terminasi,
+            ]))) ?: '-';
+
+            $totalNilai = (float) ($kem->nilai_aset > 0 ? $kem->nilai_aset : ($astap->total_realisasi ?: 0));
+            $fallbackQty = max(1, (int) ($kem->jumlah_volume ?: ($astap->jumlah_volume ?: 1)));
+
+            $this->appendPenguranganRowsForSelection(
+                $rows,
+                $astap,
+                $pickedRegs,
+                $totalNilai,
+                $fallbackQty,
+                $keterangan,
+                $coveredRegIds,
+                $coveredFullAstapIds
+            );
+        }
+
+        // 5. Penghapusan Resmi berdasarkan SK Penghapusan (hanya tipe_hapus = 'sk_penghapusan'; hapus biasa/salah input diabaikan)
+        if (Schema::hasColumn('astaps', 'tipe_hapus')) {
+            $skDeletedAstaps = Astap::where('is_deleted', 1)
+                ->where('tipe_hapus', 'sk_penghapusan')
+                ->when(!empty($coveredFullAstapIds), fn ($q) => $q->whereNotIn('id', $coveredFullAstapIds))
+                ->with(['jenisAstap', 'allRegisters'])
+                ->orderBy('tanggal_sk_penghapusan', 'asc')
+                ->orderBy('deleted_at', 'asc')
+                ->get();
+
+            foreach ($skDeletedAstaps as $astap) {
+                if (!$this->isExtracomAsset($astap, $reklasToExtracomAstapIds)) {
+                    continue;
+                }
+                $skDate = $astap->tanggal_sk_penghapusan ?: $astap->deleted_at;
+                if (!$this->matchesDeletedPeriod($skDate, $astap->tahun_perolehan, $astap->triwulan, $tahun, $twInt)) {
+                    continue;
+                }
+
+                $allRegs = $astap->allRegisters ?? collect();
+                $pickedRegs = $allRegs->whereNotIn('id', $coveredRegIds)->values();
+                if ($pickedRegs->isEmpty() && $allRegs->isNotEmpty()) {
+                    continue;
+                }
+
+                $keterangan = trim(implode(' · ', array_filter([
+                    $astap->nomor_sk_penghapusan ? 'SK Penghapusan No. ' . $astap->nomor_sk_penghapusan : 'SK Penghapusan Resmi',
+                    $astap->alasan_sk_penghapusan ?: $astap->keterangan_tambahan,
+                ]))) ?: 'SK Penghapusan Barang Ekstrakomptabel';
+
+                $this->appendPenguranganRowsForSelection(
+                    $rows,
                     $astap,
-                    null,
-                    max(1, (int) ($astap->jumlah_volume ?: 1)),
+                    $pickedRegs,
                     (float) ($astap->total_realisasi ?: 0),
-                    $astap->keterangan_tambahan ?: ($astap->deleted_by ? 'Dihapus (' . $astap->deleted_by . ')' : 'Penghapusan Barang Ekstrakomptabel')
+                    max(1, (int) ($astap->jumlah_volume ?: 1)),
+                    $keterangan,
+                    $coveredRegIds,
+                    $coveredFullAstapIds
                 );
             }
         }
 
-        // 3. Register NIBAR satuan yang dihapus (is_deleted = 1) dari aset hasil reklas Extracom yang masih aktif
-        $deletedRegs = AstapRegister::where('is_deleted', 1)
-            ->whereHas('astap', function ($q) use ($reklasToExtracomAstapIds) {
-                $q->where('is_deleted', 0)
-                  ->where(function ($sub) use ($reklasToExtracomAstapIds) {
-                      if (!empty($reklasToExtracomAstapIds)) {
-                          $sub->whereIn('id', $reklasToExtracomAstapIds);
-                      }
-                      $sub->orWhere(function ($q2) {
-                          $q2->where('is_reklas', true)
-                             ->where('jenis_reklas', 'EKSTRAKOMPTABEL');
-                      });
+        if (Schema::hasColumn('astap_registers', 'tipe_hapus')) {
+            $skDeletedRegs = AstapRegister::where('is_deleted', 1)
+                ->where('tipe_hapus', 'sk_penghapusan')
+                ->when(!empty($coveredRegIds), fn ($q) => $q->whereNotIn('id', $coveredRegIds))
+                ->whereHas('astap', fn ($q) => $q->where('is_deleted', 0))
+                ->with(['astap.jenisAstap', 'astap.allRegisters'])
+                ->orderBy('tanggal_sk_penghapusan', 'asc')
+                ->orderBy('deleted_at', 'asc')
+                ->get();
+
+            foreach ($skDeletedRegs as $reg) {
+                $astap = $reg->astap;
+                if (!$astap || !$this->isExtracomAsset($astap, $reklasToExtracomAstapIds)) {
+                    continue;
+                }
+                $skDate = $reg->tanggal_sk_penghapusan ?: $reg->deleted_at;
+                if (!$this->matchesDeletedPeriod($skDate, $reg->tahun_perolehan ?: $astap->tahun_perolehan, $astap->triwulan, $tahun, $twInt)) {
+                    continue;
+                }
+
+                $allRegsCount = max(1, ($astap->allRegisters?->count() ?: (int) $astap->jumlah_volume ?: 1));
+                $unitPrice = (float) ($astap->harga_satuan ?: ((float) $astap->total_realisasi / $allRegsCount));
+                $keterangan = trim(implode(' · ', array_filter([
+                    $reg->nomor_sk_penghapusan ? 'SK Penghapusan No. ' . $reg->nomor_sk_penghapusan : 'SK Penghapusan Resmi',
+                    $reg->alasan_sk_penghapusan ?? ($astap->keterangan_tambahan ?: null),
+                ]))) ?: 'SK Penghapusan Barang Ekstrakomptabel';
+
+                $this->appendPenguranganRowsForSelection(
+                    $rows,
+                    $astap,
+                    collect([$reg]),
+                    $unitPrice,
+                    1,
+                    $keterangan,
+                    $coveredRegIds,
+                    $coveredFullAstapIds
+                );
+            }
+        }
+
+        // 6. Fallback Legacy ASTAP / Register berstatus Dihibahkan / Mutasi Keluar OPD tanpa row log di Sumber 1-3
+        $legacyOutAstaps = Astap::where('is_deleted', 0)
+            ->where(function ($q) {
+                $q->whereIn('jenis_reklas', ['HIBAH_KELUAR', 'MUTASI_EKSTERNAL'])
+                  ->orWhereHas('allRegisters', function ($rq) {
+                      $rq->where('is_deleted', 0)->whereIn('status', ['Dihibahkan', 'Mutasi Keluar OPD']);
                   });
             })
-            ->with(['astap.jenisAstap'])
-            ->orderBy('deleted_at', 'asc')
+            ->with(['jenisAstap', 'allRegisters'])
             ->get();
 
-        foreach ($deletedRegs as $reg) {
-            $astap = $reg->astap;
-            if (!$astap) {
+        foreach ($legacyOutAstaps as $astap) {
+            if (in_array((int) $astap->id, $coveredFullAstapIds, true) || !$this->isExtracomAsset($astap, $reklasToExtracomAstapIds)) {
                 continue;
             }
-            if (!$this->matchesDeletedPeriod($reg->deleted_at, $reg->tahun_perolehan ?: $astap->tahun_perolehan, $astap->triwulan, $tahun, $twInt)) {
-                continue;
+
+            $spec = $this->decodeSpec($astap->spesifikasi_json);
+            $allRegs = $astap->allRegisters?->where('is_deleted', 0)->values() ?? collect();
+
+            foreach (['Mutasi Keluar OPD' => 'MUTASI_EKSTERNAL', 'Dihibahkan' => 'HIBAH_KELUAR'] as $regStatus => $jenisType) {
+                $uncoveredRegs = $allRegs->where('status', $regStatus)->whereNotIn('id', $coveredRegIds)->values();
+                $isLegacyAstap = ($astap->jenis_reklas === $jenisType) && $allRegs->isEmpty();
+
+                if ($uncoveredRegs->isEmpty() && !$isLegacyAstap) {
+                    continue;
+                }
+
+                $info = $jenisType === 'HIBAH_KELUAR' ? ($spec['hibah_info'] ?? []) : ($spec['mutasi_info'] ?? []);
+                $eventDate = $info['tanggal_bast'] ?? $astap->updated_at;
+                if (!$this->matchesDeletedPeriod($eventDate, $astap->tahun_perolehan, $astap->triwulan, $tahun, $twInt)) {
+                    continue;
+                }
+
+                $totalRegs = max(1, $allRegs->count());
+                $pickedCount = $uncoveredRegs->isNotEmpty() ? $uncoveredRegs->count() : max(1, (int) ($astap->jumlah_volume ?: 1));
+                $propNilai = ($uncoveredRegs->isNotEmpty() && $uncoveredRegs->count() < $totalRegs)
+                    ? round(((float) $astap->total_realisasi / $totalRegs) * $pickedCount, 2)
+                    : (float) ($astap->total_realisasi ?: 0);
+
+                $pihak = $jenisType === 'HIBAH_KELUAR'
+                    ? ($info['pihak'] ?? ($spec['pihak_hibah'] ?? 'Pihak Luar RSUD'))
+                    : ($info['skpd_tujuan'] ?? 'OPD Luar');
+                $keterangan = trim(implode(' · ', array_filter([
+                    ($jenisType === 'HIBAH_KELUAR' ? 'Hibah Keluar ke ' : 'Mutasi Keluar OPD ke ') . $pihak,
+                    !empty($info['nomor_bast']) ? 'BAST: ' . $info['nomor_bast'] : null,
+                    $info['alasan'] ?? null,
+                ]))) ?: '-';
+
+                $this->appendPenguranganRowsForSelection(
+                    $rows,
+                    $astap,
+                    $uncoveredRegs,
+                    $propNilai,
+                    $pickedCount,
+                    $keterangan,
+                    $coveredRegIds,
+                    $coveredFullAstapIds
+                );
             }
-            $unitPrice = (float) ($astap->harga_satuan ?: ($astap->jumlah_volume > 0 ? ($astap->total_realisasi / $astap->jumlah_volume) : 0));
-            $rows[] = $this->formatPenguranganRow(
-                $astap,
-                $reg,
-                1,
-                $unitPrice,
-                $reg->deleted_by ? 'Register dihapus (' . $reg->deleted_by . ')' : ($astap->keterangan_tambahan ?: 'Penghapusan Barang Ekstrakomptabel')
-            );
         }
 
         return $rows;
     }
 
-    private function formatPenguranganRow(Astap $astap, ?AstapRegister $reg, int $qty, float $nilai, string $keterangan): array
+    private function isExtracomAsset(Astap $astap, array $reklasToExtracomAstapIds): bool
+    {
+        $ja = $astap->jenisAstap;
+        $kode = trim((string) ($astap->kode_108 ?: ($ja?->sub_sub_rincian_objek ?: ($ja?->jenis ?: ''))));
+        foreach (['1.3.1', '1.3.3', '1.3.4', '1.3.6'] as $nonExtracomPrefix) {
+            if ($kode !== '' && str_starts_with($kode, $nonExtracomPrefix)) {
+                return false;
+            }
+        }
+
+        if ((bool) $astap->is_extracomtable) {
+            return true;
+        }
+        if (in_array((int) $astap->id, $reklasToExtracomAstapIds, true)) {
+            return true;
+        }
+        if (in_array((string) $astap->jenis_reklas, ['EKSTRAKOMPTABEL', 'KAPITALISASI_INTRAKOM'], true)) {
+            return true;
+        }
+
+        $spec = $this->decodeSpec($astap->spesifikasi_json);
+        if (strtoupper(trim((string) ($spec['kategori_kib'] ?? ''))) === 'EXTRACOM') {
+            return true;
+        }
+        return !empty($spec['is_extracomtable']) || !empty($spec['is_extracom']);
+    }
+
+    private function appendPenguranganRowsForSelection(
+        array &$rows,
+        Astap $astap,
+        Collection $pickedRegs,
+        float $totalNilai,
+        int $fallbackQty,
+        string $keterangan,
+        array &$coveredRegIds,
+        array &$coveredFullAstapIds
+    ): void {
+        if ($pickedRegs->isEmpty()) {
+            $coveredFullAstapIds[] = (int) $astap->id;
+            $rows[] = $this->formatPenguranganRow(
+                $astap,
+                null,
+                max(1, $fallbackQty),
+                $totalNilai,
+                $keterangan
+            );
+            return;
+        }
+
+        $allSorted = ($astap->allRegisters ?? $pickedRegs)
+            ->sortBy(fn ($r) => [$r->no_register_int ?: PHP_INT_MAX, $r->id])
+            ->values();
+        $indexById = [];
+        foreach ($allSorted as $idx => $allReg) {
+            $indexById[(int) $allReg->id] = $idx;
+        }
+
+        $sorted = $pickedRegs
+            ->sortBy(fn ($r) => [$r->no_register_int ?: PHP_INT_MAX, $r->id])
+            ->values();
+        $count = $sorted->count();
+        $unitVal = $count > 0 ? round($totalNilai / $count, 2) : $totalNilai;
+
+        foreach ($sorted as $i => $reg) {
+            $coveredRegIds[] = (int) $reg->id;
+            $rowNilai = ($i === $count - 1)
+                ? round($totalNilai - ($unitVal * ($count - 1)), 2)
+                : $unitVal;
+            $regIndex = $indexById[(int) $reg->id] ?? $i;
+
+            $rows[] = $this->formatPenguranganRow(
+                $astap,
+                $reg,
+                1,
+                $rowNilai,
+                $keterangan,
+                $regIndex
+            );
+        }
+    }
+
+    private function matchesExplicitOrDatePeriod($explicitTahun, $explicitTw, $eventDate, string $filterTahun, ?int $filterTwInt): bool
+    {
+        $dt = $eventDate ? Carbon::parse($eventDate) : null;
+        $itemYear = $explicitTahun ? (string) (int) $explicitTahun : ($dt ? (string) $dt->year : null);
+        if ($filterTahun !== 'all' && is_numeric($filterTahun) && $itemYear !== (string) (int) $filterTahun) {
+            return false;
+        }
+        if ($filterTwInt !== null) {
+            $itemTw = $this->parseTriwulanInt($explicitTw !== null ? (string) $explicitTw : null)
+                ?? ($dt ? (intdiv($dt->month - 1, 3) + 1) : null);
+            if ($itemTw !== $filterTwInt) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private function formatPenguranganRow(Astap $astap, ?AstapRegister $reg, int $qty, float $nilai, string $keterangan, int $regIndex = 0): array
     {
         $spec     = $this->decodeSpec($astap->spesifikasi_json);
         $specMeta = $this->extractSpecAttributes($spec);
+        $regSpec  = $reg ? $this->pickRepeaterItemForIndex($spec, $regIndex) : [];
         $ja       = $astap->jenisAstap;
 
         $kode108 = $this->firstNonEmpty(
@@ -474,18 +871,30 @@ class LampiranExtracomExportService
             $ja?->jenis
         ) ?? '-';
 
-        $regVal = $reg ? ($reg->nibar ?: $reg->no_register ?: '-') : '-';
+        $rawRegVal = $reg ? ($reg->nibar ?: $reg->no_register ?: '') : '';
+        $cleanRegVal = $rawRegVal !== '' ? preg_replace('/^DEL_\d+_/', '', (string) $rawRegVal) : '';
+        $regVal = $cleanRegVal !== '' ? $cleanRegVal : '-';
 
+        $merkVal = $this->firstNonEmpty($regSpec['mesin_merk'] ?? null, $specMeta['merk']);
+        $typeVal = $this->firstNonEmpty($regSpec['mesin_type'] ?? null, $specMeta['type']);
         $merkTypeParts = array_filter([
-            $specMeta['merk'] !== '-' ? $specMeta['merk'] : null,
-            $specMeta['type'] !== '-' ? $specMeta['type'] : null,
+            ($merkVal && $merkVal !== '-') ? $merkVal : null,
+            ($typeVal && $typeVal !== '-') ? $typeVal : null,
         ]);
+
+        $noPabrik = $this->firstNonEmpty(
+            $regSpec['mesin_no_pabrik'] ?? null,
+            $regSpec['lainnya_no_pabrik'] ?? null,
+            $specMeta['no_pabrik'] !== '-' ? $specMeta['no_pabrik'] : null
+        );
+        $noRangka = $this->firstNonEmpty($regSpec['mesin_no_rangka'] ?? null, $specMeta['no_rangka'] !== '-' ? $specMeta['no_rangka'] : null);
+        $noMesin  = $this->firstNonEmpty($regSpec['mesin_no_mesin'] ?? null, $specMeta['no_mesin'] !== '-' ? $specMeta['no_mesin'] : null);
 
         $identParts = array_filter([
             $specMeta['sertifikat_nomor'] !== '-' ? $specMeta['sertifikat_nomor'] : null,
-            $specMeta['no_pabrik'] !== '-' ? $specMeta['no_pabrik'] : null,
-            $specMeta['no_rangka'] !== '-' ? $specMeta['no_rangka'] : null,
-            $specMeta['no_mesin'] !== '-' ? $specMeta['no_mesin'] : null,
+            $noPabrik,
+            $noRangka,
+            $noMesin,
         ]);
 
         $rawKondisi = strtoupper(trim((string) ($reg?->kondisi ?: ($spec['kondisi'] ?? 'RB'))));
@@ -502,7 +911,7 @@ class LampiranExtracomExportService
             'nama_barang'    => (string) ($astap->nama_barang ?: ($ja?->uraian_sub_sub_rincian ?: '-')),
             'merk_type'      => !empty($merkTypeParts) ? implode(' / ', $merkTypeParts) : '-',
             'nomor_identitas'=> !empty($identParts) ? implode(' / ', $identParts) : '-',
-            'bahan'          => (string) $specMeta['bahan'],
+            'bahan'          => (string) ($this->firstNonEmpty($regSpec['mesin_bahan'] ?? null, $specMeta['bahan']) ?? '-'),
             'asal'           => $this->resolveAsalPerolehan($astap, $spec),
             'tahun'          => (string) ($astap->tahun_perolehan ?: '-'),
             'satuan'         => (string) ($astap->satuan ?: 'Unit'),
@@ -735,8 +1144,8 @@ class LampiranExtracomExportService
 
         // Blok Tanda Tangan 2 Kolom Sejajar (Kiri A..F, Kanan Q..R)
         $sigStart = $totalRow + 2;
-        $this->renderPenambahanSignatures($sheet, $sigStart, $signDate, $signatories);
-        $lastRow = $sigStart + 6;
+        $this->renderSignatureBlock($sheet, $sigStart, 'A', 'F', 'Q', 'R', $signDate, $signatories);
+        $lastRow = $sigStart + 7;
 
         // Page Setup & Print Area (Landscape, Fit Width 1, Repeat Rows 5-8)
         $ps = $sheet->getPageSetup();
@@ -799,47 +1208,57 @@ class LampiranExtracomExportService
         $sheet->getRowDimension($row)->setRowHeight($height);
     }
 
-    private function renderPenambahanSignatures(Worksheet $sheet, int $startRow, string $signDate, array $signatories): void
-    {
+    /**
+     * Render blok tanda tangan sejajar (Direktur di kiri, Pengurus Barang Aset di kanan)
+     * dengan 3 baris kosong spasi tanda tangan di antara jabatan dan nama pejabat.
+     */
+    private function renderSignatureBlock(
+        Worksheet $sheet,
+        int $startRow,
+        string $leftStartCol,
+        string $leftEndCol,
+        string $rightStartCol,
+        string $rightEndCol,
+        string $signDate,
+        array $signatories
+    ): void {
         $r0 = $startRow;
         $r1 = $startRow + 1;
-        $r2 = $startRow + 2;
-        $r4 = $startRow + 4;
         $r5 = $startRow + 5;
         $r6 = $startRow + 6;
+        $r7 = $startRow + 7;
 
-        $sheet->setCellValue("A{$r0}", 'MENGETAHUI,');
-        $sheet->setCellValue("A{$r1}", 'DIREKTUR RSUD dr. H. KOESNADI BONDOWOSO');
-        $sheet->setCellValue("A{$r4}", $signatories['direktur_nama']);
-        $sheet->setCellValue("A{$r5}", $signatories['direktur_pangkat']);
-        $sheet->setCellValue("A{$r6}", 'NIP. ' . $signatories['direktur_nip']);
+        $sheet->setCellValue("{$leftStartCol}{$r0}", 'MENGETAHUI,');
+        $sheet->setCellValue("{$leftStartCol}{$r1}", 'DIREKTUR RSUD dr. H. KOESNADI BONDOWOSO');
+        $sheet->setCellValue("{$leftStartCol}{$r5}", $signatories['direktur_nama']);
+        $sheet->setCellValue("{$leftStartCol}{$r6}", $signatories['direktur_pangkat']);
+        $sheet->setCellValue("{$leftStartCol}{$r7}", 'NIP. ' . $signatories['direktur_nip']);
 
-        $sheet->mergeCells("A{$r0}:F{$r0}");
-        $sheet->mergeCells("A{$r1}:F{$r2}");
-        $sheet->mergeCells("A{$r4}:F{$r4}");
-        $sheet->mergeCells("A{$r5}:F{$r5}");
-        $sheet->mergeCells("A{$r6}:F{$r6}");
+        $sheet->mergeCells("{$leftStartCol}{$r0}:{$leftEndCol}{$r0}");
+        $sheet->mergeCells("{$leftStartCol}{$r1}:{$leftEndCol}{$r1}");
+        $sheet->mergeCells("{$leftStartCol}{$r5}:{$leftEndCol}{$r5}");
+        $sheet->mergeCells("{$leftStartCol}{$r6}:{$leftEndCol}{$r6}");
+        $sheet->mergeCells("{$leftStartCol}{$r7}:{$leftEndCol}{$r7}");
 
-        $sheet->setCellValue("Q{$r0}", "Bondowoso, {$signDate}");
-        $sheet->setCellValue("Q{$r1}", 'PENGURUS BARANG ASET');
-        $sheet->setCellValue("Q{$r4}", $signatories['pengurus_nama']);
-        $sheet->setCellValue("Q{$r5}", 'NIP. ' . $signatories['pengurus_nip']);
+        $sheet->setCellValue("{$rightStartCol}{$r0}", "Bondowoso, {$signDate}");
+        $sheet->setCellValue("{$rightStartCol}{$r1}", 'PENGURUS BARANG ASET');
+        $sheet->setCellValue("{$rightStartCol}{$r5}", $signatories['pengurus_nama']);
+        $sheet->setCellValue("{$rightStartCol}{$r6}", 'NIP. ' . $signatories['pengurus_nip']);
 
-        $sheet->mergeCells("Q{$r0}:R{$r0}");
-        $sheet->mergeCells("Q{$r1}:R{$r1}");
-        $sheet->mergeCells("Q{$r4}:R{$r4}");
-        $sheet->mergeCells("Q{$r5}:R{$r5}");
+        $sheet->mergeCells("{$rightStartCol}{$r0}:{$rightEndCol}{$r0}");
+        $sheet->mergeCells("{$rightStartCol}{$r1}:{$rightEndCol}{$r1}");
+        $sheet->mergeCells("{$rightStartCol}{$r5}:{$rightEndCol}{$r5}");
+        $sheet->mergeCells("{$rightStartCol}{$r6}:{$rightEndCol}{$r6}");
 
-        $sheet->getStyle("A{$r0}:R{$r6}")->applyFromArray([
+        $sheet->getStyle("{$leftStartCol}{$r0}:{$rightEndCol}{$r7}")->applyFromArray([
             'font'      => ['name' => 'Calibri', 'size' => 12, 'color' => ['argb' => 'FF000000']],
             'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true],
         ]);
-        $sheet->getStyle("A{$r4}:R{$r4}")->getFont()->setBold(true);
+        $sheet->getStyle("{$leftStartCol}{$r5}:{$rightEndCol}{$r5}")->getFont()->setBold(true);
 
-        foreach ([$r0, $r1, $r2, $r4, $r5, $r6] as $r) {
+        foreach (range($r0, $r7) as $r) {
             $sheet->getRowDimension($r)->setRowHeight(16.5);
         }
-        $sheet->getRowDimension($startRow + 3)->setRowHeight(24.0);
     }
 
     /**
@@ -1015,7 +1434,7 @@ class LampiranExtracomExportService
 
         // Blok Tanda Tangan 2 Kolom Sejajar (Kiri B..E, Kanan L..N)
         $sigStart = $totalRow + 2;
-        $this->renderPenguranganSignatures($sheet, $sigStart, $signDate, $signatories);
+        $this->renderSignatureBlock($sheet, $sigStart, 'B', 'E', 'L', 'N', $signDate, $signatories);
         $lastRow = $sigStart + 7;
 
         // PageSetup Landscape & PrintArea ketat A..N (bersih tanpa kolom liar O+)
@@ -1060,54 +1479,6 @@ class LampiranExtracomExportService
 
         $height = $this->calculateDynamicRowHeight($wrappedTexts, $colWidths, 24.0, 14.0);
         $sheet->getRowDimension($row)->setRowHeight($height);
-    }
-
-    private function renderPenguranganSignatures(Worksheet $sheet, int $startRow, string $signDate, array $signatories): void
-    {
-        $r0 = $startRow;
-        $r1 = $startRow + 1;
-        $r2 = $startRow + 2;
-        $r3 = $startRow + 3;
-        $r5 = $startRow + 5;
-        $r6 = $startRow + 6;
-        $r7 = $startRow + 7;
-
-        $sheet->setCellValue("B{$r0}", 'MENGETAHUI,');
-        $sheet->setCellValue("B{$r1}", 'DIREKTUR RSUD dr. H. KOESNADI BONDOWOSO');
-        $sheet->setCellValue("B{$r5}", $signatories['direktur_nama']);
-        $sheet->setCellValue("B{$r6}", $signatories['direktur_pangkat']);
-        $sheet->setCellValue("B{$r7}", 'NIP. ' . $signatories['direktur_nip']);
-
-        $sheet->mergeCells("B{$r0}:E{$r0}");
-        $sheet->mergeCells("B{$r1}:E{$r3}");
-        $sheet->mergeCells("B{$r5}:E{$r5}");
-        $sheet->mergeCells("B{$r6}:E{$r6}");
-        $sheet->mergeCells("B{$r7}:E{$r7}");
-
-        $sheet->setCellValue("L{$r0}", "Bondowoso, {$signDate}");
-        $sheet->setCellValue("L{$r2}", 'PENGURUS BARANG ASET');
-        $sheet->setCellValue("L{$r5}", $signatories['pengurus_nama']);
-        $sheet->setCellValue("L{$r6}", 'NIP. ' . $signatories['pengurus_nip']);
-
-        $sheet->mergeCells("L{$r0}:N{$r0}");
-        $sheet->mergeCells("L{$r2}:N{$r2}");
-        $sheet->mergeCells("L{$r5}:N{$r5}");
-        $sheet->mergeCells("L{$r6}:N{$r6}");
-
-        $sheet->getStyle("B{$r0}:N{$r7}")->applyFromArray([
-            'font'      => ['name' => 'Calibri', 'size' => 12, 'color' => ['argb' => 'FF000000']],
-            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true],
-        ]);
-        $sheet->getStyle("B{$r5}:N{$r5}")->getFont()->setBold(true);
-
-        $sheet->getRowDimension($r0)->setRowHeight(15.75);
-        $sheet->getRowDimension($r1)->setRowHeight(15.75);
-        $sheet->getRowDimension($r2)->setRowHeight(28.5);
-        $sheet->getRowDimension($r3)->setRowHeight(15.75);
-        $sheet->getRowDimension($startRow + 4)->setRowHeight(15.75);
-        $sheet->getRowDimension($r5)->setRowHeight(15.75);
-        $sheet->getRowDimension($r6)->setRowHeight(15.75);
-        $sheet->getRowDimension($r7)->setRowHeight(15.75);
     }
 
     private function resolvePenambahanGroupTitle(AstapReklas $reklas, Astap $astap): string
