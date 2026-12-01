@@ -51,77 +51,121 @@
 
         @php
             $user = Auth::user();
-            $role = $user->role ?? 'sub_admin';
-            
-            $roleInfo = match($role) {
-                'master_admin' => [
-                    'title' => 'Master Admin System',
-                    'color' => 'amber',
-                    'badgeBg' => 'bg-amber-500/20 text-amber-300 border-amber-500/30',
-                    'desc' => 'Wewenang Penuh: Anda memiliki kontrol penuh ke seluruh modul sistem, mencakup manajemen pengguna, pembuatan akun baru, pengaturan data master, serta laporan audit aset.'
-                ],
-                'admin' => [
-                    'title' => 'Admin Operasional',
-                    'color' => 'cyan',
-                    'badgeBg' => 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
-                    'desc' => 'Wewenang Operasional: Anda dapat mengelola data ASTAP, menginput data pengadaan barang, mengatur distribusi aset RSUD, dan menerbitkan Berita Acara (BAST).'
-                ],
-                'sub_admin' => [
-                    'title' => 'Sub Admin / User Master',
-                    'color' => 'emerald',
-                    'badgeBg' => 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-                    'desc' => 'Wewenang Pengguna Khusus: Anda dapat mengajukan permohonan aset, melihat riwayat distribusi barang, serta memantau status aset pada unit Anda.'
-                ],
-                default => [
-                    'title' => 'Pengguna',
-                    'color' => 'slate',
-                    'badgeBg' => 'bg-slate-500/20 text-slate-300 border-slate-500/30',
-                    'desc' => 'Akses standar sistem.'
-                ]
-            };
+            $helpContext = \App\Services\PageHelpService::getContext($user);
+            $role = $helpContext['role'];
+            $roleInfo = $helpContext['roleInfo'];
+            $currentGuide = $helpContext['currentGuide'];
+            $quickMap = $helpContext['quickMap'];
         @endphp
 
-        <!-- Tombol Info Role (Hover & Click Popover) -->
-        <div x-data="{ infoOpen: false }" class="relative" @mouseleave="infoOpen = false">
-            <button type="button" @mouseenter="infoOpen = true" @click="infoOpen = !infoOpen"
-                class="p-2 rounded-xl text-slate-400 hover:text-cyan-400 hover:bg-slate-800/80 focus:outline-none transition-all relative"
-                title="Informasi Hak Akses & Wewenang Role">
+        <!-- Tombol Info & Bantuan Kontekstual Halaman (Hover Peek + Click Full Modal) -->
+        <div x-data="systemHelpComponent()" class="relative" @mouseleave="infoOpen = false">
+            <button type="button"
+                @mouseenter="if (!helpModalOpen) infoOpen = true"
+                @click="openHelpModal()"
+                class="p-2 rounded-xl text-slate-400 hover:text-cyan-400 hover:bg-slate-800/80 focus:outline-none transition-all relative cursor-pointer"
+                title="Bantuan Fungsi Halaman, Tombol Aksi & Hak Akses Role">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
             </button>
 
-            <!-- Popover Card Informasi Role -->
-            <div x-show="infoOpen" x-cloak
+            <!-- Popover Quick Peek Saat Hover -->
+            <div x-show="infoOpen && !helpModalOpen" x-cloak
                  x-transition:enter="transition ease-out duration-200 transform opacity-0 scale-95"
                  x-transition:enter-start="opacity-0 scale-95"
                  x-transition:enter-end="opacity-100 scale-100"
                  x-transition:leave="transition ease-in duration-150 transform opacity-100 scale-100"
                  x-transition:leave-start="opacity-100 scale-100"
                  x-transition:leave-end="opacity-0 scale-95"
-                 class="absolute right-0 mt-2 w-72 sm:w-80 bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-4 z-50 pointer-events-auto">
+                 class="absolute right-0 mt-2 w-80 bg-slate-900/95 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl p-4 z-50 pointer-events-auto">
                 <div class="flex items-center space-x-2.5 mb-2.5 pb-2 border-b border-slate-800">
-                    <div class="p-1.5 rounded-lg bg-cyan-500/10 text-cyan-400">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
+                    <div class="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center text-sm shrink-0">
+                        {{ $currentGuide['icon'] ?? '🧭' }}
                     </div>
-                    <div>
-                        <h4 class="text-xs font-bold text-white">Informasi Hak Akses Role</h4>
+                    <div class="min-w-0">
+                        <h4 class="text-xs font-bold text-white truncate">{{ $currentGuide['title'] ?? 'Panduan Halaman' }}</h4>
                         <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-md border mt-0.5 {{ $roleInfo['badgeBg'] }}">
                             {{ $roleInfo['title'] }}
                         </span>
                     </div>
                 </div>
-                <p class="text-[11px] text-slate-300 leading-relaxed">
-                    {{ $roleInfo['desc'] }}
+                <p class="text-[11px] text-slate-300 leading-relaxed line-clamp-3">
+                    {{ $currentGuide['purpose'] ?? $roleInfo['desc'] }}
                 </p>
-                <div class="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-500">
-                    <span>A-SIMAT RSUD Dr. H. Koesnandi</span>
-                    <span>Role: {{ strtoupper($role) }}</span>
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                    <span class="text-[10px] text-slate-500">Klik tombol <strong class="text-cyan-400">(i)</strong> untuk detail</span>
+                    <button type="button"
+                            @click="openHelpModal()"
+                            class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-[10.5px] font-bold transition-all cursor-pointer">
+                        Lihat Fungsi Tombol →
+                    </button>
                 </div>
             </div>
+
+            {{-- Modal Panduan Lengkap Kontekstual --}}
+            @include('partials.topbar_help_modal')
         </div>
+
+        <script>
+            function systemHelpComponent() {
+                return {
+                    infoOpen: false,
+                    helpModalOpen: false,
+                    activeTab: 'page',
+                    helpSearch: '',
+                    guide: @json($currentGuide ?? []),
+                    quickMap: @json($quickMap ?? []),
+
+                    openHelpModal() {
+                        this.infoOpen = false;
+                        this.activeTab = 'page';
+                        this.helpSearch = '';
+                        this.helpModalOpen = true;
+                    },
+
+                    closeHelpModal() {
+                        this.helpModalOpen = false;
+                    },
+
+                    get filteredButtons() {
+                        const list = Array.isArray(this.guide?.buttons) ? this.guide.buttons : [];
+                        const q = (this.helpSearch || '').toLowerCase().trim();
+                        if (!q) return list;
+                        return list.filter(b =>
+                            (b.label || '').toLowerCase().includes(q) ||
+                            (b.desc || '').toLowerCase().includes(q) ||
+                            (b.note || '').toLowerCase().includes(q)
+                        );
+                    },
+
+                    get filteredQuickMap() {
+                        const list = Array.isArray(this.quickMap) ? this.quickMap : [];
+                        const q = (this.helpSearch || '').toLowerCase().trim();
+                        if (!q) return list;
+                        return list.filter(pg =>
+                            (pg.title || '').toLowerCase().includes(q) ||
+                            (pg.badge || '').toLowerCase().includes(q) ||
+                            (pg.summary || '').toLowerCase().includes(q)
+                        );
+                    },
+
+                    buttonBadgeClass(color) {
+                        const map = {
+                            emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
+                            cyan: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35',
+                            indigo: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/35',
+                            amber: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
+                            rose: 'bg-rose-500/15 text-rose-300 border-rose-500/35',
+                            purple: 'bg-purple-500/15 text-purple-300 border-purple-500/35',
+                            teal: 'bg-teal-500/15 text-teal-300 border-teal-500/35',
+                            slate: 'bg-slate-800 text-slate-300 border-slate-700',
+                        };
+                        return map[color] || map.cyan;
+                    },
+                };
+            }
+        </script>
 
         <!-- Tombol Notifikasi Systems -->
         <div x-data="systemNotificationComponent()" class="relative">
