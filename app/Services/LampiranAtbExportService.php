@@ -145,15 +145,9 @@ class LampiranAtbExportService
                 continue;
             }
 
-            if ($isAllYears) {
-                $saldoAwal = 0.0;
-                $penambahan = $val;
-                $pengurangan = $isDeletedInYear ? $val : 0.0;
-            } else {
-                $saldoAwal = $thnPerolehan < $yearInt ? $val : 0.0;
-                $penambahan = $thnPerolehan === $yearInt ? $val : 0.0;
-                $pengurangan = ($isDeletedInYear && ($deletedYear === null || $deletedYear === $yearInt)) ? $val : 0.0;
-            }
+            $saldoAwal = $thnPerolehan < $yearInt ? $val : 0.0;
+            $penambahan = $thnPerolehan === $yearInt ? $val : 0.0;
+            $pengurangan = ($isDeletedInYear && ($deletedYear === null || $deletedYear === $yearInt)) ? $val : 0.0;
 
             $kode = trim((string) ($a->kode_108 ?: ($a->jenisAstap?->sub_sub_rincian_objek ?: '1.5.3.01.01.01.001')));
             $uraian = trim((string) ($a->nama_barang ?: 'Aset Tidak Berwujud'));

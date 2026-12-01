@@ -131,22 +131,13 @@ def main():
     def build_daftar_sheet(tab_name, line3_title, items, min_three_blank):
         ws = wb.create_sheet(title=tab_name[:31])
         apply_kop(ws, "F", line3_title)
-        if is_all_years:
-            headers = [
-                "NO", "URAIAN",
-                "SALDO AWAL",
-                "TOTAL PENAMBAHAN",
-                "TOTAL PENGURANGAN",
-                "SALDO AKHIR",
-            ]
-        else:
-            headers = [
-                "NO", "URAIAN",
-                f"SALDO PER 31 DES {prev_year_label}",
-                f"PENAMBAHAN {year_label}",
-                f"PENGURANGAN {year_label}",
-                f"SALDO PER 31 DES {year_label}",
-            ]
+        headers = [
+            "NO", "URAIAN",
+            f"SALDO PER 31 DES {prev_year_label}",
+            f"PENAMBAHAN {year_int}",
+            f"PENGURANGAN {year_int}",
+            f"SALDO PER 31 DES {year_int}",
+        ]
         nums = ["(1)", "(2)", "(3)", "(4)", "(5)", "6=(3+4-5)"]
         for c_idx, (h, n) in enumerate(zip(headers, nums), start=1):
             ch = ws.cell(row=6, column=c_idx, value=h)
@@ -220,10 +211,10 @@ def main():
     ws6["A6"].value = "NO"
     ws6["B6"].value = "URAIAN"
     ws6["C6"].value = f"AKUMULASI AMORTISASI PER 31 DESEMBER {prev_year_label}"
-    ws6["D6"].value = "PENAMBAHAN" if is_all_years else f"PENAMBAHAN {year_label}"
+    ws6["D6"].value = f"PENAMBAHAN {year_int}"
     ws6["D7"].value = "KOREKSI"
     ws6["E7"].value = "BEBAN"
-    ws6["F6"].value = "PENGURANGAN" if is_all_years else f"PENGURANGAN {year_label}"
+    ws6["F6"].value = f"PENGURANGAN {year_int}"
     ws6["G6"].value = f"AKUMULASI AMORTISASI S.D {end_date_label}"
     for col_let, num_lbl in [("A", "(1)"), ("B", "(2)"), ("C", "(3)"), ("D", "(4)"), ("F", "(5)"), ("G", "6=(3+4-5)")]:
         ws6[f"{col_let}8"].value = num_lbl
