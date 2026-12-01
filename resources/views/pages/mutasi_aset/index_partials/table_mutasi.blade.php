@@ -1,5 +1,5 @@
         <!-- Tabel Mutasi Aset -->
-        <div class="bg-slate-900/90 border border-slate-800 rounded-3xl shadow-xl p-6">
+        <div id="tabel-mutasi" class="bg-slate-900/90 border border-slate-800 rounded-3xl shadow-xl p-6 scroll-mt-4">
             <style>
                 /* Mobile & Medium (< 1024px): Kolom Aksi Scroll Alami (Tidak Menutupi Data) */
                 .col-aksi-mutasi-internal-sticky {

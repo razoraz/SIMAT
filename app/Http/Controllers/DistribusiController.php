@@ -958,7 +958,7 @@ class DistribusiController extends Controller
                         "Distribusi: {$unit->nama}",
                         "{$distribusi->kode} • Status: {$finalStatus}",
                         'distribusi',
-                        route('distribusi.index')
+                        route('distribusi.index', ['openDetail' => $distribusi->id]) . '#tabel-distribusi'
                     );
                     \App\Services\NotificationService::sendToUnitSubAdmin(
                         $unit->id,
@@ -966,7 +966,7 @@ class DistribusiController extends Controller
                         "Distribusi Masuk: {$unit->nama}",
                         "{$distribusi->kode} • Status: {$finalStatus}",
                         'distribusi',
-                        route('distribusi.index')
+                        route('distribusi.index', ['openDetail' => $distribusi->id]) . '#tabel-distribusi'
                     );
                 } else {
                     \App\Services\NotificationService::sendToUnitSubAdmin(
@@ -975,7 +975,7 @@ class DistribusiController extends Controller
                         "Distribusi ({$distribusi->kode}) Diperbarui",
                         "Status: {$finalStatus} • {$unit->nama}",
                         'distribusi',
-                        route('distribusi.index')
+                        route('distribusi.index', ['openDetail' => $distribusi->id]) . '#tabel-distribusi'
                     );
                 }
             } catch (\Throwable $e) {
@@ -1036,7 +1036,7 @@ class DistribusiController extends Controller
                 "Distribusi Dihapus: {$unitNama}",
                 "{$kode} telah dihapus ke Tong Sampah oleh {$userName}",
                 'distribusi',
-                route('recycle_bin.index', ['tab' => 'distribusi'])
+                route('recycle_bin.index', ['tab' => 'distribusi', 'search' => $kode]) . '#tabel-recycle-bin'
             );
 
             // Ke Sub Admin unit terkait agar mereka tahu distribusi ke ruangannya dibatalkan/dihapus
@@ -1047,7 +1047,7 @@ class DistribusiController extends Controller
                     "Distribusi Dibatalkan: {$unitNama}",
                     "{$kode} dibatalkan & dipindahkan ke Tong Sampah",
                     'distribusi',
-                    route('distribusi.index')
+                    route('distribusi.index') . '#tabel-distribusi'
                 );
             }
         } catch (\Throwable $e) {
@@ -1097,7 +1097,7 @@ class DistribusiController extends Controller
                 "Distribusi Dipulihkan: {$unitNama}",
                 "{$kode} telah dipulihkan dari Tong Sampah oleh {$userName}",
                 'distribusi',
-                route('distribusi.index')
+                route('distribusi.index', ['openDetail' => $distribusi->id]) . '#tabel-distribusi'
             );
 
             if ($unitId) {
@@ -1107,7 +1107,7 @@ class DistribusiController extends Controller
                     "Distribusi Aktif Kembali: {$unitNama}",
                     "{$kode} telah dipulihkan & aktif kembali",
                     'distribusi',
-                    route('distribusi.index')
+                    route('distribusi.index', ['openDetail' => $distribusi->id]) . '#tabel-distribusi'
                 );
             }
         } catch (\Throwable $e) {

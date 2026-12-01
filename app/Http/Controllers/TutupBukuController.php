@@ -398,6 +398,7 @@ class TutupBukuController extends Controller
             'tahunanData',
             'astaps',
             'astapsJson',
+            'isAnnualLocked',
             'distinctYears',
             'dbMaster108',
             'dbMitraKemitraans'
@@ -525,6 +526,41 @@ class TutupBukuController extends Controller
         $label = $validated['triwulan'] == 0 
             ? "Tutup Buku Tahunan T.A. {$validated['tahun']}" 
             : "Triwulan {$validated['triwulan']} T.A. {$validated['tahun']}";
+
+        // Hitung jumlah barang aktif pada periode yang dikunci untuk ringkasan notifikasi
+        try {
+            $lockedItemsCount = Astap::where('is_deleted', 0)
+                ->where(function ($q) use ($validated) {
+                    $q->where('tahun_perolehan', (int) $validated['tahun']);
+                })
+                ->get(['id', 'tahun_perolehan', 'triwulan'])
+                ->filter(function ($item) use ($validated) {
+                    if ((int) $validated['triwulan'] === 0) {
+                        return true;
+                    }
+                    return PeriodeTutupBuku::parseTriwulan($item->triwulan) === (int) $validated['triwulan'];
+                })
+                ->count();
+
+            $targetTab = (int) $validated['triwulan'] === 0 ? 'tahunan' : 'triwulan';
+            $targetParams = [
+                'tab'   => $targetTab,
+                'tahun' => (int) $validated['tahun'],
+            ];
+            if ((int) $validated['triwulan'] > 0) {
+                $targetParams['tw'] = (int) $validated['triwulan'];
+            }
+
+            \App\Services\NotificationService::sendToAdminAndMaster(
+                "Periode Ditutup Buku: {$label}",
+                "BAR: {$validated['nomor_bar_bpkad']} • {$lockedItemsCount} barang dikunci (Read-Only)",
+                'tutup_buku',
+                route('tutup_buku.index', $targetParams) . '#panel-tabel-aset'
+            );
+            \Illuminate\Support\Facades\Cache::forget('sys_notif_domain_sync_lock');
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal kirim notif tutup buku: ' . $e->getMessage());
+        }
 
         return response()->json([
             'success' => true,

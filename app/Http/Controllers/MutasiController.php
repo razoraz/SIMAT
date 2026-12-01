@@ -446,7 +446,7 @@ class MutasiController extends Controller
                 "Mutasi: {$mutasi->ruangan_asal} → {$mutasi->ruangan_tujuan}",
                 "{$mutasi->nomor_bamb} • Menunggu Penerima",
                 'mutasi',
-                route('mutasi.index')
+                route('mutasi.index', ['openDetail' => $mutasi->id, 'search' => $mutasi->nomor_bamb]) . '#tabel-mutasi'
             );
             $targetUnit = Unit::where('nama', $mutasi->ruangan_tujuan)->first();
             \App\Services\NotificationService::sendToUnitSubAdmin(
@@ -455,7 +455,7 @@ class MutasiController extends Controller
                 "Mutasi Masuk: dari {$mutasi->ruangan_asal}",
                 "{$mutasi->nomor_bamb} • Perlu Konfirmasi",
                 'mutasi',
-                route('mutasi.index')
+                route('mutasi.index', ['openDetail' => $mutasi->id, 'search' => $mutasi->nomor_bamb]) . '#tabel-mutasi'
             );
         } catch (\Throwable $e) {
             \Log::warning("Gagal kirim notif mutasi store: " . $e->getMessage());
@@ -894,7 +894,7 @@ class MutasiController extends Controller
                 "Mutasi Disetujui Penerima",
                 "{$mutasi->nomor_bamb} • " . ($isCompleted ? 'Selesai' : 'Menunggu Pihak Lain'),
                 'mutasi',
-                route('mutasi.index')
+                route('mutasi.index', ['openDetail' => $mutasi->id, 'search' => $mutasi->nomor_bamb]) . '#tabel-mutasi'
             );
             $asalUnit = Unit::where('nama', $mutasi->ruangan_asal)->first();
             \App\Services\NotificationService::sendToUnitSubAdmin(
@@ -903,7 +903,7 @@ class MutasiController extends Controller
                 "Mutasi Disetujui Penerima: {$mutasi->ruangan_tujuan}",
                 "{$mutasi->nomor_bamb} • Status: " . ($isCompleted ? 'Selesai' : 'Menunggu Pihak Lain'),
                 'mutasi',
-                route('mutasi.index')
+                route('mutasi.index', ['openDetail' => $mutasi->id, 'search' => $mutasi->nomor_bamb]) . '#tabel-mutasi'
             );
         } catch (\Throwable $e) {
             \Log::warning("Gagal kirim notif approvePenerima: " . $e->getMessage());
@@ -971,7 +971,7 @@ class MutasiController extends Controller
                 "Mutasi Disetujui Admin: {$mutasi->ruangan_tujuan}",
                 "{$mutasi->nomor_bamb} • Status: " . ($isCompleted ? 'Selesai' : 'Menunggu Penerima'),
                 'mutasi',
-                route('mutasi.index')
+                route('mutasi.index', ['openDetail' => $mutasi->id, 'search' => $mutasi->nomor_bamb]) . '#tabel-mutasi'
             );
             \App\Services\NotificationService::sendToUnitSubAdmin(
                 $targetUnit?->id,
@@ -979,7 +979,7 @@ class MutasiController extends Controller
                 "Mutasi Disetujui Admin: dari {$mutasi->ruangan_asal}",
                 "{$mutasi->nomor_bamb} • Status: " . ($isCompleted ? 'Selesai' : 'Menunggu Penerima'),
                 'mutasi',
-                route('mutasi.index')
+                route('mutasi.index', ['openDetail' => $mutasi->id, 'search' => $mutasi->nomor_bamb]) . '#tabel-mutasi'
             );
         } catch (\Throwable $e) {
             \Log::warning("Gagal kirim notif approveAdmin: " . $e->getMessage());
@@ -1026,7 +1026,7 @@ class MutasiController extends Controller
                 "Mutasi Ditolak: {$mutasi->ruangan_tujuan}",
                 "{$mutasi->nomor_bamb} • {$alasan}",
                 'mutasi',
-                route('mutasi.index')
+                route('mutasi.index', ['openDetail' => $mutasi->id, 'search' => $mutasi->nomor_bamb]) . '#tabel-mutasi'
             );
         } catch (\Throwable $e) {
             \Log::warning("Gagal kirim notif reject: " . $e->getMessage());

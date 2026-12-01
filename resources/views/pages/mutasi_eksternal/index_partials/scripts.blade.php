@@ -96,6 +96,19 @@
 
             init() {
                 window.simatMutasiEksternals = this.mutasiEksternals;
+                const params = new URLSearchParams(window.location.search);
+                const searchParam = params.get('search');
+                if (searchParam) {
+                    this.searchQuery = decodeURIComponent(searchParam);
+                }
+                if (searchParam || window.location.hash === '#tabel-mutasi-eksternal') {
+                    setTimeout(() => {
+                        const tbl = document.getElementById('tabel-mutasi-eksternal');
+                        if (tbl) {
+                            tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                    }, 300);
+                }
             },
 
             get countMasuk() {

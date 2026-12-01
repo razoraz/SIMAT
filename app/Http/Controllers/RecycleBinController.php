@@ -1295,7 +1295,7 @@ class RecycleBinController extends Controller
                         "Distribusi Dipulihkan: {$unitNama}",
                         "{$kode} telah dipulihkan dari Tong Sampah oleh {$userName}",
                         'distribusi',
-                        route('distribusi.index')
+                        route('distribusi.index', ['openDetail' => $distribusi->id]) . '#tabel-distribusi'
                     );
 
                     if ($unitId) {
@@ -1305,7 +1305,7 @@ class RecycleBinController extends Controller
                             "Distribusi Aktif Kembali: {$unitNama}",
                             "{$kode} telah dipulihkan & aktif kembali",
                             'distribusi',
-                            route('distribusi.index')
+                            route('distribusi.index', ['openDetail' => $distribusi->id]) . '#tabel-distribusi'
                         );
                     }
                 } catch (\Throwable $e) {}

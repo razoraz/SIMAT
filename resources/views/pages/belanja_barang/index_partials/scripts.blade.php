@@ -48,6 +48,24 @@
             showEditBastForm: false,
             printBastDoc: null,
 
+            init() {
+                const params = new URLSearchParams(window.location.search);
+                const openDetailId = params.get('openDetail');
+                if (openDetailId) {
+                    setTimeout(() => {
+                        this.openDetailModal(openDetailId);
+                    }, 250);
+                }
+                if (openDetailId || params.get('search') || window.location.hash === '#tabel-belanja-barang') {
+                    setTimeout(() => {
+                        const tbl = document.getElementById('tabel-belanja-barang');
+                        if (tbl) {
+                            tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                    }, 250);
+                }
+            },
+
             openDocPreview(url, title) {
                 if (!url) return;
                 const cleanUrl = String(url).split('?')[0].split('#')[0].toLowerCase();

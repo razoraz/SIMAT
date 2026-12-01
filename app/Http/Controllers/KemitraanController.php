@@ -418,6 +418,39 @@ class KemitraanController extends Controller
                 ->update(['status_konsesi' => $newStatus]);
         }
 
+        // Kirim notifikasi jika status berubah menjadi Konsesi Berakhir (siap direklasifikasi) atau Selesai / Reklasifikasi
+        try {
+            if ($newStatus === 'Konsesi Berakhir') {
+                $namaBarang = $kemitraan->astap?->nama_barang ?? 'Aset Kemitraan';
+                $pks = trim((string) ($kemitraan->nomor_pks ?? '-'));
+                $params = ['status' => 'Konsesi Berakhir'];
+                if ($pks !== '' && $pks !== '-') {
+                    $params['search'] = $pks;
+                }
+                \App\Services\NotificationService::sendToAdminAndMaster(
+                    "Kemitraan Siap Reklas: {$namaBarang}",
+                    "PKS: {$pks} ({$kemitraan->mitra_nama}) • Masa konsesi berakhir, siap direklasifikasi",
+                    'kemitraan',
+                    route('master.kemitraan', $params) . '#tabel-kemitraan'
+                );
+            } elseif (in_array($newStatus, ['Selesai / Reklasifikasi', 'Selesai'])) {
+                $namaBarang = $kemitraan->astap?->nama_barang ?? 'Aset Kemitraan';
+                $pks = trim((string) ($kemitraan->nomor_pks ?? '-'));
+                $params = ['status' => $newStatus];
+                if ($pks !== '' && $pks !== '-') {
+                    $params['search'] = $pks;
+                }
+                \App\Services\NotificationService::sendToAdminAndMaster(
+                    "Kemitraan Selesai Direklas: {$namaBarang}",
+                    "PKS: {$pks} ({$kemitraan->mitra_nama}) • Status: {$newStatus}",
+                    'kemitraan',
+                    route('master.kemitraan', $params) . '#tabel-kemitraan'
+                );
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal kirim notif update status kemitraan: ' . $e->getMessage());
+        }
+
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
                 'success' => true,
@@ -634,6 +667,23 @@ class KemitraanController extends Controller
                     ->where('is_deleted', 0)
                     ->where('nomor_pks', $kemitraan->nomor_pks)
                     ->update(['status_konsesi' => 'Selesai / Reklasifikasi']);
+            }
+
+            try {
+                $namaBarang = $kemitraan->astap?->nama_barang ?? 'Aset Kemitraan';
+                $pks = trim((string) ($kemitraan->nomor_pks ?? '-'));
+                $params = ['status' => 'Selesai / Reklasifikasi'];
+                if ($pks !== '' && $pks !== '-') {
+                    $params['search'] = $pks;
+                }
+                \App\Services\NotificationService::sendToAdminAndMaster(
+                    "Serah Terima & Reklas Kemitraan: {$namaBarang}",
+                    "PKS: {$pks} • Resmi menjadi Milik RSUD Koesnandi",
+                    'kemitraan',
+                    route('master.kemitraan', $params) . '#tabel-kemitraan'
+                );
+            } catch (\Throwable $e) {
+                \Log::warning('Gagal kirim notif serah terima kemitraan: ' . $e->getMessage());
             }
 
             if ($request->ajax() || $request->wantsJson()) {

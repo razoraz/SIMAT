@@ -222,7 +222,7 @@
 
                     <!-- Chip: ASTAP & Belanja Barang -->
                     <button type="button" @click="filterType = 'astap'"
-                        class="flex-1 py-1.5 px-2 rounded-lg text-[10px] font-semibold transition-all border text-center flex items-center justify-center gap-1 whitespace-nowrap"
+                        class="shrink-0 py-1.5 px-2 rounded-lg text-[10px] font-semibold transition-all border text-center flex items-center justify-center gap-1 whitespace-nowrap"
                         :class="filterType === 'astap' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm' : 'bg-slate-800/40 text-slate-400 border-slate-800 hover:text-slate-200'">
                         <span>📦</span> <span>ASTAP</span>
                         <span x-show="countUnreadAstap > 0" x-cloak
@@ -230,9 +230,29 @@
                               x-text="countUnreadAstap"></span>
                     </button>
 
+                    <!-- Chip: Tutup Buku -->
+                    <button type="button" @click="filterType = 'tutup_buku'"
+                        class="shrink-0 py-1.5 px-2 rounded-lg text-[10px] font-semibold transition-all border text-center flex items-center justify-center gap-1 whitespace-nowrap"
+                        :class="filterType === 'tutup_buku' ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 shadow-sm' : 'bg-slate-800/40 text-slate-400 border-slate-800 hover:text-slate-200'">
+                        <span>🔒</span> <span>Tutup Buku</span>
+                        <span x-show="countUnreadTutupBuku > 0" x-cloak
+                              class="px-1.5 py-0.2 rounded-full bg-rose-500/30 text-rose-300 text-[9px] font-bold"
+                              x-text="countUnreadTutupBuku"></span>
+                    </button>
+
+                    <!-- Chip: Kemitraan -->
+                    <button type="button" @click="filterType = 'kemitraan'"
+                        class="shrink-0 py-1.5 px-2 rounded-lg text-[10px] font-semibold transition-all border text-center flex items-center justify-center gap-1 whitespace-nowrap"
+                        :class="filterType === 'kemitraan' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40 shadow-sm' : 'bg-slate-800/40 text-slate-400 border-slate-800 hover:text-slate-200'">
+                        <span>🤝</span> <span>Kemitraan</span>
+                        <span x-show="countUnreadKemitraan > 0" x-cloak
+                              class="px-1.5 py-0.2 rounded-full bg-cyan-500/30 text-cyan-300 text-[9px] font-bold"
+                              x-text="countUnreadKemitraan"></span>
+                    </button>
+
                     <!-- Chip: Distribusi -->
                     <button type="button" @click="filterType = 'distribusi'"
-                        class="flex-1 py-1.5 px-2 rounded-lg text-[10px] font-semibold transition-all border text-center flex items-center justify-center gap-1 whitespace-nowrap"
+                        class="shrink-0 py-1.5 px-2 rounded-lg text-[10px] font-semibold transition-all border text-center flex items-center justify-center gap-1 whitespace-nowrap"
                         :class="filterType === 'distribusi' ? 'bg-teal-500/20 text-teal-300 border-teal-500/40 shadow-sm' : 'bg-slate-800/40 text-slate-400 border-slate-800 hover:text-slate-200'">
                         <span>🚚</span> <span>Distribusi</span>
                         <span x-show="countUnreadDistribusi > 0" x-cloak
@@ -242,7 +262,7 @@
 
                     <!-- Chip: Mutasi -->
                     <button type="button" @click="filterType = 'mutasi'"
-                        class="flex-1 py-1.5 px-2 rounded-lg text-[10px] font-semibold transition-all border text-center flex items-center justify-center gap-1 whitespace-nowrap"
+                        class="shrink-0 py-1.5 px-2 rounded-lg text-[10px] font-semibold transition-all border text-center flex items-center justify-center gap-1 whitespace-nowrap"
                         :class="filterType === 'mutasi' ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-sm' : 'bg-slate-800/40 text-slate-400 border-slate-800 hover:text-slate-200'">
                         <span>🔄</span> <span>Mutasi</span>
                         <span x-show="countUnreadMutasi > 0" x-cloak
@@ -255,8 +275,8 @@
                 <div class="divide-y divide-slate-800/60 max-h-64 overflow-y-auto notif-scroll" style="max-height: 260px; overflow-y: auto;">
                     <template x-for="notif in filteredNotifications" :key="notif.id">
                         <a :href="notif.link" 
-                           @click="markSingleAsRead(notif.id)"
-                           class="block px-3.5 py-2.5 hover:bg-slate-800/60 transition-colors relative"
+                           @click.prevent="handleNotifClick(notif)"
+                           class="block px-3.5 py-2.5 hover:bg-slate-800/60 transition-colors relative cursor-pointer"
                            :class="notif.is_unread ? 'bg-emerald-500/5 notif-item-unread' : ''">
                             <div class="flex items-center space-x-3">
                                 <!-- Ikon Notifikasi Berdasarkan Kategori -->
@@ -273,6 +293,18 @@
                                             🛒
                                         </div>
                                     </template>
+                                    <template x-if="notif.type === 'tutup_buku'">
+                                        <div class="rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/30 flex items-center justify-center text-xs shadow-sm"
+                                             style="width: 28px; height: 28px; min-width: 28px; min-height: 28px;">
+                                            🔒
+                                        </div>
+                                    </template>
+                                    <template x-if="notif.type === 'kemitraan'">
+                                        <div class="rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 flex items-center justify-center text-xs shadow-sm"
+                                             style="width: 28px; height: 28px; min-width: 28px; min-height: 28px;">
+                                            🤝
+                                        </div>
+                                    </template>
                                     <template x-if="notif.type === 'distribusi'">
                                         <div class="rounded-lg bg-teal-500/10 text-teal-400 border border-teal-500/30 flex items-center justify-center text-xs shadow-sm"
                                              style="width: 28px; height: 28px; min-width: 28px; min-height: 28px;">
@@ -285,7 +317,7 @@
                                             🔄
                                         </div>
                                     </template>
-                                    <template x-if="notif.type !== 'astap' && notif.type !== 'belanja_barang' && notif.type !== 'distribusi' && notif.type !== 'mutasi'">
+                                    <template x-if="!['astap', 'belanja_barang', 'tutup_buku', 'kemitraan', 'distribusi', 'mutasi'].includes(notif.type)">
                                         <div class="rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/30 flex items-center justify-center text-xs shadow-sm"
                                              style="width: 28px; height: 28px; min-width: 28px; min-height: 28px;">
                                             🔔
@@ -363,6 +395,16 @@
                     get countUnreadMutasi() {
                         if (!Array.isArray(this.notifications)) return 0;
                         return this.notifications.filter(n => n.is_unread && n.type === 'mutasi').length;
+                    },
+
+                    get countUnreadTutupBuku() {
+                        if (!Array.isArray(this.notifications)) return 0;
+                        return this.notifications.filter(n => n.is_unread && n.type === 'tutup_buku').length;
+                    },
+
+                    get countUnreadKemitraan() {
+                        if (!Array.isArray(this.notifications)) return 0;
+                        return this.notifications.filter(n => n.is_unread && n.type === 'kemitraan').length;
                     },
 
                     init() {
@@ -542,6 +584,7 @@
                         try {
                             await fetch(`/api/notifications/${id}/read`, {
                                 method: 'POST',
+                                keepalive: true,
                                 headers: {
                                     'Content-Type': 'application/json',
                                     'X-CSRF-TOKEN': '{{ csrf_token() }}',
@@ -549,6 +592,31 @@
                                 }
                             });
                         } catch (e) {}
+                    },
+
+                    handleNotifClick(notif) {
+                        if (!notif) return;
+                        this.markSingleAsRead(notif.id);
+                        this.notifOpen = false;
+                        const link = notif.link;
+                        if (!link || link === '#') return;
+
+                        try {
+                            const targetUrl = new URL(link, window.location.origin);
+                            const currentUrl = new URL(window.location.href);
+                            if (targetUrl.origin === currentUrl.origin &&
+                                targetUrl.pathname === currentUrl.pathname &&
+                                targetUrl.search === currentUrl.search &&
+                                targetUrl.hash) {
+                                const el = document.querySelector(targetUrl.hash);
+                                if (el) {
+                                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                    return;
+                                }
+                            }
+                        } catch (e) {}
+
+                        window.location.href = link;
                     },
 
                     async markAllAsRead() {

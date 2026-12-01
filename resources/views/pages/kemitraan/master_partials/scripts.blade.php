@@ -70,6 +70,18 @@
             selectedMitraIds: [],
             extendMitraKeterangan: '',
 
+            init() {
+                const params = new URLSearchParams(window.location.search);
+                if (params.get('status') || params.get('search') || window.location.hash === '#tabel-kemitraan') {
+                    setTimeout(() => {
+                        const el = document.getElementById('tabel-kemitraan');
+                        if (el) {
+                            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                    }, 300);
+                }
+            },
+
             initMetaLists(dim, dit, all, allDitDetails, allDimDetails) {
                 if (dim && Array.isArray(dim)) this.dimanfaatkanMetaList = dim;
                 if (dit && Array.isArray(dit)) this.ditambahkanMetaList = dit;

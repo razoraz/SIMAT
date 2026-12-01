@@ -16384,8 +16384,13 @@
                     const params = new URLSearchParams(window.location.search);
                     const openReklasId = params.get('open_reklas');
                     const searchParam = params.get('search');
+                    const tutupBukuParam = params.get('tutup_buku');
                     if (searchParam && typeof this.searchQuery !== 'undefined') {
                         this.searchQuery = decodeURIComponent(searchParam);
+                    }
+                    if (tutupBukuParam === 'locked' || tutupBukuParam === 'unlocked') {
+                        this.tutupBukuFilter = tutupBukuParam;
+                        this.tahunFilter = 'all';
                     }
                     const exportParam = params.get('export');
                     if (exportParam === 'kemitraan') {
@@ -16456,6 +16461,13 @@
                                 this.highlightedAstapId = null;
                             }, 6000);
                         }
+                    } else if (tutupBukuParam || searchParam || window.location.hash === '#tabel-astap') {
+                        setTimeout(() => {
+                            const tblEl = document.getElementById('tabel-astap');
+                            if (tblEl) {
+                                tblEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }
+                        }, 300);
                     }
 
                     // Inisialisasi status Tutup Buku BMD (Rekon BPKAD)

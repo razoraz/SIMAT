@@ -111,6 +111,9 @@
         {{-- 2. HEADER & EXECUTIVE STATS RIBBON, MODULE TABS, SEARCH & TIME FILTER --}}
         @include('pages.recycle_bin_partials.header_nav')
 
+        {{-- Anchor Langsung ke Area Tabel Pusat Pemulihan Data --}}
+        <div id="tabel-recycle-bin" class="scroll-mt-4"></div>
+
         {{-- 3. TAB CONTENT: BELANJA MODAL (AKUN 5.2 KASDA / BLUD APBD & REGISTER NIBAR) --}}
         @include('pages.recycle_bin_partials.tab_belanja_modal')
 

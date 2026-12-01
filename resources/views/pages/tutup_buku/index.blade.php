@@ -937,20 +937,24 @@
                 // Inisialisasi awal
                 initTutupBuku() {
                     const defaultYr = {{ $currentYear }};
-                    const urlTab = (new URLSearchParams(window.location.search).get('tab'));
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const urlTab = urlParams.get('tab');
+                    const urlTw = parseInt(urlParams.get('tw') || '0', 10);
                     if (urlTab === 'triwulan' || urlTab === 'tahunan') {
                         this.activeTab = urlTab;
                     }
 
                     if (this.activeTab === 'triwulan') {
-                        const defaultTw = {{ $currentYear === $actualYear ? $actualQuarter : 1 }};
+                        const defaultTw = (urlTw >= 1 && urlTw <= 4) ? urlTw : {{ $currentYear === $actualYear ? $actualQuarter : 1 }};
+                        const triwulanMeta = @json($triwulanData ?? []);
+                        const matchedTw = Array.isArray(triwulanMeta) ? triwulanMeta.find(t => Number(t.triwulan) === defaultTw) : null;
                         this.selectedPeriod = {
                             type: 'triwulan',
                             tw: defaultTw,
                             year: defaultYr,
                             label: 'Triwulan ' + (['I', 'II', 'III', 'IV'][defaultTw - 1] || 'I') + ' T.A. ' + defaultYr,
-                            isLocked: {{ ($currentYear < $actualYear) ? 'true' : 'false' }},
-                            rentang: 'Triwulan ' + (['I', 'II', 'III', 'IV'][defaultTw - 1] || 'I')
+                            isLocked: matchedTw ? !!matchedTw.is_locked : {{ ($currentYear < $actualYear) ? 'true' : 'false' }},
+                            rentang: matchedTw ? matchedTw.rentang : ('Triwulan ' + (['I', 'II', 'III', 'IV'][defaultTw - 1] || 'I'))
                         };
                     } else {
                         this.selectedPeriod = {
@@ -958,11 +962,20 @@
                             tw: 0,
                             year: defaultYr,
                             label: 'Tahun Anggaran ' + defaultYr + ' (Konsolidasi)',
-                            isLocked: {{ ($currentYear < $actualYear) ? 'true' : 'false' }},
+                            isLocked: {{ ($isAnnualLocked ?? ($currentYear < $actualYear)) ? 'true' : 'false' }},
                             rentang: '1 Januari - 31 Desember ' + defaultYr
                         };
                     }
                     this.tableTahunFilter = String(defaultYr);
+
+                    if (window.location.hash === '#panel-tabel-aset' || urlParams.has('tw') || urlParams.has('tab')) {
+                        setTimeout(() => {
+                            const panel = document.getElementById('panel-tabel-aset');
+                            if (panel) {
+                                panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }
+                        }, 300);
+                    }
                 },
 
                 // Pemilihan Periode (Triwulan atau Tahunan)

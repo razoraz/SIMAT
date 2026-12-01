@@ -22,11 +22,15 @@
                         localStorage.removeItem('simat_distribusis');
                     } catch (e) {}
 
-                    // Auto-buka modal detail jika kembali dari BAST
+                    // Auto-buka modal detail & scroll ke tabel jika kembali dari BAST atau klik notifikasi
                     const urlParams = new URLSearchParams(window.location.search);
                     const openDetailId = urlParams.get('openDetail');
                     if (openDetailId) {
                         this.$nextTick(() => {
+                            const tbl = document.getElementById('tabel-distribusi');
+                            if (tbl) {
+                                tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }
                             const target = this.distribusis.find(d => String(d.id) === String(openDetailId));
                             if (target) {
                                 this.openDetail(target);
@@ -35,6 +39,13 @@
                         // Bersihkan parameter dari URL tanpa reload
                         const cleanUrl = window.location.pathname;
                         window.history.replaceState({}, '', cleanUrl);
+                    } else if (window.location.hash === '#tabel-distribusi') {
+                        setTimeout(() => {
+                            const tbl = document.getElementById('tabel-distribusi');
+                            if (tbl) {
+                                tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }
+                        }, 250);
                     }
                 },
 

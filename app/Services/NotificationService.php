@@ -6,6 +6,8 @@ use App\Models\SystemNotification;
 use App\Models\User;
 use App\Models\Unit;
 use App\Models\Astap;
+use App\Models\AstapKemitraan;
+use App\Models\PeriodeTutupBuku;
 use App\Models\Distribusi;
 use App\Models\AstapMutasi;
 use Carbon\Carbon;
@@ -98,6 +100,11 @@ class NotificationService
             }
         }
 
+        // Sinkronisasi otomatis notifikasi domain (Kemitraan Siap Reklas & Barang Sudah Tutup Buku)
+        if (in_array($role, ['admin', 'master_admin'])) {
+            self::syncDomainNotifications();
+        }
+
         $query = SystemNotification::query()->where('created_at', '>=', now()->subDays(14));
 
         if (in_array($role, ['admin', 'master_admin'])) {
@@ -152,7 +159,7 @@ class NotificationService
                 'title'      => $notif->title,
                 'message'    => $notif->message,
                 'type'       => $notif->type,
-                'link'       => $notif->link ?: '#',
+                'link'       => self::normalizeLink($notif),
                 'is_unread'  => $isUnread,
                 'time_ago'   => $timeAgo,
                 'created_at' => $createdAt->format('d/m/Y H:i'),
@@ -282,5 +289,221 @@ class NotificationService
                 route('mutasi.index')
             );
         }
+    }
+
+    /**
+     * Sinkronisasi notifikasi domain otomatis (throttled 5 menit):
+     * 1. Kemitraan (KSO/Sewa/BGS/KSPI) dengan status Konsesi Berakhir (siap direklasifikasi)
+     * 2. Barang / ASTAP yang statusnya sudah Tutup Buku
+     */
+    public static function syncDomainNotifications(bool $force = false): void
+    {
+        if (!$force && Cache::has('sys_notif_domain_sync_lock')) {
+            return;
+        }
+        Cache::put('sys_notif_domain_sync_lock', true, now()->addMinutes(5));
+
+        try {
+            $today = Carbon::today();
+
+            // 1. Sinkronkan status konsesi kemitraan yang sudah melewati tanggal_selesai
+            AstapKemitraan::where('is_deleted', 0)
+                ->whereIn('status_konsesi', ['Aktif', 'Perpanjangan'])
+                ->whereNotNull('tanggal_selesai')
+                ->where('tanggal_selesai', '<', $today)
+                ->update(['status_konsesi' => 'Konsesi Berakhir']);
+
+            // Ambil daftar kemitraan yang berstatus Konsesi Berakhir (siap direklasifikasi / ditindaklanjuti)
+            $readyKemitraans = AstapKemitraan::with('astap')
+                ->where('is_deleted', 0)
+                ->where('status_konsesi', 'Konsesi Berakhir')
+                ->whereHas('astap', function ($q) {
+                    $q->where('is_deleted', 0)
+                      ->whereHas('registers', fn($rq) => $rq->where('is_deleted', 0));
+                })
+                ->orderBy('tanggal_selesai', 'desc')
+                ->get();
+
+            if ($readyKemitraans->isNotEmpty()) {
+                $recentKmtMsgs = SystemNotification::where('type', 'kemitraan')
+                    ->where('created_at', '>=', now()->subDays(14))
+                    ->pluck('message')
+                    ->implode("\n");
+
+                $notifiedIds = Cache::get('sys_notif_kmt_ready_ids', []);
+                $unnotified = $readyKemitraans->filter(function ($k) use ($recentKmtMsgs, $notifiedIds) {
+                    if (in_array($k->id, $notifiedIds)) {
+                        return false;
+                    }
+                    $pks = trim((string) ($k->nomor_pks ?? ''));
+                    if ($pks !== '' && $pks !== '-' && str_contains($recentKmtMsgs, $pks)) {
+                        return false;
+                    }
+                    return true;
+                })->values();
+
+                if ($unnotified->isNotEmpty()) {
+                    if ($unnotified->count() === 1) {
+                        $k = $unnotified->first();
+                        $namaBarang = $k->astap?->nama_barang ?? 'Aset Kemitraan';
+                        $pks = trim((string) ($k->nomor_pks ?? '-'));
+                        $mitra = trim((string) ($k->mitra_nama ?? 'Mitra Pihak Ketiga'));
+                        $params = ['status' => 'Konsesi Berakhir'];
+                        if ($pks !== '' && $pks !== '-') {
+                            $params['search'] = $pks;
+                        }
+
+                        self::sendToAdminAndMaster(
+                            "Kemitraan Siap Reklas: {$namaBarang}",
+                            "PKS: {$pks} ({$mitra}) • Masa konsesi berakhir, siap direklasifikasi",
+                            'kemitraan',
+                            route('master.kemitraan', $params, false) . '#tabel-kemitraan'
+                        );
+                    } else {
+                        $count = $unnotified->count();
+                        $pksSample = $unnotified->pluck('nomor_pks')
+                            ->filter(fn($v) => $v && $v !== '-')
+                            ->take(3)
+                            ->implode(', ');
+                        $pksInfo = $pksSample ? "PKS: {$pksSample}" . ($count > 3 ? ', dll.' : '') : "{$count} kontrak PKS";
+
+                        self::sendToAdminAndMaster(
+                            "Kemitraan Siap Direklas ({$count} Kontrak)",
+                            "{$pksInfo} • Konsesi berakhir — siap direklasifikasi",
+                            'kemitraan',
+                            route('master.kemitraan', ['status' => 'Konsesi Berakhir'], false) . '#tabel-kemitraan'
+                        );
+                    }
+
+                    $mergedIds = array_values(array_unique(array_merge($notifiedIds, $unnotified->pluck('id')->all())));
+                    Cache::put('sys_notif_kmt_ready_ids', $mergedIds, now()->addDays(14));
+                }
+            }
+
+            // 2. Rekap barang / ASTAP yang statusnya sudah Tutup Buku
+            $lockedAstaps = Astap::where('is_deleted', 0)
+                ->get(['id', 'nama_barang', 'tahun_perolehan', 'triwulan'])
+                ->filter(fn($a) => $a->isTutupBuku());
+
+            $lockedCount = $lockedAstaps->count();
+            if ($lockedCount > 0) {
+                $expectedTitle = "Barang Sudah Tutup Buku ({$lockedCount} Aset)";
+                $alreadyExists = SystemNotification::where('type', 'tutup_buku')
+                    ->where('title', $expectedTitle)
+                    ->where('created_at', '>=', now()->subDays(7))
+                    ->exists();
+
+                if (!$alreadyExists) {
+                    $sampleNames = $lockedAstaps->take(2)->pluck('nama_barang')->filter()->implode(', ');
+                    $sampleSuffix = $lockedCount > 2 ? ', dll.' : '';
+                    $detailMsg = $sampleNames
+                        ? "{$sampleNames}{$sampleSuffix} • Terkunci Read-Only (Tutup Buku)"
+                        : "{$lockedCount} barang berstatus Tutup Buku • Terkunci Read-Only";
+
+                    self::sendToAdminAndMaster(
+                        $expectedTitle,
+                        $detailMsg,
+                        'tutup_buku',
+                        route('astap.index', ['tutup_buku' => 'locked'], false) . '#tabel-astap'
+                    );
+                }
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal sinkronisasi notifikasi domain: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Normalisasi link notifikasi agar klik langsung mengarah ke tabel data target (termasuk notifikasi lama).
+     */
+    public static function normalizeLink(SystemNotification $notif): string
+    {
+        $rawLink = trim((string) ($notif->link ?? ''));
+        $title = (string) ($notif->title ?? '');
+        $message = (string) ($notif->message ?? '');
+        $type = (string) ($notif->type ?? '');
+
+        // Ubah URL absolut menjadi root-relative agar konsisten antara localhost, 127.0.0.1, maupun IP LAN
+        if ($rawLink !== '' && preg_match('#^https?://#i', $rawLink)) {
+            $parsedPath = parse_url($rawLink, PHP_URL_PATH) ?: '/';
+            $parsedQuery = parse_url($rawLink, PHP_URL_QUERY);
+            $parsedFrag = parse_url($rawLink, PHP_URL_FRAGMENT);
+            $rawLink = $parsedPath
+                . ($parsedQuery ? '?' . $parsedQuery : '')
+                . ($parsedFrag ? '#' . $parsedFrag : '');
+        }
+
+        // Khusus notifikasi SK Penghapusan lama yang sempat mengarah ke /astap
+        if (str_starts_with($title, 'SK Penghapusan Aset:')) {
+            if ($rawLink === '' || str_contains($rawLink, '/astap')) {
+                $params = ['tab' => 'sk_penghapusan'];
+                if (preg_match('/SK:\s*([^•\n]+)/u', $message, $m)) {
+                    $skNo = trim($m[1]);
+                    if ($skNo !== '' && $skNo !== '-') {
+                        $params['search'] = $skNo;
+                    }
+                }
+                return route('recycle_bin.index', $params, false) . '#tabel-recycle-bin';
+            }
+        }
+
+        if ($rawLink === '' || $rawLink === '#') {
+            return match ($type) {
+                'astap'          => route('astap.index', [], false) . '#tabel-astap',
+                'belanja_barang' => route('master.belanja_barang', [], false) . '#tabel-belanja-barang',
+                'distribusi'     => route('distribusi.index', [], false) . '#tabel-distribusi',
+                'mutasi'         => route('mutasi.index', [], false) . '#tabel-mutasi',
+                'tutup_buku'     => route('astap.index', ['tutup_buku' => 'locked'], false) . '#tabel-astap',
+                'kemitraan'      => route('master.kemitraan', ['status' => 'Konsesi Berakhir'], false) . '#tabel-kemitraan',
+                default          => '#',
+            };
+        }
+
+        // Jika sudah memiliki fragment #..., pertahankan langsung
+        if (str_contains($rawLink, '#')) {
+            return $rawLink;
+        }
+
+        $path = parse_url($rawLink, PHP_URL_PATH) ?: $rawLink;
+
+        if ($type === 'astap' && $path === '/astap') {
+            return $rawLink . '#tabel-astap';
+        }
+        if ($type === 'belanja_barang' && str_contains($path, '/master-data/belanja-barang')) {
+            if (!str_contains($rawLink, 'search=') && preg_match('/Faktur Belanja Barang:\s*(.+)$/u', $title, $m)) {
+                $sep = str_contains($rawLink, '?') ? '&' : '?';
+                return $rawLink . $sep . 'search=' . urlencode(trim($m[1])) . '#tabel-belanja-barang';
+            }
+            return $rawLink . '#tabel-belanja-barang';
+        }
+        if ($type === 'distribusi' && str_contains($path, '/distribusi')) {
+            return $rawLink . '#tabel-distribusi';
+        }
+        if ($type === 'mutasi') {
+            if (str_contains($path, '/mutasi-aset/eksternal')) {
+                return $rawLink . '#tabel-mutasi-eksternal';
+            }
+            if (str_contains($path, '/mutasi-aset')) {
+                if (!str_contains($rawLink, 'search=') && preg_match('/^([^•\n]+)/u', $message, $m)) {
+                    $bamb = trim(str_replace('BAST:', '', $m[1]));
+                    if ($bamb !== '') {
+                        $sep = str_contains($rawLink, '?') ? '&' : '?';
+                        return $rawLink . $sep . 'search=' . urlencode($bamb) . '#tabel-mutasi';
+                    }
+                }
+                return $rawLink . '#tabel-mutasi';
+            }
+        }
+        if ($type === 'tutup_buku') {
+            if (str_contains($path, '/tutup-buku')) {
+                return $rawLink . '#panel-tabel-aset';
+            }
+            return $rawLink . '#tabel-astap';
+        }
+        if ($type === 'kemitraan' && str_contains($path, '/master-data/kemitraan')) {
+            return $rawLink . '#tabel-kemitraan';
+        }
+
+        return $rawLink;
     }
 }

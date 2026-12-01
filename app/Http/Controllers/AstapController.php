@@ -1581,7 +1581,7 @@ class AstapController extends Controller
                         "{$labelTipe} Baru ({$totalVolume} {$satuan}): {$namaBarang}",
                         "{$totalVolume} {$satuan} • " . $tahun,
                         'astap',
-                        route('astap.index')
+                        route('astap.index', ['astap_id' => $astap->id]) . '#tabel-astap'
                     );
                 } catch (\Throwable $e) {
                     \Log::warning("Gagal kirim notif astap store mesin/extracom: " . $e->getMessage());
@@ -1739,7 +1739,7 @@ class AstapController extends Controller
                         "Aset Tanah Baru ({$totalBidang} Bidang): {$namaBarang}",
                         "{$totalBidang} Bidang Tanah • " . $tahun,
                         'astap',
-                        route('astap.index')
+                        route('astap.index', ['astap_id' => $astap->id]) . '#tabel-astap'
                     );
                 } catch (\Throwable $e) {
                     \Log::warning("Gagal kirim notif astap store tanah: " . $e->getMessage());
@@ -1904,7 +1904,7 @@ class AstapController extends Controller
                         "Aset Gedung & Bangunan Baru ({$totalBangunan} {$satuan}): {$namaBarang}",
                         "{$totalBangunan} {$satuan} • " . $tahun,
                         'astap',
-                        route('astap.index')
+                        route('astap.index', ['astap_id' => $astap->id]) . '#tabel-astap'
                     );
                 } catch (\Throwable $e) {
                     \Log::warning("Gagal kirim notif astap store gedung: " . $e->getMessage());
@@ -2072,7 +2072,7 @@ class AstapController extends Controller
                         "Aset Jalan, Irigasi & Jaringan Baru ({$totalJaringan} {$satuan}): {$namaBarang}",
                         "{$totalJaringan} {$satuan} • " . $tahun,
                         'astap',
-                        route('astap.index')
+                        route('astap.index', ['astap_id' => $astap->id]) . '#tabel-astap'
                     );
                 } catch (\Throwable $e) {
                     \Log::warning("Gagal kirim notif astap store jaringan: " . $e->getMessage());
@@ -2238,7 +2238,7 @@ class AstapController extends Controller
                         "Aset KDP Baru ({$totalBangunan} {$satuan}): {$namaBarang}",
                         "{$totalBangunan} {$satuan} • " . $tahun,
                         'astap',
-                        route('astap.index')
+                        route('astap.index', ['astap_id' => $astap->id]) . '#tabel-astap'
                     );
                 } catch (\Throwable $e) {
                     \Log::warning("Gagal kirim notif astap store kdp: " . $e->getMessage());
@@ -2406,7 +2406,7 @@ class AstapController extends Controller
                         "Aset Tidak Berwujud Baru ({$totalVolume} {$satuan}): {$namaBarang}",
                         "{$totalVolume} {$satuan} • " . $tahun,
                         'astap',
-                        route('astap.index')
+                        route('astap.index', ['astap_id' => $astap->id]) . '#tabel-astap'
                     );
                 } catch (\Throwable $e) {
                     \Log::warning("Gagal kirim notif astap store atb: " . $e->getMessage());
@@ -2502,7 +2502,7 @@ class AstapController extends Controller
                     "Aset Baru: {$astap->nama_barang}",
                     "{$vol} {$extracted['satuan']} • " . ($astap->tahun_perolehan ?: date('Y')),
                     'astap',
-                    route('astap.index')
+                    route('astap.index', ['astap_id' => $astap->id]) . '#tabel-astap'
                 );
             } catch (\Throwable $e) {
                 \Log::warning("Gagal kirim notif astap store: " . $e->getMessage());
@@ -4048,7 +4048,7 @@ class AstapController extends Controller
                 "Aset Diperbarui: {$astap->nama_barang}",
                 "{$astap->jumlah_volume} {$astap->satuan} • " . ($astap->tahun_perolehan ?: date('Y')),
                 'astap',
-                route('astap.index')
+                route('astap.index', ['astap_id' => $astap->id]) . '#tabel-astap'
             );
         } catch (\Throwable $e) {
             \Log::warning("Gagal kirim notif astap update: " . $e->getMessage());
@@ -4157,7 +4157,7 @@ class AstapController extends Controller
                     "Aset Dihapus (Soft Delete): {$namaBarang}",
                     "{$vol} • {$tahun}",
                     'astap',
-                    route('astap.index')
+                    route('recycle_bin.index', ['tab' => 'belanja_modal', 'search' => $namaBarang]) . '#tabel-recycle-bin'
                 );
             } catch (\Throwable $e) {
                 \Log::warning("Gagal kirim notif astap delete: " . $e->getMessage());
@@ -4382,7 +4382,7 @@ class AstapController extends Controller
                 "SK Penghapusan Aset: {$summaryTitle}",
                 "SK: {$nomorSk} • Tanggal: {$tanggalSk}",
                 'astap',
-                route('astap.index')
+                route('recycle_bin.index', ['tab' => 'sk_penghapusan', 'search' => $nomorSk]) . '#tabel-recycle-bin'
             );
         } catch (\Throwable $e) {
             \Log::warning("Gagal kirim notif SK Penghapusan: " . $e->getMessage());
@@ -4745,7 +4745,9 @@ class AstapController extends Controller
                         $notifTitle,
                         $notifBody,
                         'astap',
-                        route('astap.index')
+                        ($astapAutoDeleted ?? false)
+                            ? route('recycle_bin.index', ['tab' => ($isKemitraan ? 'kemitraan' : 'belanja_modal'), 'search' => $nama]) . '#tabel-recycle-bin'
+                            : route('astap.index', ['astap_id' => $astap?->id]) . '#tabel-astap'
                     );
                 } catch (\Throwable $e) {
                     \Log::warning("Gagal kirim notif register delete: " . $e->getMessage());

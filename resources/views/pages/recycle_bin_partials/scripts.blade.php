@@ -45,6 +45,22 @@
             showDetailModal: false,
             selectedItem: null,
 
+            init() {
+                const params = new URLSearchParams(window.location.search);
+                const searchParam = params.get('search');
+                if (searchParam) {
+                    this.searchQuery = decodeURIComponent(searchParam);
+                }
+                if (searchParam || params.get('tab') || window.location.hash === '#tabel-recycle-bin') {
+                    setTimeout(() => {
+                        const tbl = document.getElementById('tabel-recycle-bin');
+                        if (tbl) {
+                            tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                    }, 300);
+                }
+            },
+
             setTimeFilter(tf) {
                 this.timeFilter = tf;
                 this.selectedIds = [];

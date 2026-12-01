@@ -512,7 +512,7 @@ class BelanjaBarangController extends Controller
                 "Faktur Belanja Barang: {$nomorFaktur}",
                 "{$totalItemsCount} Macam Barang dari {$tokoPenyedia} • Total " . 'Rp ' . number_format($totalPembelian, 0, ',', '.'),
                 'belanja_barang',
-                route('master.belanja_barang')
+                route('master.belanja_barang', ['openDetail' => $faktur->id, 'search' => $nomorFaktur]) . '#tabel-belanja-barang'
             );
         } catch (\Throwable $e) {
             Log::warning("Gagal kirim notif belanja barang: " . $e->getMessage());

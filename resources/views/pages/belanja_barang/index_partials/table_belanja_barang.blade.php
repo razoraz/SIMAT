@@ -35,7 +35,7 @@
     }
 </style>
 
-<div class="rounded-3xl bg-slate-900/90 border border-slate-800 shadow-xl overflow-hidden">
+<div id="tabel-belanja-barang" class="rounded-3xl bg-slate-900/90 border border-slate-800 shadow-xl overflow-hidden scroll-mt-4">
     <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
             <h2 class="text-base font-extrabold text-white flex items-center gap-2">

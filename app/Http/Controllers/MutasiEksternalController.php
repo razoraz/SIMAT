@@ -1136,7 +1136,7 @@ class MutasiEksternalController extends Controller
                     "Mutasi Eksternal Masuk: {$item->nama_barang}",
                     "BAST: {$data['mutasi_nomor_bamb']} • Dari {$data['mutasi_asal']} ke {$ruangNama}",
                     'mutasi',
-                    route('mutasi.eksternal')
+                    route('mutasi.eksternal', ['search' => $data['mutasi_nomor_bamb']]) . '#tabel-mutasi-eksternal'
                 );
             } catch (\Throwable $e) {
                 Log::warning("Gagal kirim notif mutasi eksternal: " . $e->getMessage());

@@ -148,6 +148,13 @@
                         // Bersihkan parameter dari URL tanpa reload
                         const cleanUrl = window.location.pathname;
                         window.history.replaceState({}, '', cleanUrl);
+                    } else if (searchParam || window.location.hash === '#tabel-mutasi') {
+                        setTimeout(() => {
+                            const tbl = document.getElementById('tabel-mutasi');
+                            if (tbl) {
+                                tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }
+                        }, 300);
                     }
                 },
 
