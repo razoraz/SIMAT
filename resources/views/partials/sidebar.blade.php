@@ -102,9 +102,10 @@
 
         $isRmbActive = request()->routeIs('rmb.*');
         $isAuditKoreksiActive = request()->routeIs('audit_koreksi.*');
+        $isAmortisasiAtbActive = request()->routeIs('amortisasi_atb.*');
         $isRecycleBinActive = request()->routeIs('recycle_bin.*');
 
-        $isPemulihanActive = $isRmbActive || $isAuditKoreksiActive || $isRecycleBinActive;
+        $isPemulihanActive = $isRmbActive || $isAuditKoreksiActive || $isAmortisasiAtbActive || $isRecycleBinActive;
 
         $defaultSection = match (true) {
             $isMasterAsetActive   => 'master_aset',
@@ -542,6 +543,18 @@
                                     d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                             </svg>
                             <span>Audit Koreksi Nilai BMD</span>
+                        </a>
+                    @endif
+
+                    <!-- 2b. Amortisasi ATB -->
+                    @if ($role === 'master_admin' || $user?->canAccess('astap'))
+                        <a href="{{ route('amortisasi_atb.index') }}" @click="if (isMobile) sidebarOpen = false"
+                            class="group flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all hover:translate-x-1 duration-150 {{ $isAmortisasiAtbActive ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30 shadow-sm' : 'text-slate-400 hover:text-white hover:bg-slate-800/50' }}">
+                            <svg class="w-3.5 h-3.5 shrink-0 transition-colors {{ $isAmortisasiAtbActive ? 'text-cyan-400' : 'text-slate-500 group-hover:text-cyan-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6" />
+                            </svg>
+                            <span>Amortisasi ATB</span>
                         </a>
                     @endif
 

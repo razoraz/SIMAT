@@ -1,0 +1,114 @@
+<div class="rounded-3xl bg-slate-900/90 border border-slate-800 shadow-xl p-4 sm:p-5 space-y-4">
+    <!-- Toolbar Pencarian & Filter Status -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-800/80">
+        <div class="relative flex-1 max-w-md">
+            <input type="text" x-model="searchQuery" placeholder="Cari nama ATB, kode 108, atau tahun..."
+                   class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 pl-10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-all">
+            <svg class="w-4 h-4 text-indigo-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+        </div>
+
+        <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" @click="statusFilter = 'all'"
+                    :class="statusFilter === 'all' ? 'bg-indigo-500/20 border-indigo-500 text-indigo-300' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'"
+                    class="px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer">
+                Semua (<span x-text="rows.length"></span>)
+            </button>
+            <button type="button" @click="statusFilter = 'aktif'"
+                    :class="statusFilter === 'aktif' ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'"
+                    class="px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer">
+                Aktif Diamortisasi
+            </button>
+            <button type="button" @click="statusFilter = 'habis'"
+                    :class="statusFilter === 'habis' ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'"
+                    class="px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer">
+                Habis Masa Manfaat
+            </button>
+        </div>
+    </div>
+
+    <!-- Tabel Kertas Kerja Amortisasi -->
+    <div class="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-950/50">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="border-b border-slate-800 bg-slate-950/90 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
+                    <th class="px-4 py-3.5 text-center w-12">NO</th>
+                    <th class="px-4 py-3.5">URAIAN ATB &amp; KODE 108</th>
+                    <th class="px-4 py-3.5 text-center whitespace-nowrap">THN / SUMBER</th>
+                    <th class="px-4 py-3.5 text-right whitespace-nowrap">NILAI PEROLEHAN</th>
+                    <th class="px-4 py-3.5 text-right whitespace-nowrap">AKUM. PER 31 DES {{ $calcYear - 1 }}</th>
+                    <th class="px-4 py-3.5 text-right whitespace-nowrap text-indigo-300">BEBAN {{ $calcYear }}</th>
+                    <th class="px-4 py-3.5 text-right whitespace-nowrap text-amber-300">AKUM. S.D {{ $calcYear }}</th>
+                    <th class="px-4 py-3.5 text-right whitespace-nowrap text-emerald-300">NILAI BUKU</th>
+                    <th class="px-4 py-3.5 text-center whitespace-nowrap">MASA MANFAAT</th>
+                    <th class="px-4 py-3.5 text-center whitespace-nowrap">JADWAL</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70 text-xs">
+                <template x-for="(row, idx) in filteredRows" :key="row.id">
+                    <tr class="hover:bg-slate-900/80 transition-colors">
+                        <td class="px-4 py-3.5 text-center font-mono text-slate-400" x-text="idx + 1"></td>
+                        <td class="px-4 py-3.5 min-w-[220px]">
+                            <span class="font-bold text-white block text-xs" x-text="row.nama_barang"></span>
+                            <div class="flex items-center gap-2 mt-1 flex-wrap">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-cyan-500/10 text-cyan-300 border border-cyan-500/30" x-text="row.kode_108"></span>
+                                <span class="text-[10px] text-slate-400" x-text="row.jumlah_volume + ' ' + row.satuan"></span>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                            <span class="font-mono font-bold text-slate-200 block" x-text="row.tahun_perolehan + ' (' + row.triwulan + ')'"></span>
+                            <span class="text-[10px] text-slate-400" x-text="row.sumber_dana"></span>
+                        </td>
+                        <td class="px-4 py-3.5 text-right font-mono font-bold text-white whitespace-nowrap" x-text="formatRp(row.nilai_akhir)"></td>
+                        <td class="px-4 py-3.5 text-right font-mono text-slate-300 whitespace-nowrap" x-text="formatRp(row.akum_awal)"></td>
+                        <td class="px-4 py-3.5 text-right font-mono font-bold text-indigo-300 whitespace-nowrap" x-text="formatRp(row.beban_tahun_ini)"></td>
+                        <td class="px-4 py-3.5 text-right font-mono font-bold text-amber-300 whitespace-nowrap" x-text="formatRp(row.akum_akhir)"></td>
+                        <td class="px-4 py-3.5 text-right font-mono font-extrabold text-emerald-300 whitespace-nowrap" x-text="formatRp(row.nilai_buku)"></td>
+                        <td class="px-4 py-3.5 text-center whitespace-nowrap min-w-[140px]">
+                            <div class="flex items-center justify-between text-[10px] font-mono mb-1">
+                                <span class="px-1.5 py-0.5 rounded font-bold"
+                                      :class="row.status_key === 'aktif' ? 'bg-emerald-500/15 text-emerald-300' : (row.status_key === 'habis' ? 'bg-amber-500/15 text-amber-300' : 'bg-rose-500/15 text-rose-300')"
+                                      x-text="row.status_key === 'aktif' ? ('Thn ke-' + row.tahun_ke + '/5') : (row.status_key === 'habis' ? 'Habis (5/5)' : 'Dihapus')"></span>
+                                <span class="text-slate-400" x-text="row.persen_teramortisasi + '%'"></span>
+                            </div>
+                            <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                                <div class="h-full rounded-full transition-all"
+                                     :class="row.status_key === 'aktif' ? 'bg-indigo-400' : (row.status_key === 'habis' ? 'bg-amber-400' : 'bg-rose-500')"
+                                     :style="'width: ' + row.persen_teramortisasi + '%'"></div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                            <button type="button" @click="openJadwalModal(row)"
+                                    class="px-3 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/35 text-[11px] font-bold transition-all cursor-pointer active:scale-95">
+                                📅 5 Tahun
+                            </button>
+                        </td>
+                    </tr>
+                </template>
+                <template x-if="filteredRows.length === 0">
+                    <tr>
+                        <td colspan="10" class="py-14 text-center">
+                            <div class="flex flex-col items-center justify-center space-y-2">
+                                <span class="text-3xl">💾</span>
+                                <p class="text-sm font-bold text-slate-200">Tidak Ada Data Aset Tidak Berwujud (ATB)</p>
+                                <p class="text-xs text-slate-500">Belum ada aset berkode 1.5.3 yang sesuai dengan filter periode atau pencarian.</p>
+                            </div>
+                        </td>
+                    </tr>
+                </template>
+            </tbody>
+            <tfoot x-show="filteredRows.length > 0">
+                <tr class="border-t-2 border-slate-700 bg-slate-900 font-bold text-xs">
+                    <td colspan="3" class="px-4 py-3.5 text-center uppercase tracking-wider text-slate-300">JUMLAH TOTAL</td>
+                    <td class="px-4 py-3.5 text-right font-mono text-white whitespace-nowrap" x-text="formatRp(filteredTotals.nilai_akhir)"></td>
+                    <td class="px-4 py-3.5 text-right font-mono text-slate-300 whitespace-nowrap" x-text="formatRp(filteredTotals.akum_awal)"></td>
+                    <td class="px-4 py-3.5 text-right font-mono text-indigo-300 whitespace-nowrap" x-text="formatRp(filteredTotals.beban_tahun_ini)"></td>
+                    <td class="px-4 py-3.5 text-right font-mono text-amber-300 whitespace-nowrap" x-text="formatRp(filteredTotals.akum_akhir)"></td>
+                    <td class="px-4 py-3.5 text-right font-mono text-emerald-300 whitespace-nowrap" x-text="formatRp(filteredTotals.nilai_buku)"></td>
+                    <td colspan="2" class="px-4 py-3.5"></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>

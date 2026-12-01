@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Astap;
 use App\Models\AstapBastTriwulan;
+use App\Models\AstapReklas;
 use Carbon\Carbon;
 use RuntimeException;
 use Symfony\Component\Process\Process;
@@ -113,7 +114,65 @@ class LampiranAtbExportService
 
     private function fetchAtbItems(int $yearInt, ?int $twInt, bool $isAllYears = false): array
     {
+        // 1. Ambil transaksi reklasifikasi menuju 1.5.4.01.01.03.030 (Aset Lain-lain Lainnya Tidak Berwujud)
+        $reklasToAtbLain = AstapReklas::active()
+            ->with(['astap.jenisAstap', 'jenisReklasTujuan'])
+            ->get()
+            ->filter(function ($rk) {
+                $tujuanKode = trim((string) ($rk->tujuan_kode ?: $rk->jenisReklasTujuan?->kode_prefix ?: ''));
+                $tujuanNama = strtoupper(trim((string) ($rk->tujuan_nama ?: $rk->jenisReklasTujuan?->jenis ?: '')));
+                $tujuanKib = strtoupper(trim((string) ($rk->tujuan_kib ?? '')));
+                return str_starts_with($tujuanKode, '1.5.4.01.01.03.030')
+                    || (str_contains($tujuanKib, 'ASET LAIN') && str_contains($tujuanNama, 'TIDAK BERWUJUD'));
+            })
+            ->values();
+
+        // Hitung pengurangan pada ATB asal jika direklas ke 1.5.4.01.01.03.030 pada tahun berjalan
+        $reklasOutByAstap = [];
+        $other = [];
+        foreach ($reklasToAtbLain as $rk) {
+            $rkYear = (int) ($rk->tahun ?: $yearInt);
+            $rkTw = $rk->triwulan ? (int) $rk->triwulan : null;
+            if (!$isAllYears && $rkYear > $yearInt) {
+                continue;
+            }
+            if ($twInt !== null && ($isAllYears || $rkYear === $yearInt) && $rkTw !== null && $rkTw > $twInt) {
+                continue;
+            }
+            $rkVal = (float) ($rk->nilai_reklas ?: 0);
+            if ($rkVal <= 0) {
+                continue;
+            }
+            if ($rk->astap_id) {
+                $reklasOutByAstap[(int) $rk->astap_id] = ($reklasOutByAstap[(int) $rk->astap_id] ?? 0.0) + $rkVal;
+            }
+
+            $parent = $rk->astap;
+            $uraianLain = trim((string) ($parent?->nama_barang ?: ($rk->asal_nama ?: 'Aset Lain-lain Tidak Berwujud')));
+            if ($isAllYears && $rkYear) {
+                $uraianLain .= " (Reklas {$rkYear})";
+            }
+            $other[] = [
+                'id'          => 'rk_' . $rk->id,
+                'uraian'      => $uraianLain,
+                'kode_108'    => trim((string) ($rk->tujuan_kode ?: '1.5.4.01.01.03.030')),
+                'tahun'       => $rkYear,
+                'saldo_awal'  => $rkYear < $yearInt ? $rkVal : 0.0,
+                'penambahan'  => $rkYear === $yearInt ? $rkVal : 0.0,
+                'pengurangan' => 0.0,
+                'masih_aktif' => true,
+                'sumber_dana' => (string) ($parent?->sumber_dana ?: 'belanja_modal'),
+            ];
+        }
+
+        // 2. Ambil seluruh ATB (1.5.3) aktif atau dihapus resmi via SK Penghapusan (abaikan hapus salah input)
         $allAtbs = Astap::with(['jenisAstap', 'registers'])
+            ->where(function ($q) {
+                $q->where('is_deleted', 0)
+                  ->orWhere(function ($q2) {
+                      $q2->where('is_deleted', 1)->where('tipe_hapus', 'sk_penghapusan');
+                  });
+            })
             ->get()
             ->filter(function ($a) {
                 $cat = strtoupper((string) ($a->category ?? ''));
@@ -123,7 +182,6 @@ class LampiranAtbExportService
             ->values();
 
         $main = [];
-        $other = [];
 
         foreach ($allAtbs as $a) {
             $thnPerolehan = (int) ($a->tahun_perolehan ?: $yearInt);
@@ -145,19 +203,20 @@ class LampiranAtbExportService
                 continue;
             }
 
-            $saldoAwal = $thnPerolehan < $yearInt ? $val : 0.0;
-            $penambahan = $thnPerolehan === $yearInt ? $val : 0.0;
-            $pengurangan = ($isDeletedInYear && ($deletedYear === null || $deletedYear === $yearInt)) ? $val : 0.0;
+            $reklasOutVal = (float) ($reklasOutByAstap[(int) $a->id] ?? 0.0);
+            $valAsal = $val + $reklasOutVal;
+            $saldoAwal = $thnPerolehan < $yearInt ? $valAsal : 0.0;
+            $penambahan = $thnPerolehan === $yearInt ? $valAsal : 0.0;
+            $pengurangan = (($isDeletedInYear && ($deletedYear === null || $deletedYear === $yearInt)) ? $val : 0.0) + $reklasOutVal;
 
             $kode = trim((string) ($a->kode_108 ?: ($a->jenisAstap?->sub_sub_rincian_objek ?: '1.5.3.01.01.01.001')));
             $uraian = trim((string) ($a->nama_barang ?: 'Aset Tidak Berwujud'));
             if ($isAllYears && $a->tahun_perolehan) {
                 $uraian .= " (T.A. {$a->tahun_perolehan})";
             }
-            $isLain = str_starts_with($kode, '1.5.3.01.01.05') || str_contains(strtoupper($uraian), 'LAIN-LAIN');
 
             $ageYears = max(0, $yearInt - $thnPerolehan);
-            $masihAktif = !$isDeletedInYear && $ageYears < 5;
+            $masihAktif = !$isDeletedInYear && ($saldoAwal + $penambahan - $pengurangan) > 0 && $ageYears < 5;
 
             $entry = [
                 'id'          => $a->id,
@@ -171,11 +230,7 @@ class LampiranAtbExportService
                 'sumber_dana' => (string) ($a->sumber_dana ?: 'belanja_modal'),
             ];
 
-            if ($isLain) {
-                $other[] = $entry;
-            } else {
-                $main[] = $entry;
-            }
+            $main[] = $entry;
         }
 
         return ['main' => $main, 'other' => $other];

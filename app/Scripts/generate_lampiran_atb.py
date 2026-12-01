@@ -1,6 +1,8 @@
 import sys
 import os
 import json
+import zipfile
+import xml.etree.ElementTree as ET
 
 # Pastikan user site-packages selalu terbaca meskipun dijalankan dari web server PHP tanpa APPDATA
 for _extra_site in [
@@ -45,7 +47,10 @@ def main():
     other_items = payload.get("otherItems", [])
 
     wb = openpyxl.Workbook()
+    wb.calculation.calcMode = "auto"
+    wb.calculation.fullCalcOnLoad = True
     default_ws = wb.active
+    cached_values = {}  # {(sheet_title, "F8"): 630000.0}
 
     FONT_FAMILY = "Arial"
     font_title = Font(name=FONT_FAMILY, size=12, bold=True)
@@ -157,15 +162,26 @@ def main():
         elif not min_three_blank and row_count == 0:
             row_count = 1
 
+        sum_c, sum_d, sum_e, sum_f = 0.0, 0.0, 0.0, 0.0
         for i in range(row_count):
             r = 8 + i
             it = items[i] if i < len(items) else None
+            s_val = float(it["saldo_awal"]) if it else 0.0
+            p_val = float(it["penambahan"]) if it else 0.0
+            k_val = float(it["pengurangan"]) if it else 0.0
+            akhir_val = s_val + p_val - k_val
+            sum_c += s_val
+            sum_d += p_val
+            sum_e += k_val
+            sum_f += akhir_val
+
             ws.cell(row=r, column=1, value=i + 1).alignment = align_center
             ws.cell(row=r, column=2, value=it["uraian"] if it else "").alignment = align_left
-            ws.cell(row=r, column=3, value=float(it["saldo_awal"]) if it else 0).number_format = NUMFMT_RP
-            ws.cell(row=r, column=4, value=float(it["penambahan"]) if it else 0).number_format = NUMFMT_RP
-            ws.cell(row=r, column=5, value=float(it["pengurangan"]) if it else 0).number_format = NUMFMT_RP
+            ws.cell(row=r, column=3, value=s_val).number_format = NUMFMT_RP
+            ws.cell(row=r, column=4, value=p_val).number_format = NUMFMT_RP
+            ws.cell(row=r, column=5, value=k_val).number_format = NUMFMT_RP
             ws.cell(row=r, column=6, value=f"=C{r}+D{r}-E{r}").number_format = NUMFMT_RP
+            cached_values[(ws.title, f"F{r}")] = akhir_val
             for c_idx in range(1, 7):
                 ws.cell(row=r, column=c_idx).font = font_regular
                 if c_idx >= 3:
@@ -178,11 +194,12 @@ def main():
         ws[f"A{tot_r}"].value = "JUMLAH"
         ws[f"A{tot_r}"].font = font_bold
         ws[f"A{tot_r}"].alignment = align_center
-        for c_idx, col_let in [(3, "C"), (4, "D"), (5, "E"), (6, "F")]:
+        for c_idx, col_let, tot_val in [(3, "C", sum_c), (4, "D", sum_d), (5, "E", sum_e), (6, "F", sum_f)]:
             c = ws.cell(row=tot_r, column=c_idx, value=f"=SUM({col_let}8:{col_let}{end_r})")
             c.font = font_bold
             c.alignment = align_right
             c.number_format = NUMFMT_RP
+            cached_values[(ws.title, f"{col_let}{tot_r}")] = tot_val
         for c_idx in range(1, 7):
             ws.cell(row=tot_r, column=c_idx).fill = fill_total
         ws.row_dimensions[tot_r].height = 26
@@ -229,12 +246,13 @@ def main():
         c.font = font_bold
         c.fill = fill_subgray
         c.alignment = align_center
-    ws6.row_dimensions[6].height = 28
+    ws6.row_dimensions[6].height = 30
     ws6.row_dimensions[7].height = 24
     ws6.row_dimensions[8].height = 22
 
     safe_s4 = sheet4_title.replace("'", "''")
     row_count_6 = max(1, len(main_items))
+    sum6_c, sum6_d, sum6_e, sum6_f, sum6_g = 0.0, 0.0, 0.0, 0.0, 0.0
     for i in range(row_count_6):
         r = 9 + i
         src_r = 8 + i
@@ -242,15 +260,26 @@ def main():
         masih_aktif = bool(it["masih_aktif"]) if it else False
         umur = max(0, year_int - int(it["tahun"])) if it else 0
         basis = (float(it["saldo_awal"]) + float(it["penambahan"])) if it else 0.0
+        akhir_s4 = (float(it["saldo_awal"]) + float(it["penambahan"]) - float(it["pengurangan"])) if it else 0.0
         akum_prev = round(basis * min(1.0, umur / 5.0)) if (it and umur > 0) else 0.0
+        beban_val = round(akhir_s4 / 5.0, 2) if (it and masih_aktif) else 0.0
+        akum_end = akum_prev + beban_val
+        sum6_c += akum_prev
+        sum6_e += beban_val
+        sum6_g += akum_end
 
         ws6.cell(row=r, column=1, value=f"='{safe_s4}'!A{src_r}").alignment = align_center
         ws6.cell(row=r, column=2, value=f"='{safe_s4}'!B{src_r}").alignment = align_left
+        cached_values[(ws6.title, f"A{r}")] = i + 1
+        cached_values[(ws6.title, f"B{r}")] = it["uraian"] if it else ""
         ws6.cell(row=r, column=3, value=akum_prev).number_format = NUMFMT_RP
         ws6.cell(row=r, column=4, value=0).number_format = NUMFMT_RP
         ws6.cell(row=r, column=5, value=(f"='{safe_s4}'!F{src_r}/5" if masih_aktif else 0)).number_format = NUMFMT_RP
+        if masih_aktif:
+            cached_values[(ws6.title, f"E{r}")] = beban_val
         ws6.cell(row=r, column=6, value=0).number_format = NUMFMT_RP
         ws6.cell(row=r, column=7, value=f"=C{r}+D{r}+E{r}-F{r}").number_format = NUMFMT_RP
+        cached_values[(ws6.title, f"G{r}")] = akum_end
         for c_idx in range(1, 8):
             ws6.cell(row=r, column=c_idx).font = font_regular
             if c_idx >= 3:
@@ -263,22 +292,63 @@ def main():
     ws6[f"A{tot_r6}"].value = "JUMLAH"
     ws6[f"A{tot_r6}"].font = font_bold
     ws6[f"A{tot_r6}"].alignment = align_center
-    for c_idx, col_let in [(3, "C"), (4, "D"), (5, "E"), (6, "F"), (7, "G")]:
+    for c_idx, col_let, tot_v in [(3, "C", sum6_c), (4, "D", sum6_d), (5, "E", sum6_e), (6, "F", sum6_f), (7, "G", sum6_g)]:
         c = ws6.cell(row=tot_r6, column=c_idx, value=f"=SUM({col_let}9:{col_let}{end_r6})")
         c.font = font_bold
         c.alignment = align_right
         c.number_format = NUMFMT_RP
+        cached_values[(ws6.title, f"{col_let}{tot_r6}")] = tot_v
     for c_idx in range(1, 8):
         ws6.cell(row=tot_r6, column=c_idx).fill = fill_total
     ws6.row_dimensions[tot_r6].height = 26
     apply_border_range(ws6, 1, 6, 7, tot_r6)
     apply_two_party_signatures(ws6, tot_r6 + 2, 2, 7)
-    for col_let, w in [("A", 6), ("B", 50), ("C", 24), ("D", 16), ("E", 18), ("F", 18), ("G", 24)]:
+    for col_let, w in [("A", 7), ("B", 46), ("C", 30), ("D", 18), ("E", 20), ("F", 20), ("G", 30)]:
         ws6.column_dimensions[col_let].width = w
 
     wb.remove(default_ws)
     wb.active = 0
+    sheet_index_map = {ws.title: f"xl/worksheets/sheet{idx + 1}.xml" for idx, ws in enumerate(wb.worksheets)}
     wb.save(out_path)
+    inject_cached_formula_values(out_path, sheet_index_map, cached_values)
+
+
+def inject_cached_formula_values(xlsx_path: str, sheet_index_map: dict, cached_values: dict) -> None:
+    """Sisipkan cached value (<v>) pada sel formula agar langsung tampil di Excel Protected View / viewer."""
+    if not cached_values:
+        return
+    by_xml = {}
+    for (sheet_title, coord), val in cached_values.items():
+        xml_path = sheet_index_map.get(sheet_title)
+        if xml_path:
+            by_xml.setdefault(xml_path, {})[coord] = val
+
+    ns_main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    ET.register_namespace("", ns_main)
+    tmp_zip = xlsx_path + ".tmp.zip"
+
+    with zipfile.ZipFile(xlsx_path, "r") as zin, zipfile.ZipFile(tmp_zip, "w", zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename in by_xml:
+                coord_map = by_xml[item.filename]
+                root = ET.fromstring(data)
+                for c_el in root.findall(f".//{{{ns_main}}}c"):
+                    ref = c_el.attrib.get("r")
+                    if ref in coord_map:
+                        val = coord_map[ref]
+                        if isinstance(val, str):
+                            c_el.attrib["t"] = "str"
+                        else:
+                            c_el.attrib.pop("t", None)
+                        v_el = c_el.find(f"{{{ns_main}}}v")
+                        if v_el is None:
+                            v_el = ET.SubElement(c_el, f"{{{ns_main}}}v")
+                        v_el.text = str(val)
+                data = ET.tostring(root, encoding="utf-8", xml_declaration=True)
+            zout.writestr(item, data)
+
+    os.replace(tmp_zip, xlsx_path)
 
 if __name__ == "__main__":
     main()
