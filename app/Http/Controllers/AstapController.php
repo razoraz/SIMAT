@@ -5181,9 +5181,10 @@ class AstapController extends Controller
         $tahun    = (string) $request->query('tahun', 'all');
         $triwulan = (string) $request->query('triwulan', 'all');
 
-        $yearLabel = ($tahun === 'all' || trim($tahun) === '') ? (string) date('Y') : (string) (int) $tahun;
-        $twInt     = $exporter->parseTriwulanInt($triwulan);
-        $twSlug    = $twInt ? ([1 => 'TWI', 2 => 'TWII', 3 => 'TWIII', 4 => 'TWIV'][$twInt] ?? 'Tahunan') : 'Tahunan';
+        $isAllYears = ($tahun === 'all' || trim($tahun) === '');
+        $yearLabel  = $isAllYears ? 'Semua_Tahun' : (string) (int) $tahun;
+        $twInt      = $exporter->parseTriwulanInt($triwulan);
+        $twSlug     = $twInt ? ([1 => 'TWI', 2 => 'TWII', 3 => 'TWIII', 4 => 'TWIV'][$twInt] ?? 'Tahunan') : 'Tahunan';
 
         $xlsxPath = $exporter->generateXlsxFile($tahun, $triwulan);
         $fileName = "Lampiran_ATB_{$twSlug}-RSDK-{$yearLabel}.xlsx";

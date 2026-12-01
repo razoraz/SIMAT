@@ -68,7 +68,7 @@
                     </p>
                     <p x-show="exportFormatType === 'lampiran_atb'"
                        class="text-[10.5px] text-indigo-300/90 mt-1.5 leading-snug">
-                        Format 7 Sheet siap ekspor (Pembatas TW.1, Pembatas TW.2, Pembatas Baru, Daftar ATB, ATB Lain-Lain, Amortisasi ATB, &amp; Kuisioner ATB).
+                        Format 3 Sheet siap ekspor (Daftar ATB, ATB Lain-Lain, &amp; Amortisasi ATB).
                     </p>
                     <p x-show="exportFormatType === 'lampiran_aset_tetap'"
                        class="text-[10.5px] text-slate-400 mt-1.5 leading-snug">

@@ -27,9 +27,14 @@ def main():
     if len(sys.argv) < 2:
         raise ValueError("Output path argument is required.")
     out_path = sys.argv[1]
+    if hasattr(sys.stdin, "reconfigure"):
+        sys.stdin.reconfigure(encoding="utf-8")
     payload = json.load(sys.stdin)
 
+    is_all_years = bool(payload.get("isAllYears", False))
+    year_int = int(payload.get("yearInt", 2026))
     year_label = str(payload.get("yearLabel", "2026"))
+    year_tag = "All" if is_all_years else year_label
     prev_year_label = str(payload.get("prevYearLabel", "2025"))
     tw_short = str(payload.get("twShort", "Tahunan"))
     periode_title = str(payload.get("periodeTitle", f"TAHUN ANGGARAN {year_label}"))
@@ -50,8 +55,9 @@ def main():
     font_bold = Font(name=FONT_FAMILY, size=10, bold=True)
     font_small = Font(name=FONT_FAMILY, size=9, bold=False)
 
-    fill_gray = PatternFill(start_color="FFD9D9D9", end_color="FFD9D9D9", fill_type="solid")
+    fill_gray = PatternFill(start_color="FFDFEBF7", end_color="FFDFEBF7", fill_type="solid")
     fill_subgray = PatternFill(start_color="FFEDEDED", end_color="FFEDEDED", fill_type="solid")
+    fill_total = PatternFill(start_color="FFE2E8F0", end_color="FFE2E8F0", fill_type="solid")
     thin_side = Side(border_style="thin", color="000000")
     border_thin = Border(left=thin_side, right=thin_side, top=thin_side, bottom=thin_side)
 
@@ -107,52 +113,40 @@ def main():
         ws.cell(row=start_row + 6, column=left_col, value=signatories.get("direktur_pangkat", "Pembina Utama Muda")).font = font_regular
         ws.cell(row=start_row + 7, column=left_col, value="NIP. " + signatories.get("direktur_nip", "19700101 200003 1 001")).font = font_regular
 
-        ws.cell(row=start_row, column=right_col, value=sign_date).font = font_regular
-        ws.cell(row=start_row + 1, column=right_col, value="PENGURUS BARANG ASET").font = font_bold
-        ws.cell(row=start_row + 5, column=right_col, value=signatories.get("pengurus_nama", "BUDI HARTONO, S.Sos")).font = Font(name=FONT_FAMILY, size=10, bold=True, underline="single")
-        ws.cell(row=start_row + 6, column=right_col, value="NIP. " + signatories.get("pengurus_nip", "19760229 200801 1 010")).font = font_regular
+        # Gabungkan 2 kolom terakhir (E:F atau F:G) untuk tanda tangan kanan agar tidak patah baris
+        r_start_col = max(left_col + 1, right_col - 1)
+        for offset in (0, 1, 5, 6):
+            ws.merge_cells(start_row=start_row + offset, start_column=r_start_col, end_row=start_row + offset, end_column=right_col)
+
+        ws.cell(row=start_row, column=r_start_col, value=sign_date).font = font_regular
+        ws.cell(row=start_row + 1, column=r_start_col, value="PENGURUS BARANG ASET").font = font_bold
+        ws.cell(row=start_row + 5, column=r_start_col, value=signatories.get("pengurus_nama", "BUDI HARTONO, S.Sos")).font = Font(name=FONT_FAMILY, size=10, bold=True, underline="single")
+        ws.cell(row=start_row + 6, column=r_start_col, value="NIP. " + signatories.get("pengurus_nip", "19760229 200801 1 010")).font = font_regular
 
         for r in range(start_row, start_row + 8):
             ws.cell(row=r, column=left_col).alignment = align_center
-            ws.cell(row=r, column=right_col).alignment = align_center
-
-    # 1-3. Pembatas
-    build_pembatas("Pembatas TW.1", "LAPORAN ASET TETAP TW.I", [
-        "LRA Sub Rincian Objek Triwulan 1 & Maping LRA",
-        "BAST SIPENERBANG TW.I",
-        "Daftar Penambahan Aset Tetap TW.I",
-        "Daftar Pengurangan Aset Tetap TW.I",
-        "Reklasifikasi Aset Tetap",
-        "Rekap Mutasi Aset Tetap (Excel) TW.I",
-        "Daftar Penambahan Aset Extracomp & Pengurangan Aset Extracomp TW.I",
-    ])
-    build_pembatas("Pembatas TW.2", "LAPORAN ASET TETAP TW.II", [
-        "LRA Sub Rincian Objek Triwulan II & Maping LRA",
-        "BAST SIPENERBANG TW.II",
-        "Daftar Penambahan Aset Tetap TW.II",
-        "Daftar Pengurangan Aset Tetap TW.II",
-        "Reklasifikasi Aset Tetap",
-        "Rekap Mutasi Aset Tetap (Excel) TW.II",
-        "Daftar Penambahan Aset Extracomp & Pengurangan Aset Extracomp TW.II",
-        "Daftar Penambahan ATB & Pengurangan ATB TW.II",
-    ])
-    build_pembatas("Pembatas Baru", "ASET TIDAK BERWUJUD", [
-        f"Daftar Aset Tidak Berwujud T.A {year_label} (excel)",
-        f"Daftar Aset Tidak Berwujud Lain-Lain T.A {year_label} (excel)",
-        f"Amortisasi Aset Tidak Berwujud T.A {year_label} (excel)",
-        f"Tabel Kuisioner T.A {year_label} (excel)",
-    ])
+            ws.cell(row=r, column=r_start_col).alignment = align_center
+            ws.row_dimensions[r].height = 18
 
     def build_daftar_sheet(tab_name, line3_title, items, min_three_blank):
         ws = wb.create_sheet(title=tab_name[:31])
         apply_kop(ws, "F", line3_title)
-        headers = [
-            "NO", "URAIAN",
-            f"SALDO PER 31 DES {prev_year_label}",
-            f"PENAMBAHAN {year_label}",
-            f"PENGURANGAN {year_label}",
-            f"SALDO PER 31 DES {year_label}",
-        ]
+        if is_all_years:
+            headers = [
+                "NO", "URAIAN",
+                "SALDO AWAL",
+                "TOTAL PENAMBAHAN",
+                "TOTAL PENGURANGAN",
+                "SALDO AKHIR",
+            ]
+        else:
+            headers = [
+                "NO", "URAIAN",
+                f"SALDO PER 31 DES {prev_year_label}",
+                f"PENAMBAHAN {year_label}",
+                f"PENGURANGAN {year_label}",
+                f"SALDO PER 31 DES {year_label}",
+            ]
         nums = ["(1)", "(2)", "(3)", "(4)", "(5)", "6=(3+4-5)"]
         for c_idx, (h, n) in enumerate(zip(headers, nums), start=1):
             ch = ws.cell(row=6, column=c_idx, value=h)
@@ -163,8 +157,8 @@ def main():
             cn.font = font_bold
             cn.fill = fill_subgray
             cn.alignment = align_center
-        ws.row_dimensions[6].height = 30
-        ws.row_dimensions[7].height = 20
+        ws.row_dimensions[6].height = 34
+        ws.row_dimensions[7].height = 22
 
         row_count = len(items)
         if min_three_blank and row_count < 3:
@@ -185,7 +179,7 @@ def main():
                 ws.cell(row=r, column=c_idx).font = font_regular
                 if c_idx >= 3:
                     ws.cell(row=r, column=c_idx).alignment = align_right
-            ws.row_dimensions[r].height = 24
+            ws.row_dimensions[r].height = 25
 
         end_r = 8 + row_count - 1
         tot_r = end_r + 1
@@ -199,21 +193,21 @@ def main():
             c.alignment = align_right
             c.number_format = NUMFMT_RP
         for c_idx in range(1, 7):
-            ws.cell(row=tot_r, column=c_idx).fill = fill_gray
-        ws.row_dimensions[tot_r].height = 24
+            ws.cell(row=tot_r, column=c_idx).fill = fill_total
+        ws.row_dimensions[tot_r].height = 26
         apply_border_range(ws, 1, 6, 6, tot_r)
         apply_two_party_signatures(ws, tot_r + 2, 2, 6)
-        for col_let, w in [("A", 6), ("B", 52), ("C", 22), ("D", 20), ("E", 20), ("F", 24)]:
+        for col_let, w in [("A", 6), ("B", 54), ("C", 24), ("D", 22), ("E", 22), ("F", 26)]:
             ws.column_dimensions[col_let].width = w
         return ws
 
     # 4 & 5. Daftar ATB & ATB Lain-Lain
-    sheet4_title = f"1. Aset Tdk Berwujud RSUD-{year_label}"[:31]
+    sheet4_title = f"1. Aset Tdk Berwujud RSUD-{year_tag}"[:31]
     build_daftar_sheet(sheet4_title, "DAFTAR ASET TIDAK BERWUJUD", main_items, False)
     build_daftar_sheet("2. Aset Tdk Berwujud Lain2 RSUD", "DAFTAR ASET TIDAK BERWUJUD LAIN LAIN", other_items, True)
 
     # 6. Amortisasi ATB
-    ws6 = wb.create_sheet(title=f"3. Amortisasi ATB RSUD-{year_label}"[:31])
+    ws6 = wb.create_sheet(title=f"3. Amortisasi ATB RSUD-{year_tag}"[:31])
     apply_kop(ws6, "G", "AMORTISASI ASET TIDAK BERWUJUD")
     ws6.merge_cells("A6:A7")
     ws6.merge_cells("B6:B7")
@@ -226,10 +220,10 @@ def main():
     ws6["A6"].value = "NO"
     ws6["B6"].value = "URAIAN"
     ws6["C6"].value = f"AKUMULASI AMORTISASI PER 31 DESEMBER {prev_year_label}"
-    ws6["D6"].value = f"PENAMBAHAN {year_label}"
+    ws6["D6"].value = "PENAMBAHAN" if is_all_years else f"PENAMBAHAN {year_label}"
     ws6["D7"].value = "KOREKSI"
     ws6["E7"].value = "BEBAN"
-    ws6["F6"].value = f"PENGURANGAN {year_label}"
+    ws6["F6"].value = "PENGURANGAN" if is_all_years else f"PENGURANGAN {year_label}"
     ws6["G6"].value = f"AKUMULASI AMORTISASI S.D {end_date_label}"
     for col_let, num_lbl in [("A", "(1)"), ("B", "(2)"), ("C", "(3)"), ("D", "(4)"), ("F", "(5)"), ("G", "6=(3+4-5)")]:
         ws6[f"{col_let}8"].value = num_lbl
@@ -244,9 +238,9 @@ def main():
         c.font = font_bold
         c.fill = fill_subgray
         c.alignment = align_center
-    ws6.row_dimensions[6].height = 24
-    ws6.row_dimensions[7].height = 22
-    ws6.row_dimensions[8].height = 20
+    ws6.row_dimensions[6].height = 28
+    ws6.row_dimensions[7].height = 24
+    ws6.row_dimensions[8].height = 22
 
     safe_s4 = sheet4_title.replace("'", "''")
     row_count_6 = max(1, len(main_items))
@@ -255,7 +249,7 @@ def main():
         src_r = 8 + i
         it = main_items[i] if i < len(main_items) else None
         masih_aktif = bool(it["masih_aktif"]) if it else False
-        umur = max(0, int(year_label) - int(it["tahun"])) if it else 0
+        umur = max(0, year_int - int(it["tahun"])) if it else 0
         basis = (float(it["saldo_awal"]) + float(it["penambahan"])) if it else 0.0
         akum_prev = round(basis * min(1.0, umur / 5.0)) if (it and umur > 0) else 0.0
 
@@ -270,7 +264,7 @@ def main():
             ws6.cell(row=r, column=c_idx).font = font_regular
             if c_idx >= 3:
                 ws6.cell(row=r, column=c_idx).alignment = align_right
-        ws6.row_dimensions[r].height = 24
+        ws6.row_dimensions[r].height = 25
 
     end_r6 = 9 + row_count_6 - 1
     tot_r6 = end_r6 + 1
@@ -284,186 +278,15 @@ def main():
         c.alignment = align_right
         c.number_format = NUMFMT_RP
     for c_idx in range(1, 8):
-        ws6.cell(row=tot_r6, column=c_idx).fill = fill_gray
-    ws6.row_dimensions[tot_r6].height = 24
+        ws6.cell(row=tot_r6, column=c_idx).fill = fill_total
+    ws6.row_dimensions[tot_r6].height = 26
     apply_border_range(ws6, 1, 6, 7, tot_r6)
     apply_two_party_signatures(ws6, tot_r6 + 2, 2, 7)
     for col_let, w in [("A", 6), ("B", 50), ("C", 24), ("D", 16), ("E", 18), ("F", 18), ("G", 24)]:
         ws6.column_dimensions[col_let].width = w
 
-    # 7. Kuisioner ATB
-    ws7 = wb.create_sheet(title=f"4.Kuisioner ATB RSUD-{tw_short}"[:31])
-    total_blocks = max(12, len(main_items))
-    max_col_7 = 2 + (total_blocks * 3)
-    max_col_7_let = get_column_letter(max_col_7)
-
-    for r, txt in [(1, "TABEL KUISIONER"), (2, "AKTIVA TAK BERWUJUD (ATB)"), (3, periode_title)]:
-        ws7.merge_cells(f"A{r}:{max_col_7_let}{r}")
-        c = ws7[f"A{r}"]
-        c.value = txt
-        c.font = font_title if r <= 2 else font_subtitle
-        c.alignment = align_center
-        ws7.row_dimensions[r].height = 20
-
-    ws7.merge_cells(f"A4:{max_col_7_let}4")
-    ws7["A4"].value = "SKPD : RSUD dr. H. KOESNADI"
-    ws7["A4"].font = font_bold
-    ws7["A4"].alignment = align_left
-    ws7.row_dimensions[4].height = 20
-
-    ws7["A6"].value = "NO"
-    ws7["B6"].value = "PERTANYAAN"
-    for c_i in (1, 2):
-        c = ws7.cell(row=6, column=c_i)
-        c.font = font_header
-        c.fill = fill_gray
-        c.alignment = align_center
-        c.border = border_thin
-    ws7.row_dimensions[6].height = 24
-    ws7.column_dimensions["A"].width = 5
-    ws7.column_dimensions["B"].width = 44
-
-    for b in range(total_blocks):
-        sp_col = 3 + (b * 3)
-        c1, c2 = sp_col + 1, sp_col + 2
-        ws7.column_dimensions[get_column_letter(sp_col)].width = 2.5
-        ws7.column_dimensions[get_column_letter(c1)].width = 5
-        ws7.column_dimensions[get_column_letter(c2)].width = 24
-        ws7.merge_cells(start_row=6, start_column=c1, end_row=6, end_column=c2)
-        hc = ws7.cell(row=6, column=c1, value=f"ATB {int_to_roman(b + 1)}")
-        hc.font = font_header
-        hc.fill = fill_gray
-        hc.alignment = align_center
-        ws7.cell(row=6, column=c1).border = border_thin
-        ws7.cell(row=6, column=c2).border = border_thin
-
-    questions = [
-        (1, "Nama Aktiva Tak Berwujud (ATB)", None, "nama"),
-        (2, "Peruntukan/ Fungsi", None, "fungsi"),
-        (3, "Jenis Aktiva Tak Berwujud (ATB)", ["Software", "Website", "Hak Paten", "Hak Cipta", "Merk Dagang", "Franchise", "Hasil Kajian", "Lainnya"], "jenis"),
-        (4, "Tahun Perolehan", None, "tahun"),
-        (5, "Nilai Perolehan", None, "nilai"),
-        (6, "Cara Perolehan", ["Pembelian", "Kerjasama", "Pertukaran", "Hibah", "Warisan Budaya", "Pengembangan internal", "Lainnya"], "cara"),
-        (7, "Status Kepemilikan", ["Milik Sendiri", "Pinjaman", "Lainnya"], "milik"),
-        (8, "Dokumen Pengadaan", ["Ada dan lengkap", "Ada tapi kurang lengkap", "Tidak ada"], "dok"),
-        (9, "Masa Manfaat", ["........Bulan", "5 Tahun", "Tidak terbatas"], "masa"),
-        (10, "Apakah ada biaya pemeliharaan rutin agar dapat berfungsi normal ?", ["Ya", "Tidak"], "pelihara"),
-        (11, 'Bila "Ya" , berapa kali periode pemeliharaannya ?', ["Bulanan", "Tahunan"], "periode"),
-        (12, "Apakah sampai saat ini ATB tsb masih dipakai ?", ["Ya", "Tidak"], "pakai"),
-        (13, "Apabila sudah tidak terpakai, sejak kapan ATB tsb dihentikan penggunaannya?", ["tanggal, bulan, tahun"], "henti_tgl"),
-        (14, "Alasan/penyebab ATB dihentikan penggunaannya.", None, "henti_alasan"),
-    ]
-
-    cur_row = 7
-    for q_no, q_text, opts, q_key in questions:
-        num_rows = len(opts) if opts else 1
-        end_row = cur_row + num_rows - 1
-        if num_rows > 1:
-            ws7.merge_cells(start_row=cur_row, start_column=1, end_row=end_row, end_column=1)
-            ws7.merge_cells(start_row=cur_row, start_column=2, end_row=end_row, end_column=2)
-        ws7.cell(row=cur_row, column=1, value=q_no).font = font_bold
-        ws7.cell(row=cur_row, column=1).alignment = align_center
-        ws7.cell(row=cur_row, column=2, value=q_text).font = font_regular
-        ws7.cell(row=cur_row, column=2).alignment = align_left
-        for r_i in range(cur_row, end_row + 1):
-            ws7.cell(row=r_i, column=1).border = border_thin
-            ws7.cell(row=r_i, column=2).border = border_thin
-            ws7.row_dimensions[r_i].height = 20 if num_rows > 1 else 26
-
-        for b in range(total_blocks):
-            sp_col = 3 + (b * 3)
-            c1, c2 = sp_col + 1, sp_col + 2
-            it = main_items[b] if b < len(main_items) else None
-            if opts is None:
-                cell_1 = ws7.cell(row=cur_row, column=c1)
-                cell_2 = ws7.cell(row=cur_row, column=c2)
-                if q_key == "nama":
-                    ws7.merge_cells(start_row=cur_row, start_column=c1, end_row=cur_row, end_column=c2)
-                    cell_1.value = it["uraian"] if it else "-"
-                    cell_1.alignment = align_left
-                elif q_key == "fungsi":
-                    ws7.merge_cells(start_row=cur_row, start_column=c1, end_row=cur_row, end_column=c2)
-                    cell_1.value = "Operasional Pelayanan & Manajemen RSUD" if it else "-"
-                    cell_1.alignment = align_left
-                elif q_key == "tahun":
-                    ws7.merge_cells(start_row=cur_row, start_column=c1, end_row=cur_row, end_column=c2)
-                    cell_1.value = it["tahun"] if it else "-"
-                    cell_1.alignment = align_center
-                elif q_key == "nilai":
-                    cell_1.value = "Rp."
-                    cell_1.alignment = align_center
-                    cell_2.value = f"='{safe_s4}'!F{8 + b}" if it else 0
-                    cell_2.number_format = NUMFMT_RP
-                    cell_2.alignment = align_right
-                elif q_key == "henti_alasan":
-                    ws7.merge_cells(start_row=cur_row, start_column=c1, end_row=cur_row, end_column=c2)
-                    cell_1.value = ("Masa manfaat berakhir / digantikan" if (it and not it["masih_aktif"]) else "-")
-                    cell_1.alignment = align_left
-                cell_1.font = font_small
-                cell_2.font = font_small
-                cell_1.border = border_thin
-                cell_2.border = border_thin
-            else:
-                uraian_up = it["uraian"].upper() if it else ""
-                sumber = str(it["sumber_dana"]).lower() if it else ""
-                aktif = bool(it["masih_aktif"]) if it else True
-                for o_idx, opt_label in enumerate(opts):
-                    r_i = cur_row + o_idx
-                    cell_1 = ws7.cell(row=r_i, column=c1)
-                    cell_2 = ws7.cell(row=r_i, column=c2, value=opt_label)
-                    mark = "-"
-                    if it:
-                        if q_key == "jenis" and (("WEBSITE" in uraian_up and opt_label == "Website") or ("WEBSITE" not in uraian_up and opt_label == "Software")):
-                            mark = "√"
-                        elif q_key == "cara" and ((sumber == "hibah" and opt_label == "Hibah") or (sumber != "hibah" and opt_label == "Pembelian")):
-                            mark = "√"
-                        elif q_key == "milik" and opt_label == "Milik Sendiri":
-                            mark = "√"
-                        elif q_key == "dok" and opt_label == "Ada dan lengkap":
-                            mark = "√"
-                        elif q_key == "masa" and opt_label == "5 Tahun":
-                            mark = "√"
-                        elif q_key == "pelihara" and opt_label == "Ya":
-                            mark = "√"
-                        elif q_key == "periode" and opt_label == "Tahunan":
-                            mark = "√"
-                        elif q_key == "pakai" and ((aktif and opt_label == "Ya") or (not aktif and opt_label == "Tidak")):
-                            mark = "√"
-                        elif q_key == "henti_tgl":
-                            mark = "-" if aktif else "31/12/2025"
-                    cell_1.value = mark
-                    cell_1.font = font_bold if mark == "√" else font_small
-                    cell_2.font = font_small
-                    cell_1.alignment = align_center
-                    cell_2.alignment = align_left
-                    cell_1.border = border_thin
-                    cell_2.border = border_thin
-        cur_row = end_row + 1
-
-    sig_start = max(96, cur_row + 4)
-    mid_col = 17
-    right_col_7 = max(20, max_col_7 - 3)
-    ws7.cell(row=sig_start, column=2, value="Atasan Langsung").font = font_regular
-    ws7.cell(row=sig_start + 1, column=2, value="Pengurus Barang Aset").font = font_bold
-    ws7.cell(row=sig_start + 6, column=2, value="....................................................").font = Font(name=FONT_FAMILY, size=10, bold=True, underline="single")
-    ws7.cell(row=sig_start + 7, column=2, value="NIP. ..........................................").font = font_regular
-
-    ws7.cell(row=sig_start, column=mid_col, value="Mengetahui,").font = font_regular
-    ws7.cell(row=sig_start + 1, column=mid_col, value="Direktur RSUD dr. H. Koesnandi").font = font_bold
-    ws7.cell(row=sig_start + 6, column=mid_col, value=signatories.get("direktur_nama", "dr. YUSPRIANSYAH, Sp.B")).font = Font(name=FONT_FAMILY, size=10, bold=True, underline="single")
-    ws7.cell(row=sig_start + 7, column=mid_col, value="NIP. " + signatories.get("direktur_nip", "19700101 200003 1 001")).font = font_regular
-
-    ws7.cell(row=sig_start, column=right_col_7, value=sign_date).font = font_regular
-    ws7.cell(row=sig_start + 1, column=right_col_7, value="Pengurus Barang Aset").font = font_bold
-    ws7.cell(row=sig_start + 6, column=right_col_7, value=signatories.get("pengurus_nama", "BUDI HARTONO, S.Sos")).font = Font(name=FONT_FAMILY, size=10, bold=True, underline="single")
-    ws7.cell(row=sig_start + 7, column=right_col_7, value="NIP. " + signatories.get("pengurus_nip", "19760229 200801 1 010")).font = font_regular
-
-    for r_i in range(sig_start, sig_start + 8):
-        for c_i in (2, mid_col, right_col_7):
-            ws7.cell(row=r_i, column=c_i).alignment = align_center
-
     wb.remove(default_ws)
-    wb.active = 3
+    wb.active = 0
     wb.save(out_path)
 
 if __name__ == "__main__":

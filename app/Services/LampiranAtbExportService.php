@@ -16,16 +16,21 @@ class LampiranAtbExportService
      */
     public function generateXlsxFile(string $tahun = 'all', string $triwulan = 'all'): string
     {
-        $yearInt = ($tahun === 'all' || trim($tahun) === '') ? (int) date('Y') : (int) $tahun;
-        $yearLabel = (string) $yearInt;
+        $isAllYears = ($tahun === 'all' || trim($tahun) === '');
+        $yearInt = $isAllYears ? (int) date('Y') : (int) $tahun;
+        $yearLabel = $isAllYears ? 'Semua Tahun' : (string) $yearInt;
         $prevYearLabel = (string) ($yearInt - 1);
         $twInt = $this->parseTriwulanInt($triwulan);
         $twShort = $twInt ? ([1 => 'TW.I', 2 => 'TW.II', 3 => 'TW.III', 4 => 'TW.IV'][$twInt] ?? 'TW.II') : 'Tahunan';
-        $periodeTitle = $twInt ? "TRIWULAN {$this->toRoman($twInt)} TAHUN ANGGARAN {$yearLabel}" : "TAHUN ANGGARAN {$yearLabel}";
+        $periodeTitle = $isAllYears
+            ? ($twInt ? "SEMUA TAHUN ANGGARAN — TRIWULAN {$this->toRoman($twInt)}" : 'SEMUA TAHUN ANGGARAN')
+            : ($twInt ? "TRIWULAN {$this->toRoman($twInt)} TAHUN ANGGARAN {$yearLabel}" : "TAHUN ANGGARAN {$yearLabel}");
 
-        $atbData = $this->fetchAtbItems($yearInt, $twInt);
+        $atbData = $this->fetchAtbItems($yearInt, $twInt, $isAllYears);
 
         $payload = [
+            'isAllYears'    => $isAllYears,
+            'yearInt'       => $yearInt,
             'yearLabel'     => $yearLabel,
             'prevYearLabel' => $prevYearLabel,
             'twShort'       => $twShort,
@@ -50,7 +55,9 @@ class LampiranAtbExportService
 
         $pythonBin = $this->resolvePythonBinary();
         $env = array_merge($_ENV, $_SERVER, [
-            'PYTHONPATH' => 'C:\\Users\\Windows\\AppData\\Roaming\\Python\\Python314\\site-packages',
+            'PYTHONPATH'       => 'C:\\Users\\Windows\\AppData\\Roaming\\Python\\Python314\\site-packages',
+            'PYTHONIOENCODING' => 'utf-8',
+            'PYTHONUTF8'       => '1',
         ]);
         $process = new Process([$pythonBin, $scriptPath, $outPath], null, $env);
         $process->setInput(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
@@ -104,7 +111,7 @@ class LampiranAtbExportService
         return 'python';
     }
 
-    private function fetchAtbItems(int $yearInt, ?int $twInt): array
+    private function fetchAtbItems(int $yearInt, ?int $twInt, bool $isAllYears = false): array
     {
         $allAtbs = Astap::with(['jenisAstap', 'registers'])
             ->get()
@@ -120,10 +127,10 @@ class LampiranAtbExportService
 
         foreach ($allAtbs as $a) {
             $thnPerolehan = (int) ($a->tahun_perolehan ?: $yearInt);
-            if ($thnPerolehan > $yearInt) {
+            if (!$isAllYears && $thnPerolehan > $yearInt) {
                 continue;
             }
-            if ($twInt !== null && $thnPerolehan === $yearInt) {
+            if ($twInt !== null && ($isAllYears || $thnPerolehan === $yearInt)) {
                 $itemTw = $this->parseTriwulanInt($a->triwulan);
                 if ($itemTw !== null && $itemTw > $twInt) {
                     continue;
@@ -134,16 +141,25 @@ class LampiranAtbExportService
             $isDeletedInYear = (int) $a->is_deleted === 1;
             $deletedYear = $a->deleted_at ? (int) Carbon::parse($a->deleted_at)->year : null;
 
-            if ($isDeletedInYear && $deletedYear !== null && $deletedYear < $yearInt) {
+            if (!$isAllYears && $isDeletedInYear && $deletedYear !== null && $deletedYear < $yearInt) {
                 continue;
             }
 
-            $saldoAwal = $thnPerolehan < $yearInt ? $val : 0.0;
-            $penambahan = $thnPerolehan === $yearInt ? $val : 0.0;
-            $pengurangan = ($isDeletedInYear && ($deletedYear === null || $deletedYear === $yearInt)) ? $val : 0.0;
+            if ($isAllYears) {
+                $saldoAwal = 0.0;
+                $penambahan = $val;
+                $pengurangan = $isDeletedInYear ? $val : 0.0;
+            } else {
+                $saldoAwal = $thnPerolehan < $yearInt ? $val : 0.0;
+                $penambahan = $thnPerolehan === $yearInt ? $val : 0.0;
+                $pengurangan = ($isDeletedInYear && ($deletedYear === null || $deletedYear === $yearInt)) ? $val : 0.0;
+            }
 
             $kode = trim((string) ($a->kode_108 ?: ($a->jenisAstap?->sub_sub_rincian_objek ?: '1.5.3.01.01.01.001')));
             $uraian = trim((string) ($a->nama_barang ?: 'Aset Tidak Berwujud'));
+            if ($isAllYears && $a->tahun_perolehan) {
+                $uraian .= " (T.A. {$a->tahun_perolehan})";
+            }
             $isLain = str_starts_with($kode, '1.5.3.01.01.05') || str_contains(strtoupper($uraian), 'LAIN-LAIN');
 
             $ageYears = max(0, $yearInt - $thnPerolehan);
