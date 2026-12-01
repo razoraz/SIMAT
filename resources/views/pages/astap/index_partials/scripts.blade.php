@@ -14275,6 +14275,39 @@
                                (targetKey === 'TWIV' && curTw === 'TW4') || (targetKey === 'TW4' && curTw === 'TWIV');
                     };
 
+                    // KHUSUS LAMPIRAN EXTRACOM (Hanya Data ASTAP yang sudah di-reklas menjadi Extracom)
+                    if (this.exportFormatType === 'lampiran_extracom') {
+                        return (this.astaps || []).filter(item => {
+                            const isReklasEx = !!item.has_reklas_extracom || (!!item.is_reklas && (item.jenis_reklas === 'EKSTRAKOMPTABEL' || item.tujuan_kib === 'EKSTRAKOMPTABEL'));
+                            if (!isReklasEx) return false;
+                            const exYear = item.reklas_extracom_tahun || item.tahun_perolehan;
+                            const exTw = item.reklas_extracom_tw || item.triwulan;
+                            const matchYear = fYear === 'all' || String(exYear) === String(fYear);
+                            const matchTw = isTwMatch(exTw, fTw);
+                            return matchYear && matchTw;
+                        }).length;
+                    }
+
+                    // KHUSUS LAMPIRAN ASET TETAP & LAMPIRAN ATB (Prioritas di atas filter sumber dana)
+                    if (['lampiran_aset_tetap', 'lampiran_atb'].includes(this.exportFormatType)) {
+                        return (this.astaps || []).filter(item => {
+                            const matchYear = fYear === 'all' || String(item.tahun_perolehan) === String(fYear);
+                            const matchTw = isTwMatch(item.triwulan, fTw);
+                            if (!matchYear || !matchTw) return false;
+
+                            const isExtracom = this.isItemExtracom(item);
+                            const kode = String(item.kode_barang || item.kode_108 || item.jenis_aset_kode || '').trim();
+                            const catUp = String(item.category || '').toUpperCase().trim();
+                            const isAtb = kode.startsWith('1.5.3') || catUp === 'ATB' || catUp.includes('TIDAK BERWUJUD');
+                            const isAsetLain = kode.startsWith('1.5.4') || catUp === 'ASET LAIN' || catUp === 'ASET LAINNYA' || catUp === 'ASET LAIN-LAIN';
+
+                            if (this.exportFormatType === 'lampiran_atb') {
+                                return !isExtracom && isAtb;
+                            }
+                            return !isExtracom && !isAtb && !isAsetLain;
+                        }).length;
+                    }
+
                     // KHUSUS KEMITRAAN (Akun 1.5.2)
                     if (sDana === 'kemitraan') {
                         const fSkema = this.exportKemitraanSkema;
@@ -14392,35 +14425,6 @@
                                 return kode108.startsWith('1.3.5');
                             }
                             return true;
-                        }).length;
-                    }
-
-                    // KHUSUS LAMPIRAN EXTRACOM (Hanya Data ASTAP yang sudah di-reklas menjadi Extracom)
-                    if (this.exportFormatType === 'lampiran_extracom') {
-                        return (this.astaps || []).filter(item => {
-                            const isReklasEx = !!item.has_reklas_extracom || (!!item.is_reklas && (item.jenis_reklas === 'EKSTRAKOMPTABEL' || item.tujuan_kib === 'EKSTRAKOMPTABEL'));
-                            if (!isReklasEx) return false;
-                            const exYear = item.reklas_extracom_tahun || item.tahun_perolehan;
-                            const exTw = item.reklas_extracom_tw || item.triwulan;
-                            const matchYear = fYear === 'all' || String(exYear) === String(fYear);
-                            const matchTw = isTwMatch(exTw, fTw);
-                            return matchYear && matchTw;
-                        }).length;
-                    }
-
-                    // KHUSUS 2 FORMAT LAMPIRAN LAINNYA (Template isi menyusul)
-                    if (['lampiran_aset_tetap', 'lampiran_atb'].includes(this.exportFormatType)) {
-                        return (this.astaps || []).filter(item => {
-                            const matchYear = fYear === 'all' || String(item.tahun_perolehan) === String(fYear);
-                            const matchTw = isTwMatch(item.triwulan, fTw);
-                            if (!matchYear || !matchTw) return false;
-
-                            const isExtracom = this.isItemExtracom(item);
-                            const resolvedCat = typeof resolveItemCategory === 'function' ? resolveItemCategory(item) : item.category;
-                            if (this.exportFormatType === 'lampiran_atb') {
-                                return !isExtracom && resolvedCat === 'ATB';
-                            }
-                            return !isExtracom && resolvedCat !== 'ATB' && resolvedCat !== 'ASET LAIN';
                         }).length;
                     }
 
