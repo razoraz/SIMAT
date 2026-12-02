@@ -1,8 +1,17 @@
 <!-- TAB: SK PENGHAPUSAN RESMI BMD -->
 <template x-if="activeModule === 'sk_penghapusan'">
     <div class="rb-card-panel bg-slate-900/90 border border-slate-800 rounded-3xl shadow-xl">
-        <div class="overflow-x-auto rounded-2xl border border-rose-500/25 bg-slate-950/50">
-            <table class="w-full text-left border-collapse">
+        <div class="rounded-2xl border border-rose-500/25 overflow-hidden bg-slate-950/50">
+            {{-- Indikator Geser Tabel pada Layar Mobile/Medium (< 1024px) --}}
+            <div class="swipe-hint-rb items-center justify-between px-4 py-2 text-[10.5px] text-slate-400 bg-slate-950/60 border-b border-rose-500/20">
+                <span class="flex items-center gap-1.5">
+                    <span class="text-rose-400">👉</span>
+                    <span>Geser tabel ke kanan untuk melihat detail &amp; kolom aksi</span>
+                </span>
+                <span class="font-mono text-slate-500 shrink-0">Tabel Responsif</span>
+            </div>
+            <div class="overflow-x-auto custom-scrollbar">
+                <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="border-b border-slate-800 bg-slate-950/90 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
                         <th class="px-4 py-3.5 whitespace-nowrap">NOMOR &amp; TANGGAL SK</th>
@@ -77,6 +86,7 @@
                     </template>
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 </template>

@@ -17,6 +17,11 @@
             .no-print {
                 display: none !important;
             }
+            .print-scroll-wrap {
+                overflow: visible !important;
+                max-width: 100% !important;
+                width: 100% !important;
+            }
             .print-container {
                 box-shadow: none !important;
                 border: none !important;
@@ -35,33 +40,34 @@
 <body class="bg-slate-900 text-slate-100 min-h-screen p-4 sm:p-8 flex flex-col items-center">
 
     <!-- Toolbar Aksi (Disembunyikan saat Print) -->
-    <div class="no-print w-full max-w-4xl bg-slate-950/90 border border-slate-800 rounded-2xl p-4 mb-6 flex items-center justify-between flex-wrap gap-3 shadow-xl">
-        <div class="flex items-center gap-3">
+    <div class="no-print w-full max-w-4xl bg-slate-950/90 border border-slate-800 rounded-2xl p-4 mb-6 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xl text-center sm:text-left">
+        <div class="flex flex-col sm:flex-row items-center gap-3 min-w-0">
             <a href="{{ route('recycle_bin.index', ['tab' => 'sk_penghapusan']) }}"
-               class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer">
+               class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0">
                 <span>&larr;</span>
                 <span>Kembali ke Recycle Bin</span>
             </a>
-            <div>
-                <div class="flex items-center gap-2">
+            <div class="min-w-0">
+                <div class="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
                     <h2 class="text-sm font-bold text-white">Lembar Cetak Resmi SK Penghapusan BMD</h2>
                     <span class="px-2 py-0.5 rounded text-[10px] font-black bg-rose-500/20 text-rose-300 border border-rose-500/40">
                         📋 SK PENGHAPUSAN
                     </span>
                 </div>
-                <p class="text-[11px] text-slate-400 font-mono mt-0.5">Nomor SK: {{ $sk['nomor_sk'] }} • Tanggal: {{ $sk['tanggal_sk_long'] ?? $sk['tanggal_sk'] }}</p>
+                <p class="text-[11px] text-slate-400 font-mono mt-0.5 break-all sm:break-normal">Nomor SK: {{ $sk['nomor_sk'] }} • Tanggal: {{ $sk['tanggal_sk_long'] ?? $sk['tanggal_sk'] }}</p>
             </div>
         </div>
 
         <button type="button" onclick="window.print()"
-                class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/25 transition-all flex items-center gap-1.5 cursor-pointer">
+                class="w-full sm:w-auto justify-center px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/25 transition-all flex items-center gap-1.5 cursor-pointer shrink-0">
             <span>🖨️</span>
             <span>Cetak / Simpan PDF</span>
         </button>
     </div>
 
-    <!-- Dokumen Resmi SK Penghapusan (Padat 1 Halaman A4) -->
-    <div class="print-container bg-white text-black max-w-4xl w-full p-8 sm:p-10 shadow-2xl rounded-sm text-[9.5pt] leading-snug"
+    <!-- Dokumen Resmi SK Penghapusan (Padat 1 Halaman A4, aman digeser horizontal di layar HP) -->
+    <div class="print-scroll-wrap w-full max-w-4xl overflow-x-auto rounded-sm shadow-2xl">
+    <div class="print-container bg-white text-black min-w-[680px] sm:min-w-0 max-w-4xl w-full p-6 sm:p-10 rounded-sm text-[9.5pt] leading-snug"
          style="font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;">
 
         <!-- KOP SURAT PEMKAB BONDOWOSO & RSUD DR. H. KOESNANDI (SAMA DENGAN BAST) -->
@@ -167,6 +173,7 @@
             </div>
         </div>
 
+    </div>
     </div>
 </body>
 </html>

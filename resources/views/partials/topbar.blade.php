@@ -1,16 +1,16 @@
 @if(session()->has('impersonator_id'))
     <!-- Impersonation Floating Dock Banner -->
-    <div class="bg-gradient-to-r from-amber-600 via-rose-600 to-amber-700 text-white px-4 py-2 flex items-center justify-between text-xs font-bold shadow-2xl z-[9999] sticky top-0 border-b border-rose-400/40">
-        <div class="flex items-center space-x-2.5">
-            <span class="text-base animate-pulse">👁️</span>
-            <div>
+    <div class="bg-gradient-to-r from-amber-600 via-rose-600 to-amber-700 text-white px-4 py-2 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-xs font-bold shadow-2xl z-[9999] sticky top-0 border-b border-rose-400/40">
+        <div class="flex items-center justify-center sm:justify-start space-x-2.5 min-w-0">
+            <span class="text-base animate-pulse shrink-0">👁️</span>
+            <div class="min-w-0">
                 <span>Mode Impersonasi: Sedang mengakses SIMAT-RK sebagai <strong>{{ Auth::user()->name }}</strong> ({{ strtoupper(str_replace('_', ' ', Auth::user()->role)) }})</span>
                 @if(Auth::user()->unit)
                     <span class="text-amber-200 text-[11px] font-normal"> • Unit: {{ Auth::user()->unit }}</span>
                 @endif
             </div>
         </div>
-        <form action="{{ route('impersonate.leave') }}" method="POST" class="m-0">
+        <form action="{{ route('impersonate.leave') }}" method="POST" class="m-0 shrink-0">
             @csrf
             <button type="submit" class="px-3 py-1 rounded-xl bg-slate-950/80 hover:bg-black text-amber-300 hover:text-white border border-amber-400/40 text-xs font-extrabold transition-all active:scale-95 flex items-center space-x-1.5 shadow-md">
                 <span>⬅</span>
@@ -78,7 +78,7 @@
                  x-transition:leave="transition ease-in duration-150 transform opacity-100 scale-100"
                  x-transition:leave-start="opacity-100 scale-100"
                  x-transition:leave-end="opacity-0 scale-95"
-                 class="absolute right-0 mt-2 w-80 bg-slate-900/95 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl p-4 z-50 pointer-events-auto">
+                 class="fixed inset-x-3 top-16 sm:inset-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-80 bg-slate-900/95 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl p-4 z-50 pointer-events-auto">
                 <div class="flex items-center space-x-2.5 mb-2.5 pb-2 border-b border-slate-800">
                     <div class="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center text-sm shrink-0">
                         {{ $currentGuide['icon'] ?? '🧭' }}
@@ -193,8 +193,7 @@
                  x-transition:leave="transition ease-in duration-150 transform opacity-100 scale-100"
                  x-transition:leave-start="opacity-100 scale-100"
                  x-transition:leave-end="opacity-0 scale-95"
-                 style="width: 440px; max-width: 95vw;"
-                 class="absolute right-0 mt-2 bg-slate-900/95 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl overflow-hidden z-50">
+                 class="fixed inset-x-3 top-16 sm:inset-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-[440px] max-w-[calc(100vw-1.5rem)] bg-slate-900/95 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl overflow-hidden z-50">
                 
                 <!-- Header Notifikasi -->
                 <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">

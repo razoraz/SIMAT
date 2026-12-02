@@ -80,11 +80,11 @@
                         </template>
                         <template x-for="asset in skFilteredAssets" :key="asset.id">
                             <button type="button" @click="toggleSkAsset(asset)"
-                                class="w-full text-left px-3.5 py-2.5 transition-all flex items-center justify-between gap-3 cursor-pointer"
+                                class="w-full text-left px-3.5 py-2.5 transition-all flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 cursor-pointer"
                                 :class="isSkAssetSelected(asset.id)
                                     ? 'bg-rose-500/15 border-l-4 border-l-rose-500'
                                     : 'hover:bg-slate-900/90'">
-                                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                                <div class="flex items-center gap-2.5 min-w-0 flex-1 basis-56">
                                     <span class="w-4 h-4 rounded flex items-center justify-center text-[10px] font-bold shrink-0 border"
                                         :class="isSkAssetSelected(asset.id) ? 'bg-rose-500 border-rose-400 text-white' : 'bg-slate-900 border-slate-700 text-transparent'">✓</span>
                                     <div class="min-w-0 flex-1">
@@ -94,10 +94,10 @@
                                             <span class="text-[10px] font-mono text-slate-400" x-text="asset.kode_barang || asset.kode_108 || '-'"></span>
                                             <span class="text-[10px] text-slate-500" x-text="'• T.A. ' + (asset.tahun_perolehan || '-')"></span>
                                         </div>
-                                        <p class="text-xs font-bold text-white truncate mt-0.5" x-text="asset.nama_barang || 'Aset Tetap'"></p>
+                                        <p class="text-xs font-bold text-white break-words sm:truncate mt-0.5" x-text="asset.nama_barang || 'Aset Tetap'"></p>
                                     </div>
                                 </div>
-                                <div class="text-right shrink-0">
+                                <div class="text-right shrink-0 ml-auto">
                                     <span class="block text-[11px] font-mono font-bold text-emerald-400" x-text="asset.total_realisasi || 'Rp 0'"></span>
                                     <span class="block text-[10px] text-slate-400" x-text="(asset.jumlah_volume || 1) + ' ' + (asset.satuan || 'Unit')"></span>
                                 </div>
@@ -215,7 +215,7 @@
             </div>
 
             <!-- Footer -->
-            <div class="pt-3 border-t border-slate-800/90 flex items-center justify-between gap-2.5 shrink-0 flex-wrap">
+            <div class="pt-3 border-t border-slate-800/90 flex flex-col sm:flex-row items-center justify-between gap-2.5 shrink-0 text-center sm:text-left">
                 <div class="text-[11px] text-slate-400">
                     <span x-show="skSelectedItems.length > 0">
                         Siap proses <strong class="text-white" x-text="skSelectedItems.length"></strong> barang
@@ -223,13 +223,13 @@
                     </span>
                     <span x-show="skSelectedItems.length === 0">Pilih minimal 1 barang untuk melanjutkan</span>
                 </div>
-                <div class="flex items-center gap-2.5">
+                <div class="flex items-center gap-2.5 w-full sm:w-auto">
                     <button type="button" @click="showSkPenghapusanModal = false" :disabled="isSubmittingSkPenghapusan"
-                        class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-bold text-xs sm:text-sm border border-slate-700 transition-all active:scale-95 cursor-pointer disabled:opacity-50">
+                        class="flex-1 sm:flex-none justify-center px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-bold text-xs sm:text-sm border border-slate-700 transition-all active:scale-95 cursor-pointer disabled:opacity-50">
                         Batal
                     </button>
                     <button type="button" @click="submitSkPenghapusan()" :disabled="isSubmittingSkPenghapusan || skSelectedItems.length === 0 || !skNomor.trim() || !skTanggal || !skAlasan.trim()"
-                        class="px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-lg shadow-rose-600/30 transition-all active:scale-95 cursor-pointer flex items-center gap-2 bg-rose-600 hover:bg-rose-500 text-white border border-rose-500/30 disabled:opacity-50 disabled:cursor-not-allowed">
+                        class="flex-1 sm:flex-none justify-center px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-lg shadow-rose-600/30 transition-all active:scale-95 cursor-pointer flex items-center gap-2 bg-rose-600 hover:bg-rose-500 text-white border border-rose-500/30 disabled:opacity-50 disabled:cursor-not-allowed">
                         <svg x-show="isSubmittingSkPenghapusan" class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
