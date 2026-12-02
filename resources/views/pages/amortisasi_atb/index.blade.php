@@ -1,6 +1,6 @@
-<x-layout title="Amortisasi ATB (Aset Tidak Berwujud) - SIMAT-RK" :fullWidth="true">
-    @section('page-title', 'Amortisasi ATB')
-    @section('breadcrumb', 'Audit & Pemulihan / Amortisasi Aset Tidak Berwujud (ATB)')
+<x-layout title="Penyusutan Aset (1.3.7 & 1.5.5) - SIMAT-RK" :fullWidth="true">
+    @section('page-title', 'Penyusutan Aset')
+    @section('breadcrumb', 'Audit & Pemulihan / Penyusutan Aset Tetap (1.3.7) & Amortisasi ATB (1.5.5)')
 
     @include('pages.amortisasi_atb.partials.scripts')
 

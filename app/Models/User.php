@@ -397,8 +397,8 @@ class User extends Authenticatable
                     'default' => true,
                 ],
                 'amortisasi_atb' => [
-                    'label' => 'Amortisasi ATB',
-                    'desc' => 'Melihat perhitungan akumulasi, beban, & nilai buku Aset Tidak Berwujud',
+                    'label' => 'Penyusutan Aset (1.3.7 & 1.5.5)',
+                    'desc' => 'Melihat perhitungan akumulasi penyusutan Aset Tetap (1.3.7) & amortisasi ATB (1.5.5) serta mengatur tarif',
                     'critical' => false,
                     'default' => true,
                 ],

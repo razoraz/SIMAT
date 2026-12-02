@@ -19,7 +19,7 @@
                     <div class="px-5 py-4 sm:px-6 border-b border-slate-800/80 flex items-start justify-between gap-3 shrink-0">
                         <div class="min-w-0 flex-1">
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 inline-block max-w-full"
-                                  x-text="selectedRow.masa_manfaat_tahun > 0 ? ('JADWAL AMORTISASI (' + selectedRow.persen_tahunan + '%/THN • ' + selectedRow.masa_manfaat_tahun + ' TAHUN)') : 'TIDAK DIAMORTISASI (0%)'">
+                                  x-text="selectedRow.masa_manfaat_tahun > 0 ? ('JADWAL PENYUSUTAN (' + selectedRow.persen_tahunan + '%/THN • ' + selectedRow.masa_manfaat_tahun + ' TAHUN)') : 'TIDAK DISUSUTKAN (0%)'">
                             </span>
                             <h3 class="text-base sm:text-lg font-black text-white mt-1.5 leading-snug break-words" x-text="selectedRow.nama_barang"></h3>
                             <p class="text-xs font-mono text-cyan-300 mt-0.5 break-words" x-text="selectedRow.kode_108 + ' • Perolehan T.A. ' + selectedRow.tahun_perolehan + ' • ' + formatRp(selectedRow.nilai_perolehan)"></p>
@@ -40,7 +40,7 @@
                                     <tr class="border-b border-slate-800 bg-slate-950 text-[10px] font-mono uppercase text-slate-400">
                                         <th class="px-3.5 py-2.5 text-center whitespace-nowrap">Tahun Ke-</th>
                                         <th class="px-3.5 py-2.5 text-center whitespace-nowrap">Tahun Anggaran</th>
-                                        <th class="px-3.5 py-2.5 text-right whitespace-nowrap">Beban Amortisasi</th>
+                                        <th class="px-3.5 py-2.5 text-right whitespace-nowrap">Beban Tahunan</th>
                                         <th class="px-3.5 py-2.5 text-right whitespace-nowrap">Akumulasi</th>
                                         <th class="px-3.5 py-2.5 text-right whitespace-nowrap">Nilai Buku Akhir</th>
                                     </tr>

@@ -71,7 +71,7 @@
     <!-- Toolbar Pencarian & Filter Status -->
     <div class="atb-toolbar flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-4 border-b border-slate-800/80">
         <div class="atb-search-wrap relative flex-1 w-full">
-            <input type="text" x-model="searchQuery" placeholder="Cari nama ATB, kode 108, atau tahun..."
+            <input type="text" x-model="searchQuery" placeholder="Cari nama aset, kode 108, akun 1.3.7/1.5.5, atau tahun..."
                    class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 pl-10 pr-8 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-all">
             <svg class="w-4 h-4 text-indigo-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -84,29 +84,46 @@
             <button type="button" @click="openTarifModal()"
                     class="px-3.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/40 text-xs font-extrabold transition-all flex items-center gap-1.5 shadow-sm cursor-pointer active:scale-95">
                 <span>⚙️</span>
-                <span>Atur Tarif 1.5.5</span>
+                <span>Atur Tarif (1.3.7 &amp; 1.5.5)</span>
             </button>
+            <div class="inline-flex rounded-xl bg-slate-950 border border-slate-800 p-0.5">
+                <button type="button" @click="groupFilter = 'all'; jenisFilter = 'all'"
+                        :class="groupFilter === 'all' ? 'bg-slate-800 text-white shadow-sm' : 'text-slate-400 hover:text-white'"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer">
+                    Semua
+                </button>
+                <button type="button" @click="groupFilter = 'tetap'; if (!jenisFilter.startsWith('1.3.7')) jenisFilter = 'all'"
+                        :class="groupFilter === 'tetap' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30' : 'text-slate-400 hover:text-cyan-300'"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer">
+                    Aset Tetap 1.3.7
+                </button>
+                <button type="button" @click="groupFilter = 'atb'; if (!jenisFilter.startsWith('1.5.5')) jenisFilter = 'all'"
+                        :class="groupFilter === 'atb' ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30' : 'text-slate-400 hover:text-indigo-300'"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer">
+                    ATB 1.5.5
+                </button>
+            </div>
             <select x-model="jenisFilter"
-                    class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs font-bold text-cyan-300 focus:outline-none focus:border-cyan-500 cursor-pointer">
-                <option value="all" class="bg-slate-900 text-slate-200">Semua Jenis 1.5.5</option>
-                <template x-for="rk in rekapPerJenis" :key="rk.kode_akumulasi">
-                    <option :value="rk.kode_akumulasi" class="bg-slate-900 text-slate-200" x-text="rk.kode_akumulasi.slice(-3) + ' • ' + rk.nama_jenis.replace('Akumulasi Amortisasi ', '')"></option>
+                    class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs font-bold text-cyan-300 focus:outline-none focus:border-cyan-500 cursor-pointer max-w-[230px]">
+                <option value="all" class="bg-slate-900 text-slate-200">Semua Kelompok (1.3.7 &amp; 1.5.5)</option>
+                <template x-for="rk in rekapPerJenis.filter(x => groupFilter === 'all' || x.group_kind === groupFilter)" :key="rk.kode_akumulasi">
+                    <option :value="rk.kode_akumulasi" class="bg-slate-900 text-slate-200" x-text="rk.kode_akumulasi + ' • ' + rk.nama_jenis.replace('Akumulasi Penyusutan ', '').replace('Akumulasi Amortisasi ', '')"></option>
                 </template>
             </select>
             <button type="button" @click="statusFilter = 'all'"
                     :class="statusFilter === 'all' ? 'bg-indigo-500/20 border-indigo-500 text-indigo-300' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'"
                     class="px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer">
-                Semua (<span x-text="rows.length"></span>)
+                Status: Semua (<span x-text="rows.length"></span>)
             </button>
             <button type="button" @click="statusFilter = 'aktif'"
                     :class="statusFilter === 'aktif' ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'"
                     class="px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer">
-                Aktif Diamortisasi
+                Aktif
             </button>
             <button type="button" @click="statusFilter = 'habis'"
                     :class="statusFilter === 'habis' ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'"
                     class="px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer">
-                Habis Masa Manfaat
+                Habis
             </button>
         </div>
     </div>
@@ -127,7 +144,7 @@
                 <thead>
                     <tr class="border-b border-slate-800 bg-slate-950/90 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
                         <th class="px-4 py-3.5 text-center w-12">NO</th>
-                        <th class="px-4 py-3.5">URAIAN ATB &amp; KODE 108</th>
+                        <th class="px-4 py-3.5">URAIAN ASET &amp; KODE 108</th>
                         <th class="px-4 py-3.5 text-center whitespace-nowrap">THN / SUMBER</th>
                         <th class="px-4 py-3.5 text-right whitespace-nowrap">NILAI PEROLEHAN</th>
                         <th class="px-4 py-3.5 text-right whitespace-nowrap">AKUM. PER 31 DES {{ $calcYear - 1 }}</th>
@@ -145,8 +162,11 @@
                             <td class="px-4 py-3.5 min-w-[220px]">
                                 <span class="font-bold text-white block text-xs" x-text="row.nama_barang"></span>
                                 <div class="flex items-center gap-1.5 mt-1 flex-wrap">
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-cyan-500/10 text-cyan-300 border border-cyan-500/30" x-text="row.kode_108" title="Kode Aset / NIBAR (1.5.3)"></span>
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-indigo-500/10 text-indigo-300 border border-indigo-500/30" x-text="'Akum: ' + row.kode_akumulasi" title="Pasangan Akun Akumulasi (1.5.5)"></span>
+                                    <span class="px-1.5 py-0.5 rounded text-[9.5px] font-mono font-extrabold border"
+                                          :class="row.group_kind === 'tetap' ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35' : 'bg-indigo-500/15 text-indigo-300 border-indigo-500/35'"
+                                          x-text="row.kib_label"></span>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-800 text-slate-200 border border-slate-700" x-text="row.kode_108" title="Kode Aset / NIBAR Tetap"></span>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/30" x-text="'Akum: ' + row.detail_kode_akum" title="Pasangan Akun Akumulasi (1.3.7 / 1.5.5)"></span>
                                     <span class="text-[10px] text-slate-400" x-text="row.jumlah_volume + ' ' + row.satuan"></span>
                                 </div>
                             </td>

@@ -691,26 +691,27 @@ class PageHelpService
             ],
 
             'amortisasi_atb' => [
-                'title'         => 'Amortisasi Aset Tidak Berwujud (ATB)',
+                'title'         => 'Penyusutan Aset (Kode 1.3.7 & 1.5.5)',
                 'badge'         => 'Audit & Pemulihan',
                 'icon'          => '📉',
                 'accent'        => 'indigo',
                 'show_in_map'   => true,
                 'url'           => route('amortisasi_atb.index', [], false),
                 'roles'         => ['master_admin', 'admin'],
-                'short_summary' => 'Hitung otomatis beban amortisasi tahunan, akumulasi amortisasi, & nilai buku ATB (5 tahun).',
-                'purpose'       => 'Menghitung dan memantau penyusutan nilai Aset Tidak Berwujud (ATB: Software SIMRS, Lisensi, Hak Paten/Cipta, dll.) menggunakan metode garis lurus masa manfaat 5 tahun (20% per tahun), menampilkan Saldo Perolehan, Akumulasi Awal, Beban Tahun Berjalan, Pengurangan/Reklas ATB Lain-lain, Akumulasi Akhir, dan Nilai Buku.',
-                'when_to_use'   => 'Untuk verifikasi angka amortisasi ATB sebelum ekspor Lampiran ATB 3-Sheet atau penyusunan Neraca LKPD akhir tahun.',
+                'short_summary' => 'Hitung otomatis beban penyusutan Aset Tetap (1.3.7) & amortisasi ATB (1.5.5), akumulasi, serta nilai buku.',
+                'purpose'       => 'Menghitung dan memantau akumulasi penyusutan Aset Tetap (KIB B–E → 1.3.7.01–04) dan amortisasi Aset Tidak Berwujud (1.5.3 → 1.5.5.01.01.01.001–008) menggunakan metode garis lurus sesuai tarif per kelompok akun, tanpa mengubah kode 108 maupun NIBAR aset.',
+                'when_to_use'   => 'Untuk verifikasi angka penyusutan & amortisasi aset sebelum penyusunan Neraca LKPD akhir tahun atau menyesuaikan persentase tarif per kelompok.',
                 'buttons'       => [
-                    ['label' => 'Filter Tahun Pelaporan', 'icon' => '📅', 'color' => 'cyan', 'desc' => 'Menghitung simulasi akumulasi awal (s.d. 31 Des tahun lalu), beban tahun berjalan, dan nilai buku sesuai tahun dipilih.', 'note' => null],
-                    ['label' => 'Cari Nama / Kode ATB', 'icon' => '🔍', 'color' => 'indigo', 'desc' => 'Menyaring baris aset ATB secara instan di tabel.', 'note' => null],
+                    ['label' => '⚙️ Atur Tarif (1.3.7 & 1.5.5)', 'icon' => '⚙️', 'color' => 'cyan', 'desc' => 'Membuka modal pengaturan persentase tarif penyusutan/amortisasi tahunan per kelompok 1.3.7 & 1.5.5 beserta ringkasan akumulasinya.', 'note' => null],
+                    ['label' => 'Filter Kategori & Kelompok Akun', 'icon' => '🔍', 'color' => 'indigo', 'desc' => 'Menyaring daftar berdasarkan kategori (Semua, Aset Tetap 1.3.7, ATB 1.5.5) atau kelompok kode akumulasi.', 'note' => null],
+                    ['label' => '📅 Jadwal Penyusutan', 'icon' => '📅', 'color' => 'emerald', 'desc' => 'Menampilkan simulasi tabel beban, akumulasi, dan nilai buku per tahun untuk aset tersebut.', 'note' => null],
                 ],
                 'steps'         => [
-                    'Pilih Tahun Pelaporan (misal 2026) untuk melihat beban dan akumulasi pada tahun tersebut.',
-                    'Cek kartu KPI total perolehan, beban tahun berjalan, akumulasi akhir, & nilai buku bersih.',
-                    'Untuk mengunduh Excel Lampiran ATB 3-Sheet, gunakan menu Ekspor Excel pada halaman Data ASTAP.',
+                    'Pilih Tahun Pelaporan dan Periode di kanan atas.',
+                    'Klik "⚙️ Atur Tarif (1.3.7 & 1.5.5)" bila perlu menyesuaikan persentase tahunan per kelompok akun.',
+                    'Gunakan filter cepat (Semua / Aset Tetap 1.3.7 / ATB 1.5.5) untuk meninjau rincian beban & nilai buku tiap aset.',
                 ],
-                'tips'          => 'ATB dengan umur >= 5 tahun otomatis berhenti diamortisasi (nilai buku Rp 0), sedangkan ATB yang direklas ke Aset Lain-lain Tidak Berwujud (1.5.4.01.01.03.030) otomatis tercatat pengurangannya.',
+                'tips'          => 'KIB A (Tanah / 1.3.1), KIB F (KDP / 1.3.6), dan Extrakomptabel otomatis dikecualikan dari penyusutan. Untuk ekspor Excel Lampiran ATB 3-Sheet, gunakan menu Ekspor Excel pada Data ASTAP.',
             ],
 
             'recycle_bin' => [

@@ -38,31 +38,31 @@
 </style>
 
 <div class="kpi-atb-grid">
-    <!-- 1. Total Nilai Perolehan ATB -->
+    <!-- 1. Total Nilai Perolehan Aset -->
     <div class="p-4 sm:p-5 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-lg relative overflow-hidden flex flex-col justify-between min-w-0">
         <div class="flex items-center justify-between gap-2 mb-2 min-w-0">
-            <span class="text-[10px] font-mono uppercase tracking-wider font-bold text-slate-400 truncate">Nilai Perolehan ATB</span>
+            <span class="text-[10px] font-mono uppercase tracking-wider font-bold text-slate-400 truncate">Nilai Perolehan Aset</span>
             <span class="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 flex items-center justify-center text-sm shrink-0">💎</span>
         </div>
         <div class="kpi-atb-val font-black font-mono text-white truncate whitespace-nowrap" x-text="formatRp(totals.nilai_perolehan)">
             Rp {{ number_format($totals['nilai_perolehan'], 0, ',', '.') }}
         </div>
         <p class="text-[11px] text-slate-400 mt-1 truncate">
-            Total <strong class="text-cyan-300" x-text="rows.length">{{ count($rows) }}</strong> aset tidak berwujud (1.5.3)
+            Total <strong class="text-cyan-300" x-text="rows.length">{{ count($rows) }}</strong> aset disusutkan (1.3.7 &amp; 1.5.5)
         </p>
     </div>
 
-    <!-- 2. Beban Amortisasi Tahun Berjalan -->
+    <!-- 2. Beban Penyusutan & Amortisasi Tahun Berjalan -->
     <div class="p-4 sm:p-5 rounded-2xl bg-slate-900/90 border border-indigo-500/30 shadow-lg relative overflow-hidden flex flex-col justify-between min-w-0">
         <div class="flex items-center justify-between gap-2 mb-2 min-w-0">
-            <span class="text-[10px] font-mono uppercase tracking-wider font-bold text-indigo-300 truncate">Beban Amortisasi {{ $calcYear }}</span>
+            <span class="text-[10px] font-mono uppercase tracking-wider font-bold text-indigo-300 truncate">Beban Penyusutan {{ $calcYear }}</span>
             <span class="w-8 h-8 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 flex items-center justify-center text-sm shrink-0">📉</span>
         </div>
         <div class="kpi-atb-val font-black font-mono text-indigo-300 truncate whitespace-nowrap" x-text="formatRp(totals.beban_tahun_ini)">
             Rp {{ number_format($totals['beban_tahun_ini'], 0, ',', '.') }}
         </div>
         <p class="text-[11px] text-slate-400 mt-1 truncate">
-            Garis lurus sesuai tarif % per jenis 1.5.5
+            Garis lurus sesuai tarif % per kelompok 1.3.7 &amp; 1.5.5
         </p>
     </div>
 

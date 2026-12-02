@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 class AmortisasiAtbController extends Controller
 {
     /**
-     * Tampilkan halaman Audit & Perhitungan Amortisasi Aset Tidak Berwujud (ATB / 1.5.3 -> Akumulasi 1.5.5).
+     * Tampilkan halaman Audit & Perhitungan Penyusutan Aset Tetap (1.3.7) & Amortisasi ATB (1.5.5).
      */
     public function index(Request $request)
     {
@@ -24,7 +24,7 @@ class AmortisasiAtbController extends Controller
 
         $settings = AmortisasiAtbSetting::ensureDefaults()->keyBy('kode_akumulasi');
 
-        $allAtbs = Astap::with(['jenisAstap', 'registers'])
+        $allAssets = Astap::with(['jenisAstap', 'registers'])
             ->where(function ($q) {
                 $q->where('is_deleted', 0)
                   ->orWhere(function ($q2) {
@@ -33,14 +33,15 @@ class AmortisasiAtbController extends Controller
             })
             ->get()
             ->filter(function ($a) {
-                $cat = strtoupper((string) ($a->category ?? ''));
-                $kode = trim((string) ($a->kode_108 ?? ''));
-                return $cat === 'ATB' || str_starts_with($kode, '1.5.3');
+                $cat = (string) ($a->category ?? '');
+                $kode = (string) ($a->kode_108 ?? '');
+                return AmortisasiAtbSetting::isDepreciableFixedAsset($kode, $cat)
+                    || AmortisasiAtbSetting::isAtb($kode, $cat);
             })
             ->values();
 
         // Daftar tahun yang tersedia untuk dropdown filter
-        $tahunList = $allAtbs->pluck('tahun_perolehan')
+        $tahunList = $allAssets->pluck('tahun_perolehan')
             ->filter(fn($y) => is_numeric($y) && (int) $y > 1900)
             ->map(fn($y) => (int) $y)
             ->push((int) date('Y'))
@@ -49,11 +50,12 @@ class AmortisasiAtbController extends Controller
             ->values()
             ->all();
 
-        // Inisialisasi 8 kelompok akun Akumulasi Amortisasi 1.5.5.01.01.01.001..008
+        // Inisialisasi 12 kelompok akun Akumulasi (4 x 1.3.7.xx + 8 x 1.5.5.xx)
         $rekapMap = [];
         foreach ($settings as $kodeAkum => $set) {
             $rekapMap[$kodeAkum] = [
                 'kode_akumulasi'   => $kodeAkum,
+                'group_kind'       => AmortisasiAtbSetting::getGroupKind($kodeAkum),
                 'kode_aset_prefix' => $set->kode_aset_prefix,
                 'nama_jenis'       => $set->nama_jenis,
                 'persen_tahunan'   => (float) $set->persen_tahunan,
@@ -78,7 +80,7 @@ class AmortisasiAtbController extends Controller
             'nilai_buku'       => 0.0,
         ];
 
-        foreach ($allAtbs as $a) {
+        foreach ($allAssets as $a) {
             $thnPerolehan = (int) ($a->tahun_perolehan ?: $calcYear);
             if (!$isAllYears && $thnPerolehan > $calcYear) {
                 continue;
@@ -98,13 +100,23 @@ class AmortisasiAtbController extends Controller
                 continue;
             }
 
-            // Kode aset tetap memakai 1.5.3... (NIBAR tidak diubah); 1.5.5 hanya untuk akun akumulasi amortisasi
-            $kode108 = trim((string) ($a->kode_108 ?: ($a->jenisAstap?->sub_sub_rincian_objek ?: '1.5.3.01.01.08.001')));
-            $kodeAkum = AmortisasiAtbSetting::resolveKodeAkumulasi($kode108);
+            // Kode aset & NIBAR tetap memakai 1.3.2-1.3.5 / 1.5.3; 1.3.7 & 1.5.5 hanya untuk akun akumulasi
+            $cat = strtoupper(trim((string) ($a->category ?? '')));
+            $kode108 = trim((string) ($a->kode_108 ?: ($a->jenisAstap?->sub_sub_rincian_objek ?: '')));
+            $kodeAkum = AmortisasiAtbSetting::resolveKodeAkumulasi($kode108, $cat);
+            $groupKind = AmortisasiAtbSetting::getGroupKind($kodeAkum);
+            $detailKodeAkum = AmortisasiAtbSetting::formatDetailAkumCode($kode108, $kodeAkum);
             $setting = $settings->get($kodeAkum);
-            $namaJenisAkum = $setting?->nama_jenis ?? 'Akumulasi Amortisasi Aset Tak Berwujud Lainnya';
-            $ratePercent = max(0.0, min(100.0, (float) ($setting?->persen_tahunan ?? 5.0)));
+            $namaJenisAkum = $setting?->nama_jenis ?? 'Akumulasi Penyusutan / Amortisasi';
+            $ratePercent = max(0.0, min(100.0, (float) ($setting?->persen_tahunan ?? ($groupKind === 'tetap' ? 20.0 : 5.0))));
             $rateRatio = $ratePercent / 100.0;
+            $kibLabel = match ($kodeAkum) {
+                '1.3.7.01' => 'KIB B',
+                '1.3.7.02' => 'KIB C',
+                '1.3.7.03' => 'KIB D',
+                '1.3.7.04' => 'KIB E',
+                default    => 'ATB',
+            };
 
             $saldoAwal = $thnPerolehan < $calcYear ? $val : 0.0;
             $penambahan = $thnPerolehan === $calcYear ? $val : 0.0;
@@ -173,9 +185,12 @@ class AmortisasiAtbController extends Controller
 
             $rows[] = [
                 'id'                   => $a->id,
-                'nama_barang'          => $a->nama_barang ?: 'Aset Tidak Berwujud',
-                'kode_108'             => $kode108,
+                'nama_barang'          => $a->nama_barang ?: 'Aset Tetap / ATB',
+                'kode_108'             => $kode108 ?: '-',
                 'kode_akumulasi'       => $kodeAkum,
+                'detail_kode_akum'     => $detailKodeAkum,
+                'group_kind'           => $groupKind,
+                'kib_label'            => $kibLabel,
                 'nama_jenis_akum'      => $namaJenisAkum,
                 'persen_tahunan'       => $ratePercent,
                 'masa_manfaat_tahun'   => $masaManfaatTahun,
@@ -254,7 +269,7 @@ class AmortisasiAtbController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Tarif persentase akumulasi amortisasi per jenis 1.5.5 berhasil disimpan.',
+            'message' => 'Tarif persentase penyusutan (1.3.7) & amortisasi (1.5.5) berhasil disimpan.',
         ]);
     }
 

@@ -12,6 +12,7 @@
             rekapPerJenis: rekapList,
             rateInputs: initialRates,
             searchQuery: '',
+            groupFilter: 'all',
             statusFilter: 'all',
             jenisFilter: 'all',
             showJadwalModal: false,
@@ -24,6 +25,9 @@
             get filteredRows() {
                 const q = (this.searchQuery || '').trim().toLowerCase();
                 return (this.rows || []).filter(r => {
+                    if (this.groupFilter !== 'all' && r.group_kind !== this.groupFilter) {
+                        return false;
+                    }
                     if (this.statusFilter !== 'all' && r.status_key !== this.statusFilter) {
                         return false;
                     }
@@ -34,6 +38,8 @@
                     return String(r.nama_barang || '').toLowerCase().includes(q)
                         || String(r.kode_108 || '').toLowerCase().includes(q)
                         || String(r.kode_akumulasi || '').toLowerCase().includes(q)
+                        || String(r.detail_kode_akum || '').toLowerCase().includes(q)
+                        || String(r.kib_label || '').toLowerCase().includes(q)
                         || String(r.nama_jenis_akum || '').toLowerCase().includes(q)
                         || String(r.tahun_perolehan || '').toLowerCase().includes(q)
                         || String(r.sumber_dana || '').toLowerCase().includes(q);
@@ -64,6 +70,18 @@
             setAllRates(val) {
                 Object.keys(this.rateInputs).forEach(k => {
                     this.rateInputs[k] = Number(val);
+                });
+            },
+
+            setDefaultStandardRates() {
+                const defaults = {
+                    '1.3.7.01': 20,
+                    '1.3.7.02': 2,
+                    '1.3.7.03': 5,
+                    '1.3.7.04': 20,
+                };
+                Object.keys(this.rateInputs).forEach(k => {
+                    this.rateInputs[k] = defaults[k] ?? 5;
                 });
             },
 

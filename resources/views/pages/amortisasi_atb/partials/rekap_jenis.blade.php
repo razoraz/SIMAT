@@ -19,17 +19,17 @@
                 <div class="space-y-1 min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-mono font-extrabold uppercase tracking-wider bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
-                            AKUN AKUMULASI 1.5.5.01.01.01
+                            AKUN AKUMULASI 1.3.7 &amp; 1.5.5
                         </span>
                         <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">
-                            NIBAR Aset Tetap Kode 1.5.3
+                            NIBAR Aset Tetap 1.3.2–1.3.5 &amp; 1.5.3
                         </span>
                     </div>
                     <h3 class="text-base sm:text-lg font-black text-white leading-snug">
-                        ⚙️ Atur Tarif &amp; Rekap Akumulasi Amortisasi per Jenis (1.5.5)
+                        ⚙️ Atur Tarif &amp; Rekap Akumulasi (1.3.7 &amp; 1.5.5)
                     </h3>
                     <p class="text-[11px] text-slate-400">
-                        Sesuaikan persentase amortisasi per tahun (<code class="text-cyan-300 font-mono">%</code>) untuk tiap jenis akun <code class="text-cyan-300 font-mono">1.5.5</code>, lalu klik <strong class="text-emerald-300">Simpan Tarif</strong>. Perubahan baru berlaku setelah disimpan.
+                        Sesuaikan persentase penyusutan/amortisasi per tahun (<code class="text-cyan-300 font-mono">%</code>) untuk kelompok <code class="text-cyan-300 font-mono">1.3.7</code> (KIB B–E) dan <code class="text-indigo-300 font-mono">1.5.5</code> (ATB), lalu klik <strong class="text-emerald-300">Simpan Tarif</strong>.
                     </p>
                 </div>
                 <button type="button" @click="closeTarifModal()"
@@ -41,16 +41,16 @@
                 <!-- Quick Preset Bar -->
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/60 border border-slate-800 rounded-2xl p-3">
                     <span class="text-[11px] text-slate-400">
-                        Isi <strong class="text-white">0%</strong> jika jenis ATB tidak diamortisasi (misal Goodwill).
+                        Isi <strong class="text-white">0%</strong> jika kelompok tidak disusutkan (misal Goodwill).
                     </span>
                     <div class="flex items-center gap-2">
+                        <button type="button" @click="setDefaultStandardRates()"
+                                class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-300 hover:text-white border border-cyan-500/30 text-[11px] font-bold transition-all cursor-pointer active:scale-95">
+                            Reset Tarif Standar
+                        </button>
                         <button type="button" @click="setAllRates(5)"
                                 class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 text-[11px] font-bold transition-all cursor-pointer active:scale-95">
                             Set Semua 5%
-                        </button>
-                        <button type="button" @click="setAllRates(20)"
-                                class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 text-[11px] font-bold transition-all cursor-pointer active:scale-95">
-                            Set Semua 20%
                         </button>
                     </div>
                 </div>
@@ -69,8 +69,8 @@
                     <table class="w-full text-left border-collapse text-xs">
                         <thead>
                             <tr class="border-b border-slate-800 bg-slate-950 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
-                                <th class="px-3.5 py-3 whitespace-nowrap">KODE 1.5.5</th>
-                                <th class="px-3.5 py-3 min-w-[210px]">JENIS AKUMULASI AMORTISASI</th>
+                                <th class="px-3.5 py-3 whitespace-nowrap">KODE AKUMULASI</th>
+                                <th class="px-3.5 py-3 min-w-[210px]">KELOMPOK / JENIS AKUMULASI</th>
                                 <th class="px-3.5 py-3 text-center whitespace-nowrap">ITEM</th>
                                 <th class="px-3.5 py-3 text-center whitespace-nowrap text-cyan-300">TARIF (%/THN)</th>
                                 <th class="px-3.5 py-3 text-right whitespace-nowrap text-amber-300">AKUM. {{ $calcYear }}</th>

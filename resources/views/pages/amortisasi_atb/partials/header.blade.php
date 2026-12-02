@@ -65,22 +65,22 @@
             <div class="atb-badges-row flex items-center gap-2 flex-wrap">
                 <span class="px-3 py-1 rounded-full text-[10px] font-mono font-black uppercase tracking-wider bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 flex items-center gap-1.5 shadow-sm max-w-full">
                     <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse shrink-0"></span>
-                    <span class="truncate sm:whitespace-normal">Amortisasi Aset Tidak Berwujud</span>
+                    <span class="truncate sm:whitespace-normal">Penyusutan &amp; Amortisasi Aset</span>
                 </span>
                 <span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-slate-800/80 text-slate-300 border border-slate-700">
-                    Aset 1.5.3 • Akumulasi 1.5.5
+                    KIB B–E (1.3.7) • ATB (1.5.5)
                 </span>
                 <span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
-                    Tarif Garis Lurus per Jenis
+                    Tarif Garis Lurus per Kelompok
                 </span>
             </div>
 
             <h1 class="atb-title text-xl sm:text-2xl font-black text-white tracking-tight flex flex-wrap items-center gap-2.5 break-words">
-                <span>💾</span>
-                <span>Amortisasi Aset Tidak Berwujud (ATB)</span>
+                <span>📉</span>
+                <span>Penyusutan Aset (1.3.7 &amp; 1.5.5)</span>
             </h1>
             <p class="atb-desc text-xs text-slate-400 max-w-3xl leading-relaxed break-words">
-                Perhitungan akumulasi amortisasi per kelompok akun <code class="text-cyan-300 font-mono">1.5.5</code> (<code class="text-indigo-300 font-mono">Nilai Perolehan × Tarif %</code>), beban tahun berjalan, dan nilai buku bersih seluruh aset tidak berwujud (<code class="text-cyan-300 font-mono">1.5.3</code>) RSUD dr. H. Koesnandi.
+                Perhitungan akumulasi penyusutan Aset Tetap <code class="text-cyan-300 font-mono">1.3.7</code> (KIB B–E) dan amortisasi ATB <code class="text-indigo-300 font-mono">1.5.5</code> (<code class="text-cyan-300 font-mono">Nilai Perolehan × Tarif %</code>), beban tahun berjalan, serta nilai buku bersih tanpa mengubah NIBAR aset (<code class="text-slate-300 font-mono">1.3.2–1.3.5</code> &amp; <code class="text-slate-300 font-mono">1.5.3</code>).
             </p>
         </div>
 

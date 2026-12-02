@@ -546,7 +546,7 @@
                         </a>
                     @endif
 
-                    <!-- 2b. Amortisasi ATB -->
+                    <!-- 2b. Penyusutan Aset (1.3.7 & 1.5.5) -->
                     @if ($role === 'master_admin' || $user?->canDo('audit_laporan', 'amortisasi_atb'))
                         <a href="{{ route('amortisasi_atb.index') }}" @click="if (isMobile) sidebarOpen = false"
                             class="group flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all hover:translate-x-1 duration-150 {{ $isAmortisasiAtbActive ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30 shadow-sm' : 'text-slate-400 hover:text-white hover:bg-slate-800/50' }}">
@@ -554,7 +554,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6" />
                             </svg>
-                            <span>Amortisasi ATB</span>
+                            <span>Penyusutan Aset</span>
                         </a>
                     @endif
 
