@@ -440,7 +440,6 @@ class PageHelpService
                 'buttons'       => [
                     ['label' => 'Tab Mutasi Masuk / Keluar', 'icon' => '⇄', 'color' => 'indigo', 'desc' => 'Memisahkan daftar aset pelimpahan masuk ke RSUD dan aset keluar ke OPD lain.', 'note' => null],
                     ['label' => '+ Tambah Mutasi Eksternal', 'icon' => '➕', 'color' => 'emerald', 'desc' => 'Mencatat transfer masuk baru dari OPD asal lengkap dengan dokumen BAST.', 'note' => 'Untuk mutasi keluar, dapat dilakukan dari modul ASTAP (Reklas/Mutasi Keluar) atau menu ini.'],
-                    ['label' => 'Ekspor Excel Mutasi', 'icon' => '📥', 'color' => 'emerald', 'desc' => 'Mengunduh laporan mutasi masuk/keluar dalam format Excel resmi.', 'note' => null],
                     ['label' => 'Sahkan / Batalkan / Cetak BAST', 'icon' => '🖨️', 'color' => 'purple', 'desc' => 'Mengesahkan dokumen transfer, membatalkan transaksi yang salah, atau mencetak BAST antar-OPD.', 'note' => null],
                 ],
                 'steps'         => [
@@ -572,7 +571,6 @@ class PageHelpService
                     ['label' => 'Kembalikan ke Mitra', 'icon' => '📦', 'color' => 'purple', 'desc' => 'Mencatat pengembalian aset KSO milik rekanan setelah masa kerja sama berakhir.', 'note' => null],
                     ['label' => 'Serah Terima Milik RSUD', 'icon' => '🏛️', 'color' => 'emerald', 'desc' => 'Mereklasifikasi/mengalihkan aset kemitraan (misal BGS/hibah akhir KSO) menjadi aset definitif milik RSUD pada KIB tujuan.', 'note' => null],
                     ['label' => 'Reklasifikasi Balik (🔄)', 'icon' => '🔄', 'color' => 'amber', 'desc' => 'Mereklasifikasi balik aset BMD RSUD dari akun 1.5.2 kembali ke KIB asal setelah konsesi berakhir.', 'note' => null],
-                    ['label' => 'Ekspor Excel Kemitraan', 'icon' => '📥', 'color' => 'emerald', 'desc' => 'Mengunduh rekap aset kemitraan sesuai filter tahun, triwulan, dan skema.', 'note' => null],
                 ],
                 'steps'         => [
                     'Pantau badge sisa hari atau filter status "Konsesi Berakhir" (notifikasi akan muncul otomatis saat kontrak habis).',

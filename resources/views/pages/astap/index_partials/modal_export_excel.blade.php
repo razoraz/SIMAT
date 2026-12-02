@@ -24,7 +24,7 @@
                     </div>
                     <div>
                         <h3 class="text-base font-extrabold text-white leading-tight">Ekspor Laporan SIMAT-RK</h3>
-                        <p class="text-[11px] text-slate-400 mt-0.5">Pilih Sumber Perolehan, Tahun &amp; Triwulan untuk format Excel resmi.</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Pilih Format Laporan, Tahun &amp; Triwulan untuk format Excel resmi.</p>
                     </div>
                 </div>
                 <button type="button" @click="showExportModal = false" class="text-slate-400 hover:text-white p-1 rounded-xl hover:bg-slate-800 text-xl font-bold leading-none transition-all">&times;</button>
@@ -48,15 +48,12 @@
                             :class="{
                                 'border-emerald-500/50 text-emerald-200 focus:border-emerald-400': exportFormatType === 'sipenerbang',
                                 'border-purple-500/50 text-purple-200 focus:border-purple-400': exportFormatType === 'rekap_triwulan',
-                                'border-sky-500/50 text-sky-200 focus:border-sky-400': exportFormatType === 'lampiran_aset_tetap',
                                 'border-amber-500/50 text-amber-200 focus:border-amber-400': exportFormatType === 'lampiran_extracom',
                                 'border-indigo-500/50 text-indigo-200 focus:border-indigo-400': exportFormatType === 'lampiran_atb'
                             }"
                             class="w-full bg-slate-950 border rounded-xl px-3 py-2 text-xs font-bold focus:outline-none cursor-pointer transition-colors">
                         <option value="sipenerbang" class="bg-slate-950 text-emerald-200">📘 SIPENERBANG — Buku Induk Aset Tetap (9 Sheet / Per KIB)</option>
                         <option value="rekap_triwulan" class="bg-slate-950 text-purple-200">📑 Rekap Triwulan — Paket 4 Sheet: Daftar AT, Pengurangan, Reklas &amp; RMB</option>
-                        <option value="lampiran_aset_tetap" class="bg-slate-950 text-sky-200"
-                                x-text="'📋 Format Lampiran Aset Tetap_' + (exportTriwulan === 'all' ? 'Tahunan' : exportTriwulan) + '_RSDK_' + (exportYear === 'all' ? new Date().getFullYear() : exportYear)"></option>
                         <option value="lampiran_extracom" class="bg-slate-950 text-amber-200"
                                 x-text="'🏷️ Lampiran Extracom RSUD-' + (exportYear === 'all' ? new Date().getFullYear() : exportYear) + ' _RSDK_' + (exportYear === 'all' ? new Date().getFullYear() : exportYear)"></option>
                         <option value="lampiran_atb" class="bg-slate-950 text-indigo-200"
@@ -70,87 +67,22 @@
                        class="text-[10.5px] text-indigo-300/90 mt-1.5 leading-snug">
                         Format 3 Sheet siap ekspor (Daftar ATB, ATB Lain-Lain, &amp; Amortisasi ATB).
                     </p>
-                    <p x-show="exportFormatType === 'lampiran_aset_tetap'"
-                       class="text-[10.5px] text-slate-400 mt-1.5 leading-snug">
-                        Opsi format telah ditambahkan (mencakup semua sumber perolehan; struktur isi sheet Excel menyusul).
-                    </p>
                 </div>
 
-                <!-- 2. PILIHAN SUMBER PEROLEHAN / KELUARAN (Tampil ketika format SIPENERBANG dipilih) -->
-                <div x-show="exportFormatType === 'sipenerbang'">
-                    <label class="block text-slate-300 font-bold text-xs mb-1.5 flex items-center justify-between">
-                        <span class="flex items-center gap-1.5">
-                            <span>🏷️ SUMBER PEROLEHAN ASET (SIPENERBANG)</span>
-                            <span class="text-rose-400">*</span>
-                        </span>
-                        <span class="text-[10px] text-slate-400">Pilih Jenis Pengadaan</span>
-                    </label>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        <!-- Tab 1: Belanja Modal -->
-                        <button type="button" @click="exportSumberDana = 'belanja_modal'"
-                            class="p-2 rounded-xl border text-left transition-all flex flex-col justify-between cursor-pointer"
-                            :class="exportSumberDana === 'belanja_modal' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/60 shadow-md ring-1 ring-emerald-500/30' : 'bg-slate-950/60 text-slate-400 border-slate-800 hover:bg-slate-950 hover:text-slate-200'">
-                            <div class="flex items-center justify-between w-full">
-                                <span class="text-xs font-bold flex items-center gap-1">🛍️ Modal</span>
-                                <span x-show="exportSumberDana === 'belanja_modal'" class="text-emerald-400 font-black text-xs">✓</span>
-                            </div>
-                            <span class="text-[9.5px] text-slate-400 mt-1 leading-tight">Pengadaan APBD</span>
-                        </button>
-
-                        <!-- Tab 2: Mutasi Masuk / Antar-OPD -->
-                        <button type="button" @click="exportSumberDana = 'mutasi_eksternal'"
-                            class="p-2 rounded-xl border text-left transition-all flex flex-col justify-between cursor-pointer"
-                            :class="(exportSumberDana === 'mutasi_eksternal' || exportSumberDana === 'pelimpahan') ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/60 shadow-md ring-1 ring-indigo-500/30' : 'bg-slate-950/60 text-slate-400 border-slate-800 hover:bg-slate-950 hover:text-slate-200'">
-                            <div class="flex items-center justify-between w-full">
-                                <span class="text-xs font-bold flex items-center gap-1">🔄 Mutasi Masuk</span>
-                                <span x-show="exportSumberDana === 'mutasi_eksternal' || exportSumberDana === 'pelimpahan'" class="text-indigo-400 font-black text-xs">✓</span>
-                            </div>
-                            <span class="text-[9.5px] text-indigo-300/80 mt-1 leading-tight">Antar-OPD</span>
-                        </button>
-
-                        <!-- Tab 3: Belanja Barang (Operasional) -->
-                        <button type="button" @click="exportSumberDana = 'belanja_barang'"
-                            class="p-2 rounded-xl border text-left transition-all flex flex-col justify-between cursor-pointer"
-                            :class="exportSumberDana === 'belanja_barang' ? 'bg-teal-500/20 text-teal-300 border-teal-500/60 shadow-md ring-1 ring-teal-500/30' : 'bg-slate-950/60 text-slate-400 border-slate-800 hover:bg-slate-950 hover:text-slate-200'">
-                            <div class="flex items-center justify-between w-full">
-                                <span class="text-xs font-bold flex items-center gap-1">📦 Barang</span>
-                                <span x-show="exportSumberDana === 'belanja_barang'" class="text-teal-400 font-black text-xs">✓</span>
-                            </div>
-                            <span class="text-[9.5px] text-teal-300/80 mt-1 leading-tight">Operasional</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 4B. KHUSUS MUTASI MASUK: INFO MUTASI EKSTERNAL -->
-                <div x-show="exportFormatType === 'sipenerbang' && (exportSumberDana === 'mutasi_eksternal' || exportSumberDana === 'pelimpahan')" class="p-3 rounded-2xl bg-indigo-950/30 border border-indigo-500/40 flex items-center justify-between">
-                    <div class="flex items-center gap-2.5">
-                        <span class="text-lg">🔄</span>
-                        <div>
-                            <div class="text-xs font-bold text-indigo-300">Laporan Aset Mutasi Masuk (Antar-OPD)</div>
-                            <div class="text-[10.5px] text-indigo-200/70">Format Buku Inventaris 7 Sheet BPKAD / SIMAT-RK (PMDN 108)</div>
+                <!-- 2. SUMBER PEROLEHAN TERKUNCI: BELANJA MODAL -->
+                <div x-show="exportFormatType === 'sipenerbang'"
+                     class="px-3.5 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-sm">🛍️</span>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-emerald-300">Belanja Modal (Pengadaan APBD / BLUD)</div>
+                            <div class="text-[10px] text-slate-400">Buku Induk Aset Tetap 9 Sheet per KIB (SIPENERBANG)</div>
                         </div>
                     </div>
-                    <a href="{{ route('mutasi.eksternal') }}" target="_blank"
-                       class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/40 text-indigo-300 text-[10px] font-semibold border border-indigo-500/30 transition-all">
-                        <span>Buka Modul ↗</span>
-                    </a>
+                    <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold shrink-0">✓ Aktif</span>
                 </div>
 
-                <!-- 4C. KHUSUS BELANJA BARANG: INFO BELANJA BARANG & JASA (OPERASIONAL) -->
-                <div x-show="exportFormatType === 'sipenerbang' && exportSumberDana === 'belanja_barang'" class="p-3.5 rounded-2xl bg-teal-950/20 border border-teal-500/30 space-y-2">
-                    <div class="flex items-center gap-2 text-teal-300 font-bold text-xs">
-                        <span>📦 Laporan Aset Belanja Barang &amp; Jasa (Operasional / Akun 5.1.02)</span>
-                    </div>
-                    <p class="text-[11px] text-slate-300 leading-relaxed">
-                        Dokumen ekspor Excel perolehan belanja barang operasional / perbekalan ruangan berstandar Permendagri 108 (9 Sheet SIPENERBANG: Rekap, KIB A–F, ATB &amp; Extracom).
-                    </p>
-                    <a href="{{ route('master.belanja_barang') }}" target="_blank"
-                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 border border-teal-500/40 text-[11px] font-bold transition-all">
-                        <span>Buka Modul Kelola Belanja Barang ↗</span>
-                    </a>
-                </div>
-
-                <!-- 3. PILIHAN TAHUN ANGGARAN (Berlaku untuk Modal & Kemitraan) -->
+                <!-- 3. PILIHAN TAHUN ANGGARAN -->
                 <div>
                     <label class="block text-slate-300 font-bold text-xs mb-1 flex items-center justify-between">
                         <span>📅 TAHUN ANGGARAN / PEROLEHAN</span>
@@ -168,7 +100,7 @@
                 <!-- 4. PILIHAN TRIWULAN (TW I - IV / SEMUA) -->
                 <div>
                     <label class="block text-cyan-300 font-bold text-xs mb-1 flex items-center justify-between">
-                        <span x-text="(exportSumberDana === 'mutasi_eksternal' || exportSumberDana === 'pelimpahan') ? '📊 TRIWULAN MUTASI MASUK (BAMB)' : (exportSumberDana === 'belanja_barang' ? '📊 TRIWULAN FAKTUR BELANJA' : '📊 TRIWULAN PENGADAAN (BAST)')"></span>
+                        <span x-text="exportSumberDana === 'kemitraan' ? '📊 TRIWULAN PKS / KONSESI' : ((exportSumberDana === 'mutasi_eksternal' || exportSumberDana === 'pelimpahan') ? '📊 TRIWULAN MUTASI MASUK (BAMB)' : (exportSumberDana === 'belanja_barang' ? '📊 TRIWULAN FAKTUR BELANJA' : '📊 TRIWULAN PENGADAAN (BAST)'))"></span>
                         <span class="text-[10px] text-cyan-400/80 font-mono">TW I - IV</span>
                     </label>
                     <div class="grid grid-cols-2 gap-1.5">
@@ -243,6 +175,25 @@
                     </select>
                 </div>
 
+                <!-- 5C. PILIHAN KLASIFIKASI SHEET KHUSUS KEMITRAAN (Akun 1.5.2) -->
+                <div x-show="exportFormatType === 'sipenerbang' && exportSumberDana === 'kemitraan'">
+                    <label class="block text-cyan-300 font-bold text-xs mb-1 flex items-center justify-between">
+                        <span>📦 KLASIFIKASI KIB KEMITRAAN (AKUN 1.5.2)</span>
+                        <span class="text-[10px] text-cyan-400 font-mono">Sheet Excel</span>
+                    </label>
+                    <select x-model="exportKemitraanCategory"
+                            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 focus:outline-none focus:border-cyan-400">
+                        <option value="all">Semua KIB (Buku Aset Kemitraan Lengkap 7 Sheet: Rekap, KIB A s/d E &amp; Extracom)</option>
+                        <option value="REKAP">Lembar Rekapitulasi Realisasi Kemitraan (Sheet 1)</option>
+                        <option value="KIB A">KIB A - Tanah (Akun 1.5.2.01.01.xx.001)</option>
+                        <option value="KIB B">KIB B - Peralatan &amp; Mesin / KSO Alkes (Akun 1.5.2.01.01.xx.002)</option>
+                        <option value="KIB C">KIB C - Gedung &amp; Bangunan / BGS (Akun 1.5.2.01.01.xx.003)</option>
+                        <option value="KIB D">KIB D - Jalan, Irigasi &amp; Jaringan (Akun 1.5.2.01.01.xx.004)</option>
+                        <option value="KIB E">KIB E - Aset Tetap Lainnya (Akun 1.5.2.01.01.xx.005)</option>
+                        <option value="EXTRACOM">Extracom - Barang Ekstrakomtabel (&lt; Rp 300.000)</option>
+                    </select>
+                </div>
+
                 <!-- 5D. PILIHAN KLASIFIKASI SHEET KHUSUS MUTASI MASUK (PMDN 108) -->
                 <div x-show="exportFormatType === 'sipenerbang' && (exportSumberDana === 'mutasi_eksternal' || exportSumberDana === 'pelimpahan')">
                     <label class="block text-indigo-300 font-bold text-xs mb-1 flex items-center justify-between">
@@ -281,13 +232,13 @@
 
                 <!-- Info Ringkasan Data Siap Ekspor -->
                 <div class="p-2.5 rounded-xl border flex items-center justify-between"
-                     :class="(exportSumberDana === 'mutasi_eksternal' || exportSumberDana === 'pelimpahan') ? 'bg-slate-950/80 border-indigo-500/30' : (exportSumberDana === 'belanja_barang' ? 'bg-slate-950/80 border-teal-500/30' : 'bg-slate-950/80 border-emerald-500/30')">
+                     :class="exportSumberDana === 'kemitraan' ? 'bg-slate-950/80 border-cyan-500/30' : (exportSumberDana === 'hibah' ? 'bg-slate-950/80 border-amber-500/30' : ((exportSumberDana === 'mutasi_eksternal' || exportSumberDana === 'pelimpahan') ? 'bg-slate-950/80 border-indigo-500/30' : (exportSumberDana === 'belanja_barang' ? 'bg-slate-950/80 border-teal-500/30' : 'bg-slate-950/80 border-emerald-500/30')))">
                     <div class="flex items-center space-x-2 text-xs">
-                        <span class="text-base" x-text="(exportSumberDana === 'mutasi_eksternal' || exportSumberDana === 'pelimpahan') ? '🔄' : (exportSumberDana === 'belanja_barang' ? '📦' : '📋')"></span>
+                        <span class="text-base" x-text="exportSumberDana === 'kemitraan' ? '🤝' : (exportSumberDana === 'hibah' ? '🎁' : ((exportSumberDana === 'mutasi_eksternal' || exportSumberDana === 'pelimpahan') ? '🔄' : (exportSumberDana === 'belanja_barang' ? '📦' : '📋')))"></span>
                         <span class="text-slate-300 font-medium">Aset siap diekspor:</span>
                     </div>
                     <span class="px-2.5 py-0.5 rounded-lg font-mono font-bold text-xs border"
-                          :class="(exportSumberDana === 'mutasi_eksternal' || exportSumberDana === 'pelimpahan') ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40' : (exportSumberDana === 'belanja_barang' ? 'bg-teal-500/20 text-teal-300 border-teal-500/40' : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40')"
+                          :class="exportSumberDana === 'kemitraan' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : (exportSumberDana === 'hibah' ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : ((exportSumberDana === 'mutasi_eksternal' || exportSumberDana === 'pelimpahan') ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40' : (exportSumberDana === 'belanja_barang' ? 'bg-teal-500/20 text-teal-300 border-teal-500/40' : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40')))"
                           x-text="exportFilteredCount + ' Item Data'"></span>
                 </div>
             </div>
@@ -301,9 +252,9 @@
                 <button type="button" @click="submitExport()"
                     :disabled="isSubmittingExport"
                     class="px-5 py-2 rounded-xl font-black text-xs shadow-lg transition-all flex items-center space-x-2 cursor-pointer active:scale-95 disabled:opacity-50"
-                    :class="(exportSumberDana === 'mutasi_eksternal' || exportSumberDana === 'pelimpahan') ? 'bg-indigo-500 hover:bg-indigo-400 text-slate-950 shadow-indigo-500/20' : (exportSumberDana === 'belanja_barang' ? 'bg-teal-500 hover:bg-teal-400 text-slate-950 shadow-teal-500/20' : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-emerald-500/20')">
+                    :class="exportSumberDana === 'kemitraan' ? 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-cyan-500/20' : (exportSumberDana === 'hibah' ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-amber-500/20' : ((exportSumberDana === 'mutasi_eksternal' || exportSumberDana === 'pelimpahan') ? 'bg-indigo-500 hover:bg-indigo-400 text-slate-950 shadow-indigo-500/20' : (exportSumberDana === 'belanja_barang' ? 'bg-teal-500 hover:bg-teal-400 text-slate-950 shadow-teal-500/20' : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-emerald-500/20')))">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                    <span x-text="isSubmittingExport ? 'Mengekspor...' : 'Unduh File Excel'"></span>
+                    <span x-text="isSubmittingExport ? 'Mengekspor...' : (exportSumberDana === 'hibah' ? 'Buka Modul Hibah' : 'Unduh File Excel')"></span>
                 </button>
             </div>
         </div>

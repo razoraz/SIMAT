@@ -108,15 +108,6 @@
 
         <!-- Right: Action Buttons Group (Symmetrical & Aligned) -->
         <div class="hibah-btn-wrap flex flex-wrap items-center gap-2.5 relative z-10 shrink-0 lg:self-center">
-            <!-- Ekspor Excel Sipenerbang -->
-            <button type="button" @click="openExportModal()"
-                class="group px-4 py-2.5 rounded-xl bg-slate-950/80 hover:bg-emerald-950/30 border border-slate-800 hover:border-emerald-500/50 text-slate-300 hover:text-emerald-300 font-bold text-xs transition-all shadow-md flex items-center gap-2 cursor-pointer active:scale-95">
-                <svg class="w-4 h-4 text-emerald-400 group-hover:scale-110 transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                <span>Sheet Hibah (Excel)</span>
-            </button>
-
             <!-- Tambah Hibah Masuk (Primary Solid Amber) -->
             <a href="{{ route('astap.create_hibah') }}"
                 class="group px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs transition-all duration-200 shadow-lg shadow-amber-500/20 hover:shadow-xl hover:shadow-amber-400/35 flex items-center gap-2 cursor-pointer active:scale-95 transform hover:-translate-y-0.5">

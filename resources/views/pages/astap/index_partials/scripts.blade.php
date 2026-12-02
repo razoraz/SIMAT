@@ -14520,6 +14520,31 @@
                             return;
                         }
 
+                        if (this.exportSumberDana === 'kemitraan') {
+                            exportKemitraanToExcel({
+                                year: this.exportYear,
+                                triwulan: this.exportTriwulan,
+                                skema: this.exportKemitraanSkema,
+                                category: this.exportKemitraanCategory
+                            });
+                            setTimeout(() => {
+                                this.isSubmittingExport = false;
+                                this.showExportModal = false;
+                                const catLabel = this.exportKemitraanCategory === 'all'
+                                    ? 'Lengkap (7 Sheet: Rekap, KIB A-E & Extracom)'
+                                    : (this.exportKemitraanCategory === 'REKAP' ? 'Rekapitulasi' : (this.exportKemitraanCategory === 'EXTRACOM' ? 'Extracom' : this.exportKemitraanCategory));
+                                this.showToast('Berhasil mengekspor Laporan Aset Kemitraan ' + catLabel + ' (' + (this.exportTriwulan === 'all' ? 'Tahunan' : this.exportTriwulan) + ') ' + this.exportYear + '!', 'success');
+                            }, 800);
+                            return;
+                        }
+
+                        if (this.exportSumberDana === 'hibah') {
+                            this.isSubmittingExport = false;
+                            this.showExportModal = false;
+                            window.location.href = "{{ route('master.hibah') }}";
+                            return;
+                        }
+
                         if (this.exportSumberDana === 'mutasi_eksternal' || this.exportSumberDana === 'pelimpahan' || this.exportSumberDana === 'mutasi') {
                             if (typeof exportMutasiEksternalToExcel === 'function') {
                                 exportMutasiEksternalToExcel({
@@ -16368,7 +16393,12 @@
                         this.tahunFilter = 'all';
                     }
                     const exportParam = params.get('export');
-                    if (exportParam === 'mutasi' || exportParam === 'mutasi_eksternal' || exportParam === 'mutasi_masuk') {
+                    if (exportParam === 'kemitraan') {
+                        setTimeout(() => {
+                            this.openExportModal();
+                            this.exportSumberDana = 'kemitraan';
+                        }, 350);
+                    } else if (exportParam === 'mutasi' || exportParam === 'mutasi_eksternal' || exportParam === 'mutasi_masuk') {
                         setTimeout(() => {
                             this.openExportModal();
                             this.exportSumberDana = 'mutasi_eksternal';

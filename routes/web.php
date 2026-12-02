@@ -372,10 +372,12 @@ Route::middleware('auth')->group(function () {
     })->name('api.kemitraan.mitras');
 
     // 9. Manajemen Halaman & API Tutup Buku BMD (Penutupan Rekon BPKAD)
-    Route::get('/tutup-buku', [\App\Http\Controllers\TutupBukuController::class, 'index'])->name('tutup_buku.index');
-    Route::get('/api/tutup-buku/status', [\App\Http\Controllers\TutupBukuController::class, 'status'])->name('tutup_buku.status');
-    Route::post('/api/tutup-buku/lock', [\App\Http\Controllers\TutupBukuController::class, 'lock'])->name('tutup_buku.lock');
-    Route::post('/api/tutup-buku/unlock', [\App\Http\Controllers\TutupBukuController::class, 'unlock'])->name('tutup_buku.unlock');
+    Route::middleware('module:astap,audit_laporan')->group(function () {
+        Route::get('/tutup-buku', [\App\Http\Controllers\TutupBukuController::class, 'index'])->name('tutup_buku.index');
+        Route::get('/api/tutup-buku/status', [\App\Http\Controllers\TutupBukuController::class, 'status'])->name('tutup_buku.status');
+        Route::post('/api/tutup-buku/lock', [\App\Http\Controllers\TutupBukuController::class, 'lock'])->name('tutup_buku.lock');
+        Route::post('/api/tutup-buku/unlock', [\App\Http\Controllers\TutupBukuController::class, 'unlock'])->name('tutup_buku.unlock');
+    });
 
     // Rute Khusus Master Admin & Admin Operasional (Sub Admin Dibatasi)
     Route::middleware([RoleMiddleware::class . ':master_admin,admin'])->group(function () {
@@ -2419,7 +2421,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/astap/check-duplicate', [AstapController::class, 'checkDuplicate'])->name('astap.checkDuplicate');
         Route::put('/astap/{id}', [AstapController::class, 'update'])->name('astap.update');
         Route::delete('/astap/{id}', [AstapController::class, 'destroy'])->name('astap.destroy');
-        Route::post('/astap/sk-penghapusan', [AstapController::class, 'storeSkPenghapusan'])->name('astap.sk_penghapusan');
+        Route::post('/astap/sk-penghapusan', [AstapController::class, 'storeSkPenghapusan'])->name('astap.sk_penghapusan')->middleware('module:astap.delete');
         Route::post('/astap/{id}/restore', [AstapController::class, 'restore'])->name('astap.restore');
         Route::put('/astap-register/{id}', [AstapController::class, 'updateRegister'])->name('astap_register.update');
         Route::delete('/astap-register/{id}', [AstapController::class, 'destroyRegister'])->name('astap_register.destroy');
