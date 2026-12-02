@@ -19,7 +19,7 @@
             background-color: #0f172a !important;
             box-shadow: -6px 0 12px rgba(0, 0, 0, 0.6) !important;
         }
-        tr:hover .sticky-aksi-belanja {
+        tbody tr:hover td.sticky-aksi-belanja {
             background-color: #1e293b !important;
         }
         th.sticky-aksi-belanja {

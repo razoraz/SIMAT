@@ -56,7 +56,7 @@
             background-color: #0f172a !important; /* Solid Slate-900 Opaque */
             box-shadow: -8px 0 16px -2px rgba(0, 0, 0, 0.75) !important;
         }
-        tr:hover .kemitraan-sticky-aksi {
+        tbody tr:hover td.kemitraan-sticky-aksi {
             background-color: #172239 !important; /* Solid Slate-850 Opaque saat Hover */
         }
         th.kemitraan-sticky-aksi {

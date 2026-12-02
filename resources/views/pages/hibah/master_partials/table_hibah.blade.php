@@ -35,7 +35,7 @@
             background-color: #0f172a !important;
             box-shadow: -6px 0 12px rgba(0, 0, 0, 0.6) !important;
         }
-        tr:hover .hibah-sticky-aksi {
+        tbody tr:hover td.hibah-sticky-aksi {
             background-color: #1e293b !important;
         }
         th.hibah-sticky-aksi {

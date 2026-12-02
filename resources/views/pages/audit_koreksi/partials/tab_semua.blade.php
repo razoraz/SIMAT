@@ -41,7 +41,7 @@
             background-color: #0f172a !important; /* Solid Slate-900 Opaque */
             box-shadow: -6px 0 12px rgba(0, 0, 0, 0.6) !important;
         }
-        tr:hover .sticky-aksi-koreksi {
+        tbody tr:hover td.sticky-aksi-koreksi {
             background-color: #1e293b !important; /* Slate-800 saat hover */
         }
         th.sticky-aksi-koreksi {
