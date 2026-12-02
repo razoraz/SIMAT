@@ -343,10 +343,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/audit-pemulihan/koreksi/{id}', [\App\Http\Controllers\AuditKoreksiController::class, 'show'])->name('audit_koreksi.show');
     });
 
-    // 4e. Penyusutan Aset Tetap (1.3.7) & Amortisasi ATB (1.5.5)
+    // 4e. Penyusutan Aset (1.3.7, 1.5.5, & 1.5.6)
     Route::middleware('module:audit_laporan.amortisasi_atb')->group(function () {
-        Route::get('/audit-pemulihan/amortisasi-atb', [\App\Http\Controllers\AmortisasiAtbController::class, 'index'])->name('amortisasi_atb.index');
-        Route::post('/audit-pemulihan/amortisasi-atb/rates', [\App\Http\Controllers\AmortisasiAtbController::class, 'updateRates'])->name('amortisasi_atb.update_rates');
+        Route::get('/audit-pemulihan/penyusutan-aset', [\App\Http\Controllers\PenyusutanAsetController::class, 'index'])->name('penyusutan_aset.index');
+        Route::get('/audit-pemulihan/penyusutan-aset/export', [\App\Http\Controllers\PenyusutanAsetController::class, 'export'])->name('penyusutan_aset.export');
+        Route::post('/audit-pemulihan/penyusutan-aset/rates', [\App\Http\Controllers\PenyusutanAsetController::class, 'updateRates'])->name('penyusutan_aset.update_rates');
     });
 
     // 5. Unit & Paviliun Index

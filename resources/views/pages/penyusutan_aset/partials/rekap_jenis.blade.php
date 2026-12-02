@@ -38,11 +38,32 @@
 
             <!-- Scrollable Body -->
             <div class="px-5 py-4 sm:px-6 overflow-y-auto flex-1 space-y-3.5 custom-scrollbar">
-                <!-- Quick Preset Bar -->
-                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/60 border border-slate-800 rounded-2xl p-3">
-                    <span class="text-[11px] text-slate-400">
-                        Isi <strong class="text-white">0%</strong> jika kelompok tidak disusutkan (misal Goodwill).
-                    </span>
+                <!-- Tab Pemisah Aset Tetap (1.3.7) vs ATB (1.5.5) -->
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
+                    <div class="inline-flex rounded-2xl bg-slate-950 border border-slate-800 p-1">
+                        <button type="button" @click="tarifTab = 'tetap'"
+                                :class="tarifTab === 'tetap' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm' : 'text-slate-400 hover:text-white border border-transparent'"
+                                class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1.5">
+                            <span>🏥</span>
+                            <span>Aset Tetap (1.3.7)</span>
+                            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-900/80 text-slate-300">34</span>
+                        </button>
+                        <button type="button" @click="tarifTab = 'atb'"
+                                :class="tarifTab === 'atb' ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 shadow-sm' : 'text-slate-400 hover:text-white border border-transparent'"
+                                class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1.5">
+                            <span>💾</span>
+                            <span>ATB (1.5.5)</span>
+                            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-900/80 text-slate-300">8</span>
+                        </button>
+                        <button type="button" @click="tarifTab = 'lainnya'"
+                                :class="tarifTab === 'lainnya' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm' : 'text-slate-400 hover:text-white border border-transparent'"
+                                class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center gap-1.5">
+                            <span>🤝</span>
+                            <span>Aset Lainnya (1.5.6)</span>
+                            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-900/80 text-slate-300">7</span>
+                        </button>
+                    </div>
+
                     <div class="flex items-center gap-2">
                         <button type="button" @click="setDefaultStandardRates()"
                                 class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-300 hover:text-white border border-cyan-500/30 text-[11px] font-bold transition-all cursor-pointer active:scale-95">
@@ -50,9 +71,41 @@
                         </button>
                         <button type="button" @click="setAllRates(5)"
                                 class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 text-[11px] font-bold transition-all cursor-pointer active:scale-95">
-                            Set Semua 5%
+                            Set Tab Ini 5%
                         </button>
                     </div>
+                </div>
+
+                <!-- Sub-Filter KIB khusus Tab Aset Tetap (1.3.7) -->
+                <div x-show="tarifTab === 'tetap'" class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/60 border border-slate-800 rounded-2xl p-2.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" @click="tarifKibFilter = 'all'"
+                                :class="tarifKibFilter === 'all' ? 'bg-slate-800 text-white border-slate-600' : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'"
+                                class="px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer">
+                            Semua KIB (34)
+                        </button>
+                        <button type="button" @click="tarifKibFilter = '1.3.7.01'"
+                                :class="tarifKibFilter === '1.3.7.01' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-cyan-300'"
+                                class="px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer">
+                            KIB B • Alat &amp; Mesin (19)
+                        </button>
+                        <button type="button" @click="tarifKibFilter = '1.3.7.02'"
+                                :class="tarifKibFilter === '1.3.7.02' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-cyan-300'"
+                                class="px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer">
+                            KIB C • Gedung (4)
+                        </button>
+                        <button type="button" @click="tarifKibFilter = '1.3.7.03'"
+                                :class="tarifKibFilter === '1.3.7.03' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-cyan-300'"
+                                class="px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer">
+                            KIB D • Jalan/Irigasi (4)
+                        </button>
+                        <button type="button" @click="tarifKibFilter = '1.3.7.04'"
+                                :class="tarifKibFilter === '1.3.7.04' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-cyan-300'"
+                                class="px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer">
+                            KIB E • Aset Lainnya (7)
+                        </button>
+                    </div>
+                    <span class="text-[10.5px] text-slate-500 px-1">Isi <strong class="text-slate-300">0%</strong> jika tidak disusutkan</span>
                 </div>
 
                 <!-- Alert Status Simpan -->
@@ -78,7 +131,7 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-800/70">
-                            <template x-for="rk in rekapPerJenis" :key="rk.kode_akumulasi">
+                            <template x-for="rk in filteredRekapModal" :key="rk.kode_akumulasi">
                                 <tr class="hover:bg-slate-900/70 transition-colors">
                                     <td class="px-3.5 py-2.5 whitespace-nowrap">
                                         <span class="px-2 py-0.5 rounded-md font-mono text-[10.5px] font-bold bg-cyan-500/10 text-cyan-300 border border-cyan-500/30"

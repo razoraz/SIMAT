@@ -258,12 +258,14 @@ def main():
         src_r = 8 + i
         it = main_items[i] if i < len(main_items) else None
         masih_aktif = bool(it["masih_aktif"]) if it else False
+        rate_percent = float(it.get("rate_percent", 20.0)) if it else 20.0
+        rate_ratio = max(0.0, min(1.0, rate_percent / 100.0))
         umur = max(0, year_int - int(it["tahun"])) if it else 0
         basis = (float(it["saldo_awal"]) + float(it["penambahan"])) if it else 0.0
         akhir_s4 = (float(it["saldo_awal"]) + float(it["penambahan"]) - float(it["pengurangan"])) if it else 0.0
-        akum_prev = round(basis * min(1.0, umur / 5.0)) if (it and umur > 0) else 0.0
-        beban_val = round(akhir_s4 / 5.0, 2) if (it and masih_aktif) else 0.0
-        akum_end = akum_prev + beban_val
+        akum_prev = round(basis * min(1.0, umur * rate_ratio), 2) if (it and umur > 0 and rate_ratio > 0) else 0.0
+        beban_val = round(min(max(0.0, akhir_s4 - akum_prev), akhir_s4 * rate_ratio), 2) if (it and masih_aktif and rate_ratio > 0) else 0.0
+        akum_end = round(akum_prev + beban_val, 2)
         sum6_c += akum_prev
         sum6_e += beban_val
         sum6_g += akum_end
@@ -274,7 +276,7 @@ def main():
         cached_values[(ws6.title, f"B{r}")] = it["uraian"] if it else ""
         ws6.cell(row=r, column=3, value=akum_prev).number_format = NUMFMT_RP
         ws6.cell(row=r, column=4, value=0).number_format = NUMFMT_RP
-        ws6.cell(row=r, column=5, value=(f"='{safe_s4}'!F{src_r}/5" if masih_aktif else 0)).number_format = NUMFMT_RP
+        ws6.cell(row=r, column=5, value=(f"='{safe_s4}'!F{src_r}*{rate_ratio}" if (masih_aktif and rate_ratio > 0) else 0)).number_format = NUMFMT_RP
         if masih_aktif:
             cached_values[(ws6.title, f"E{r}")] = beban_val
         ws6.cell(row=r, column=6, value=0).number_format = NUMFMT_RP

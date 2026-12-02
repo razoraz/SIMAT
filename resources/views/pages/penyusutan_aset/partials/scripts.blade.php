@@ -17,6 +17,8 @@
             jenisFilter: 'all',
             showJadwalModal: false,
             showTarifModal: false,
+            tarifTab: 'tetap',
+            tarifKibFilter: 'all',
             selectedRow: null,
             isSavingRates: false,
             rateSaveMsg: '',
@@ -67,21 +69,38 @@
                 this.jenisFilter = (this.jenisFilter === kodeAkum) ? 'all' : kodeAkum;
             },
 
+            get filteredRekapModal() {
+                return (this.rekapPerJenis || []).filter(rk => {
+                    if (this.tarifTab === 'lainnya') {
+                        return rk.group_kind === 'kemitraan' || rk.group_kind === 'aset_lain';
+                    }
+                    if (rk.group_kind !== this.tarifTab) return false;
+                    if (this.tarifTab === 'tetap' && this.tarifKibFilter !== 'all') {
+                        return rk.kib_group === this.tarifKibFilter;
+                    }
+                    return true;
+                });
+            },
+
             setAllRates(val) {
-                Object.keys(this.rateInputs).forEach(k => {
-                    this.rateInputs[k] = Number(val);
+                this.filteredRekapModal.forEach(rk => {
+                    this.rateInputs[rk.kode_akumulasi] = Number(val);
                 });
             },
 
             setDefaultStandardRates() {
-                const defaults = {
-                    '1.3.7.01': 20,
-                    '1.3.7.02': 2,
-                    '1.3.7.03': 5,
-                    '1.3.7.04': 20,
-                };
                 Object.keys(this.rateInputs).forEach(k => {
-                    this.rateInputs[k] = defaults[k] ?? 5;
+                    if (k.startsWith('1.3.7.01') || k.startsWith('1.3.7.04')) {
+                        this.rateInputs[k] = 20;
+                    } else if (k.startsWith('1.3.7.02')) {
+                        this.rateInputs[k] = 2;
+                    } else if (k.startsWith('1.3.7.03')) {
+                        this.rateInputs[k] = 5;
+                    } else if (k.startsWith('1.5.6.01.01.02')) {
+                        this.rateInputs[k] = 0;
+                    } else {
+                        this.rateInputs[k] = 5;
+                    }
                 });
             },
 
@@ -97,7 +116,7 @@
 
                 try {
                     const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-                    const res = await fetch('{{ route('amortisasi_atb.update_rates') }}', {
+                    const res = await fetch('{{ route('penyusutan_aset.update_rates') }}', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',

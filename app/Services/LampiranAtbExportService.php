@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Astap;
 use App\Models\AstapBastTriwulan;
 use App\Models\AstapReklas;
+use App\Models\PenyusutanAsetSetting;
 use Carbon\Carbon;
 use RuntimeException;
 use Symfony\Component\Process\Process;
@@ -181,6 +182,7 @@ class LampiranAtbExportService
             })
             ->values();
 
+        $settings = PenyusutanAsetSetting::ensureDefaults()->keyBy('kode_akumulasi');
         $main = [];
 
         foreach ($allAtbs as $a) {
@@ -210,24 +212,33 @@ class LampiranAtbExportService
             $pengurangan = (($isDeletedInYear && ($deletedYear === null || $deletedYear === $yearInt)) ? $val : 0.0) + $reklasOutVal;
 
             $kode = trim((string) ($a->kode_108 ?: ($a->jenisAstap?->sub_sub_rincian_objek ?: '1.5.3.01.01.01.001')));
+            $kodeAkum = PenyusutanAsetSetting::resolveKodeAkumulasi($kode, 'ATB');
+            $ratePercent = max(0.0, min(100.0, (float) ($settings->get($kodeAkum)?->persen_tahunan ?? 5.0)));
+            $rateRatio = $ratePercent / 100.0;
+
             $uraian = trim((string) ($a->nama_barang ?: 'Aset Tidak Berwujud'));
             if ($isAllYears && $a->tahun_perolehan) {
                 $uraian .= " (T.A. {$a->tahun_perolehan})";
             }
 
             $ageYears = max(0, $yearInt - $thnPerolehan);
-            $masihAktif = !$isDeletedInYear && ($saldoAwal + $penambahan - $pengurangan) > 0 && $ageYears < 5;
+            $nilaiAkhir = max(0.0, $saldoAwal + $penambahan - $pengurangan);
+            $akumPrev = ($rateRatio > 0 && $ageYears > 0)
+                ? round(($saldoAwal + $penambahan) * min(1.0, $ageYears * $rateRatio), 2)
+                : 0.0;
+            $masihAktif = !$isDeletedInYear && $rateRatio > 0 && $nilaiAkhir > 0 && $akumPrev < $nilaiAkhir;
 
             $entry = [
-                'id'          => $a->id,
-                'uraian'      => $uraian,
-                'kode_108'    => $kode,
-                'tahun'       => $thnPerolehan,
-                'saldo_awal'  => $saldoAwal,
-                'penambahan'  => $penambahan,
-                'pengurangan' => $pengurangan,
-                'masih_aktif' => $masihAktif,
-                'sumber_dana' => (string) ($a->sumber_dana ?: 'belanja_modal'),
+                'id'           => $a->id,
+                'uraian'       => $uraian,
+                'kode_108'     => $kode,
+                'tahun'        => $thnPerolehan,
+                'saldo_awal'   => $saldoAwal,
+                'penambahan'   => $penambahan,
+                'pengurangan'  => $pengurangan,
+                'rate_percent' => $ratePercent,
+                'masih_aktif'  => $masihAktif,
+                'sumber_dana'  => (string) ($a->sumber_dana ?: 'belanja_modal'),
             ];
 
             $main[] = $entry;

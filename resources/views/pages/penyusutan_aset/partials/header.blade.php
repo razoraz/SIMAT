@@ -84,9 +84,9 @@
             </p>
         </div>
 
-        {{-- Sisi Kanan: Filter Periode & Tombol Ekspor --}}
+        {{-- Sisi Kanan: Filter Periode & Tombol Atur Tarif --}}
         <div class="atb-controls-wrap flex flex-wrap items-end gap-2.5 shrink-0 max-w-full">
-            <form method="GET" action="{{ route('amortisasi_atb.index') }}" class="atb-filter-form flex items-end gap-2.5 flex-wrap max-w-full">
+            <form method="GET" action="{{ route('penyusutan_aset.index') }}" class="atb-filter-form flex items-end gap-2.5 flex-wrap max-w-full">
                 <div class="space-y-1 min-w-0 max-w-full">
                     <label class="block text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold text-left">Tahun:</label>
                     <select name="tahun" onchange="this.form.submit()"
@@ -112,6 +112,18 @@
                     </select>
                 </div>
             </form>
+
+            <a :href="'{{ route('penyusutan_aset.export') }}?tahun=' + encodeURIComponent('{{ $selectedTahun }}') + '&triwulan=' + encodeURIComponent('{{ $selectedTw }}') + '&group=' + encodeURIComponent(groupFilter) + '&jenis=' + encodeURIComponent(jenisFilter) + '&status=' + encodeURIComponent(statusFilter) + '&q=' + encodeURIComponent(searchQuery)"
+               class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 text-xs font-extrabold transition-all flex items-center gap-1.5 shadow-lg shadow-emerald-500/10 cursor-pointer active:scale-95 whitespace-nowrap">
+                <span>📥</span>
+                <span>Export Excel</span>
+            </a>
+
+            <button type="button" @click="openTarifModal()"
+                    class="px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/40 text-xs font-extrabold transition-all flex items-center gap-1.5 shadow-lg shadow-cyan-500/10 cursor-pointer active:scale-95 whitespace-nowrap">
+                <span>⚙️</span>
+                <span>Atur Tarif</span>
+            </button>
         </div>
     </div>
 </div>

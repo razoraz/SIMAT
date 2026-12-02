@@ -102,10 +102,10 @@
 
         $isRmbActive = request()->routeIs('rmb.*');
         $isAuditKoreksiActive = request()->routeIs('audit_koreksi.*');
-        $isAmortisasiAtbActive = request()->routeIs('amortisasi_atb.*');
+        $isPenyusutanAsetActive = request()->routeIs('penyusutan_aset.*');
         $isRecycleBinActive = request()->routeIs('recycle_bin.*');
 
-        $isPemulihanActive = $isRmbActive || $isAuditKoreksiActive || $isAmortisasiAtbActive || $isRecycleBinActive;
+        $isPemulihanActive = $isRmbActive || $isAuditKoreksiActive || $isPenyusutanAsetActive || $isRecycleBinActive;
 
         $defaultSection = match (true) {
             $isMasterAsetActive   => 'master_aset',
@@ -546,11 +546,11 @@
                         </a>
                     @endif
 
-                    <!-- 2b. Penyusutan Aset (1.3.7 & 1.5.5) -->
+                    <!-- 2b. Penyusutan Aset (1.3.7, 1.5.5 & 1.5.6) -->
                     @if ($role === 'master_admin' || $user?->canDo('audit_laporan', 'amortisasi_atb'))
-                        <a href="{{ route('amortisasi_atb.index') }}" @click="if (isMobile) sidebarOpen = false"
-                            class="group flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all hover:translate-x-1 duration-150 {{ $isAmortisasiAtbActive ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30 shadow-sm' : 'text-slate-400 hover:text-white hover:bg-slate-800/50' }}">
-                            <svg class="w-3.5 h-3.5 shrink-0 transition-colors {{ $isAmortisasiAtbActive ? 'text-cyan-400' : 'text-slate-500 group-hover:text-cyan-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <a href="{{ route('penyusutan_aset.index') }}" @click="if (isMobile) sidebarOpen = false"
+                            class="group flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all hover:translate-x-1 duration-150 {{ $isPenyusutanAsetActive ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30 shadow-sm' : 'text-slate-400 hover:text-white hover:bg-slate-800/50' }}">
+                            <svg class="w-3.5 h-3.5 shrink-0 transition-colors {{ $isPenyusutanAsetActive ? 'text-cyan-400' : 'text-slate-500 group-hover:text-cyan-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6" />
                             </svg>
