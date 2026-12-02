@@ -236,9 +236,6 @@
             .sm\:grid-cols-5 {
                 grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
             }
-            .sm\:col-span-2 {
-                grid-column: span 2 / span 2 !important;
-            }
         }
         @media (min-width: 768px) {
             .md\:grid-cols-5 {
@@ -248,9 +245,6 @@
         @media (min-width: 1024px) {
             .lg\:grid-cols-5 {
                 grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-            }
-            .lg\:col-span-1 {
-                grid-column: span 1 / span 1 !important;
             }
         }
         @media (min-width: 1280px) {
