@@ -1,10 +1,5 @@
-<!-- PUSTAKA EXCEL DENGAN OFFLINE FALLBACK -->
+<!-- PUSTAKA EXCEL OFFLINE (LOKAL SELF-HOSTED) -->
 <script src="{{ asset('js/xlsx.bundle.js') }}"></script>
-<script>
-    if (typeof XLSX === 'undefined') {
-        document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"><\/script>');
-    }
-</script>
 
 <!-- ALPINE.JS SCRIPTS MASTER REKLASIFIKASI (PMDN 108 & SPEK DINAMIS) -->
 <script>

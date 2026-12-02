@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cetak BAST Hibah Aset - {{ $hibah->nomor_bast }}</title>
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
-    <script src="https://cdn.tailwindcss.com"></script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="stylesheet" href="{{ asset('vendor/print/simat-print.css') }}">
     <style>
         @media print {
             body {
@@ -400,7 +401,7 @@
                     <!-- RSUD Koesnadi yang menyerahkan (TTE BSrE) -->
                     <div class="h-20 flex items-center justify-center">
                         <div style="padding:4px; border:1.5px solid #0d9488; background:#f0fdfa; border-radius:5px; display:inline-flex; align-items:center; gap:6px; text-align:left;">
-                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data={{ urlencode($qrUrl) }}" alt="QR TTE" style="width:36px; height:36px; flex-shrink:0;">
+                            <img src="" data-qr-url="{{ $qrUrl }}" alt="QR TTE" style="width:36px; height:36px; flex-shrink:0;">
                             <div style="font-size:7.5px; line-height:1.35; color:#1e293b;">
                                 <div style="font-weight:700; color:#134e4a;">DITANDATANGANI ELEKTRONIK</div>
                                 <div style="color:#374151;">Pengurus Barang Aset</div>
@@ -429,7 +430,7 @@
                     <!-- RSUD Koesnadi yang menerima (TTE BSrE) -->
                     <div class="h-20 flex items-center justify-center">
                         <div style="padding:4px; border:1.5px solid #0d9488; background:#f0fdfa; border-radius:5px; display:inline-flex; align-items:center; gap:6px; text-align:left;">
-                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data={{ urlencode($qrUrl) }}" alt="QR TTE" style="width:36px; height:36px; flex-shrink:0;">
+                            <img src="" data-qr-url="{{ $qrUrl }}" alt="QR TTE" style="width:36px; height:36px; flex-shrink:0;">
                             <div style="font-size:7.5px; line-height:1.35; color:#1e293b;">
                                 <div style="font-weight:700; color:#134e4a;">DITANDATANGANI ELEKTRONIK</div>
                                 <div style="color:#374151;">Pengurus Barang Aset</div>
@@ -466,5 +467,13 @@
 
     </div>
 
+    <script src="{{ asset('js/qrcode.min.js') }}"></script>
+    <script>
+        document.querySelectorAll('img[data-qr-url]').forEach(function (img) {
+            if (typeof window.getQrCodeSvg === 'function') {
+                img.src = window.getQrCodeSvg(img.getAttribute('data-qr-url'), 1);
+            }
+        });
+    </script>
 </body>
 </html>

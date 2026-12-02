@@ -17,5 +17,5 @@ window.getQrCodeSvg = function(text, margin = 1) {
     } catch (e) {
         console.warn('QR SVG generation error:', e);
     }
-    return 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=' + encodeURIComponent(text);
+    return '';
 };

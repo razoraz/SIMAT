@@ -89,7 +89,7 @@
                 if (typeof window.getQrCodeSvg === 'function') {
                     return window.getQrCodeSvg(text);
                 }
-                return 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=' + encodeURIComponent(text || '');
+                return '';
             },
 
             mutasiEksternals: {{ Js::from($mutasiEksternals) }},
@@ -634,8 +634,30 @@
 
             downloadQrCodeNibar(reg, astap) {
                 const nibar = reg.nibar || reg.no_register || (astap ? (astap.kode_barang || astap.kode) : 'ASET');
-                const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' + encodeURIComponent(window.location.origin + '/scan/' + nibar);
-                window.open(qrUrl, '_blank');
+                const scanUrl = window.location.origin + '/scan/' + encodeURIComponent(nibar);
+                const triggerDownload = (dataUrl, ext) => {
+                    const link = document.createElement('a');
+                    link.href = dataUrl;
+                    link.download = 'QR_' + String(nibar).replace(/[^a-zA-Z0-9_-]/g, '_') + '.' + ext;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                };
+                if (window.QRCode && typeof window.QRCode.toDataURL === 'function') {
+                    window.QRCode.toDataURL(scanUrl, {
+                        width: 300,
+                        margin: 2,
+                        color: { dark: '#000000', light: '#ffffff' },
+                        errorCorrectionLevel: 'M'
+                    }).then(url => triggerDownload(url, 'png'))
+                      .catch(() => {
+                          if (typeof window.getQrCodeSvg === 'function') {
+                              triggerDownload(window.getQrCodeSvg(scanUrl, 2), 'svg');
+                          }
+                      });
+                } else if (typeof window.getQrCodeSvg === 'function') {
+                    triggerDownload(window.getQrCodeSvg(scanUrl, 2), 'svg');
+                }
             },
 
             openDocPreview(url, title) {

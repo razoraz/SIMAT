@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cetak BAST Belanja Barang - Faktur {{ $belanja->nomor_faktur }}</title>
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
-    <script src="https://cdn.tailwindcss.com"></script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="stylesheet" href="{{ asset('vendor/print/simat-print.css') }}">
     <style>
         @media print {
             body {
@@ -342,7 +343,7 @@
                         <div class="h-20 flex items-center justify-center">
                             <!-- Stempel / TTE Digital BSrE -->
                             <div class="border border-emerald-600 bg-emerald-50/60 p-1.5 rounded flex items-center space-x-2 text-left" style="border: 1px solid #059669; background-color: #ecfdf5;">
-                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=60x60&data={{ urlencode($qrUrl) }}" alt="TTE BSrE" class="w-12 h-12">
+                                <img src="" data-qr-url="{{ $qrUrl }}" alt="TTE BSrE" class="w-12 h-12">
                                 <div class="text-[7pt] text-emerald-800 leading-tight">
                                     <div class="font-bold text-[7.5pt]">DITANDATANGANI SECARA ELEKTRONIK</div>
                                     <div>Balai Sertifikasi Elektronik (BSrE) BSSN</div>
@@ -377,6 +378,14 @@
 
     </div>
 
+    <script src="{{ asset('js/qrcode.min.js') }}"></script>
+    <script>
+        document.querySelectorAll('img[data-qr-url]').forEach(function (img) {
+            if (typeof window.getQrCodeSvg === 'function') {
+                img.src = window.getQrCodeSvg(img.getAttribute('data-qr-url'), 1);
+            }
+        });
+    </script>
 </body>
 </html>
 

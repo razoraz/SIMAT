@@ -9,14 +9,12 @@
     <link rel="icon" type="image/png" href="{{ asset('img/Logo-rsud/logo-rsud.png') }}">
     <link rel="shortcut icon" href="{{ asset('img/Logo-rsud/logo-rsud.png') }}">
 
-    <!-- Tailwind CSS (Vite) & Alpine.js -->
+    <!-- Tailwind CSS (Vite) & Alpine.js Lokal -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="{{ asset('vendor/alpinejs/alpine.min.js') }}"></script>
 
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Local Web Fonts (Plus Jakarta Sans) -->
+    <link rel="stylesheet" href="{{ asset('vendor/fonts/plus-jakarta-sans.css') }}">
 
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; }

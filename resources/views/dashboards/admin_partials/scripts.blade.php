@@ -1,5 +1,5 @@
-<!-- Script Inisialisasi Chart.js -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<!-- Script Inisialisasi Chart.js (Lokal Offline) -->
+<script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}"></script>
 <script>
 function initAstapAdminChart() {
     const labels = {{ Js::from($chartLabels ?? []) }};

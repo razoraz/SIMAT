@@ -2,11 +2,6 @@
 <!-- SCRIPTS: ENGINE EKSPOR EXCEL MULTI-SHEET ASET HIBAH (STANDAR PEMKAB/BPKAD) -->
 <!-- ========================================================================= -->
 <script src="{{ asset('js/xlsx.bundle.js') }}"></script>
-<script>
-    if (typeof XLSX === 'undefined') {
-        document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"><\/script>');
-    }
-</script>
 
 <script>
     window.__simatHibahAstaps = @json($hibahAstaps ?? []);

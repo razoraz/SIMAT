@@ -1,0 +1,22 @@
+/* Utilitas CSS Tambahan Halaman Cetak SIMAT-RK (Pengganti Tailwind Play CDN Offline) */
+.w-1\/2 { width: 50%; }
+.mb-14 { margin-bottom: 3.5rem; }
+.min-w-\[680px\] { min-width: 680px; }
+.text-\[6\.5pt\] { font-size: 6.5pt; }
+.text-\[7pt\] { font-size: 7pt; }
+.text-\[7\.5pt\] { font-size: 7.5pt; }
+.bg-slate-100 { background-color: #f1f5f9; }
+.bg-emerald-50\/60 { background-color: rgba(236, 253, 245, 0.6); }
+.bg-emerald-500\/20 { background-color: rgba(16, 185, 129, 0.2); }
+.border-emerald-500\/40 { border-color: rgba(16, 185, 129, 0.4); }
+.bg-amber-400\/20 { background-color: rgba(251, 191, 36, 0.2); }
+.border-amber-400\/40 { border-color: rgba(251, 191, 36, 0.4); }
+.bg-rose-500\/20 { background-color: rgba(244, 63, 94, 0.2); }
+.border-rose-500\/40 { border-color: rgba(244, 63, 94, 0.4); }
+.shadow-emerald-600\/25 { box-shadow: 0 10px 15px -3px rgba(5, 150, 105, 0.25), 0 4px 6px -4px rgba(5, 150, 105, 0.25); }
+
+@media (min-width: 640px) {
+    .sm\:min-w-0 { min-width: 0px; }
+    .sm\:break-normal { overflow-wrap: normal; word-break: normal; }
+    .sm\:text-left { text-align: left; }
+}

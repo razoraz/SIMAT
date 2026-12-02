@@ -325,7 +325,7 @@
                                         <div class="h-16 flex items-center justify-center">
                                             <template x-if="printBastDoc.signed">
                                                 <div class="border border-emerald-600 bg-emerald-50/60 p-1 rounded flex items-center space-x-1.5 text-left" style="border: 1px solid #059669; background-color: #ecfdf5;">
-                                                    <img :src="'https://api.qrserver.com/v1/create-qr-code/?size=50x50&data=' + encodeURIComponent('{{ url('/validasi-tte/') }}/' + printBastDoc.nomor_bast)" alt="TTE BSrE" class="w-10 h-10">
+                                                    <img :src="typeof window.getQrCodeSvg === 'function' ? window.getQrCodeSvg('{{ url('/validasi-tte/') }}/' + printBastDoc.nomor_bast, 1) : ''" alt="TTE BSrE" class="w-10 h-10">
                                                     <div class="text-[6.5pt] text-emerald-800 leading-tight">
                                                         <div class="font-bold text-[7pt]">DITANDATANGANI ELEKTRONIK</div>
                                                         <div>Balai Sertifikasi Elektronik (BSrE)</div>

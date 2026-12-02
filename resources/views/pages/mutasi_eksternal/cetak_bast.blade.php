@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cetak BAST Mutasi Eksternal BMD - {{ $mutasi->nomor_bamb }}</title>
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
-    <script src="https://cdn.tailwindcss.com"></script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="stylesheet" href="{{ asset('vendor/print/simat-print.css') }}">
     <style>
         @media print {
             body {
@@ -407,7 +408,7 @@
                                     $qrHash = $mutasi->qr_hash ?: md5($mutasi->nomor_bamb ?: ('ME-' . $mutasi->id));
                                     $qrUrl = url('/validasi-tte/' . $qrHash);
                                 @endphp
-                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data={{ urlencode($qrUrl) }}" alt="QR TTE" style="width:36px; height:36px; flex-shrink:0;">
+                                <img src="" data-qr-url="{{ $qrUrl }}" alt="QR TTE" style="width:36px; height:36px; flex-shrink:0;">
                                 <div style="font-size:7.5px; line-height:1.35; color:#1e293b;">
                                     <div style="font-weight:700; color:#14532d;">DITANDATANGANI ELEKTRONIK</div>
                                     <div style="color:#374151;">Pengurus Barang Aset</div>
@@ -458,7 +459,7 @@
                                     $qrHash = $mutasi->qr_hash ?: md5($mutasi->nomor_bamb ?: ('ME-' . $mutasi->id));
                                     $qrUrl = url('/validasi-tte/' . $qrHash);
                                 @endphp
-                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data={{ urlencode($qrUrl) }}" alt="QR TTE" style="width:36px; height:36px; flex-shrink:0;">
+                                <img src="" data-qr-url="{{ $qrUrl }}" alt="QR TTE" style="width:36px; height:36px; flex-shrink:0;">
                                 <div style="font-size:7.5px; line-height:1.35; color:#1e293b;">
                                     <div style="font-weight:700; color:#14532d;">DITANDATANGANI ELEKTRONIK</div>
                                     <div style="color:#374151;">Pengurus Barang Aset</div>
@@ -490,5 +491,13 @@
 
     </div>
 
+    <script src="{{ asset('js/qrcode.min.js') }}"></script>
+    <script>
+        document.querySelectorAll('img[data-qr-url]').forEach(function (img) {
+            if (typeof window.getQrCodeSvg === 'function') {
+                img.src = window.getQrCodeSvg(img.getAttribute('data-qr-url'), 1);
+            }
+        });
+    </script>
 </body>
 </html>

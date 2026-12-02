@@ -3,11 +3,6 @@
 <!-- STANDAR BPKAD / SIMAT-RK 7 LEMBAR SHEET PERMENDAGRI 108                    -->
 <!-- ========================================================================= -->
 <script src="{{ asset('js/xlsx.bundle.js') }}"></script>
-<script>
-    if (typeof XLSX === 'undefined') {
-        document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"><\/script>');
-    }
-</script>
 
 <script>
 (function() {

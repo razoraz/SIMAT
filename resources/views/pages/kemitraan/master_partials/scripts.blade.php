@@ -2542,11 +2542,11 @@
                             this.qrDataUrl = url;
                             this.isGeneratingQr = false;
                         }).catch(err => {
-                            this.qrDataUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=320x320&margin=10&data=' + encodeURIComponent(scanUrl);
+                            this.qrDataUrl = typeof window.getQrCodeSvg === 'function' ? window.getQrCodeSvg(scanUrl, 2) : '';
                             this.isGeneratingQr = false;
                         });
                     } else {
-                        this.qrDataUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=320x320&margin=10&data=' + encodeURIComponent(scanUrl);
+                        this.qrDataUrl = typeof window.getQrCodeSvg === 'function' ? window.getQrCodeSvg(scanUrl, 2) : '';
                         this.isGeneratingQr = false;
                     }
                 };

@@ -95,7 +95,7 @@
                     if (typeof window.getQrCodeSvg === 'function') {
                         return window.getQrCodeSvg(text);
                     }
-                    return 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=' + encodeURIComponent(text || '');
+                    return '';
                 },
 
                 // =========================================================================

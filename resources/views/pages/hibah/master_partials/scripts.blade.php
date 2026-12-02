@@ -538,7 +538,7 @@
                 if (typeof window.getQrCodeSvg === 'function') {
                     return window.getQrCodeSvg(text);
                 }
-                return 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=' + encodeURIComponent(text || '');
+                return '';
             },
 
             // =========================================================================
@@ -601,33 +601,22 @@
                 const url = this.getQrPayloadUrl(item);
 
                 const renderQr = () => {
-                    if (typeof QRCode !== 'undefined') {
-                        const tempDiv = document.createElement('div');
-                        try {
-                            new QRCode(tempDiv, {
-                                text: url,
-                                width: 260,
-                                height: 260,
-                                colorDark: '#020617',
-                                colorLight: '#ffffff',
-                                correctLevel: QRCode.CorrectLevel.H
-                            });
-                            setTimeout(() => {
-                                const img = tempDiv.querySelector('img');
-                                const canvas = tempDiv.querySelector('canvas');
-                                if (img && img.src) {
-                                    this.qrDataUrl = img.src;
-                                } else if (canvas) {
-                                    this.qrDataUrl = canvas.toDataURL('image/png');
-                                }
-                                this.isGeneratingQr = false;
-                            }, 100);
-                        } catch (e) {
-                            this.qrDataUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(url)}`;
+                    if (window.QRCode && typeof window.QRCode.toDataURL === 'function') {
+                        window.QRCode.toDataURL(url, {
+                            width: 260,
+                            margin: 2,
+                            color: { dark: '#020617', light: '#ffffff' },
+                            errorCorrectionLevel: 'H'
+                        }).then(dataUrl => {
+                            this.qrDataUrl = dataUrl;
                             this.isGeneratingQr = false;
-                        }
+                        }).catch(e => {
+                            console.error('Gagal generate QR Code Hibah lokal:', e);
+                            this.qrDataUrl = typeof window.getQrCodeSvg === 'function' ? window.getQrCodeSvg(url, 2) : '';
+                            this.isGeneratingQr = false;
+                        });
                     } else {
-                        this.qrDataUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(url)}`;
+                        this.qrDataUrl = typeof window.getQrCodeSvg === 'function' ? window.getQrCodeSvg(url, 2) : '';
                         this.isGeneratingQr = false;
                     }
                 };

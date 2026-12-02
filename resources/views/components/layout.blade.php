@@ -10,21 +10,20 @@
     <link rel="icon" type="image/png" href="{{ asset('img/Logo-rsud/logo-rsud.png') }}">
     <link rel="shortcut icon" href="{{ asset('img/Logo-rsud/logo-rsud.png') }}">
 
-    <!-- Tailwind CSS (Vite) & Alpine.js & Chart.js -->
+    <!-- Tailwind CSS (Vite) & Pustaka Lokal Offline (Alpine.js, Chart.js, Flatpickr, QRCode) -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="{{ asset('js/qrcode.min.js') }}"></script>
+    <script defer src="{{ asset('vendor/alpinejs/alpine.min.js') }}"></script>
+    <script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}"></script>
 
-    <!-- Flatpickr Datepicker (Indonesian dd/mm/yyyy support) -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
-    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/id.js"></script>
+    <!-- Flatpickr Datepicker (Indonesian dd/mm/yyyy support - Lokal Offline) -->
+    <link rel="stylesheet" href="{{ asset('vendor/flatpickr/flatpickr.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/flatpickr/themes/dark.css') }}">
+    <script src="{{ asset('vendor/flatpickr/flatpickr.min.js') }}"></script>
+    <script src="{{ asset('vendor/flatpickr/l10n/id.js') }}"></script>
 
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Local Web Fonts (Plus Jakarta Sans) -->
+    <link rel="stylesheet" href="{{ asset('vendor/fonts/plus-jakarta-sans.css') }}">
 
     <!-- Global Scroll Restoration Reset (Selalu mulai dari posisi paling atas saat refresh / load) -->
     <script>

@@ -1,5 +1,5 @@
-<!-- Script Inisialisasi Chart.js untuk Dashboard Sub Admin -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<!-- Script Inisialisasi Chart.js untuk Dashboard Sub Admin (Lokal Offline) -->
+<script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}"></script>
 <script>
 function initSubAdminCharts() {
     if (typeof Chart === 'undefined') {

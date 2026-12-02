@@ -1,12 +1,7 @@
 
 
-    <!-- Library SheetJS dengan Dukungan Penuh Cell Styling (Offline Local First + CDN Fallback) -->
+    <!-- Library SheetJS dengan Dukungan Penuh Cell Styling (Lokal Offline) -->
     <script src="{{ asset('js/xlsx.bundle.js') }}"></script>
-    <script>
-        if (typeof XLSX === 'undefined') {
-            document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"><\/script>');
-        }
-    </script>
     <!-- Library QR Code Generator Offline (Self-Hosted Standalone) -->
     <script src="{{ asset('js/qrcode.min.js') }}"></script>
 
@@ -16322,11 +16317,11 @@
                                 this.isGeneratingQr = false;
                             }).catch(err => {
                                 console.error('Gagal generate QR Code lokal:', err);
-                                this.qrDataUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=320x320&margin=10&data=' + encodeURIComponent(scanUrl);
+                                this.qrDataUrl = typeof window.getQrCodeSvg === 'function' ? window.getQrCodeSvg(scanUrl, 2) : '';
                                 this.isGeneratingQr = false;
                             });
                         } else {
-                            this.qrDataUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=320x320&margin=10&data=' + encodeURIComponent(scanUrl);
+                            this.qrDataUrl = typeof window.getQrCodeSvg === 'function' ? window.getQrCodeSvg(scanUrl, 2) : '';
                             this.isGeneratingQr = false;
                         }
                     };

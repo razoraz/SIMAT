@@ -4,8 +4,7 @@
    Deskripsi: CSS kustom untuk tampilan aplikasi rumah sakit
    ================================================================ */
 
-/* Import font Google - Nunito untuk keterbacaan yang baik */
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap');
+/* Fallback font lokal/sistem agar berjalan 100% offline tanpa Google Fonts */
 
 /* ----------------------------------------------------------------
    VARIABEL WARNA UTAMA
