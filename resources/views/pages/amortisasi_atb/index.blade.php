@@ -11,10 +11,13 @@
         {{-- 2. KPI Cards Ringkasan Amortisasi ATB --}}
         @include('pages.amortisasi_atb.partials.kpi_cards')
 
-        {{-- 3. Tabel Kertas Kerja Amortisasi ATB (Garis Lurus 5 Tahun) --}}
+        {{-- 3. Tabel Kertas Kerja Amortisasi ATB (Tunggal) --}}
         @include('pages.amortisasi_atb.partials.table_amortisasi')
 
-        {{-- 4. Modal Rincian Jadwal Amortisasi 5 Tahun Per Aset --}}
+        {{-- 4. Modal Rincian Jadwal Amortisasi Per Aset --}}
         @include('pages.amortisasi_atb.partials.modal_jadwal')
+
+        {{-- 5. Modal Pengaturan Tarif & Rekap Akumulasi 1.5.5 --}}
+        @include('pages.amortisasi_atb.partials.rekap_jenis')
     </div>
 </x-layout>

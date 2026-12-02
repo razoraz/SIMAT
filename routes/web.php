@@ -343,8 +343,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/audit-pemulihan/koreksi/{id}', [\App\Http\Controllers\AuditKoreksiController::class, 'show'])->name('audit_koreksi.show');
     });
 
-    // 4e. Amortisasi Aset Tidak Berwujud (ATB / Kode 1.5.3)
-    Route::get('/audit-pemulihan/amortisasi-atb', [\App\Http\Controllers\AmortisasiAtbController::class, 'index'])->name('amortisasi_atb.index')->middleware('module:audit_laporan.amortisasi_atb');
+    // 4e. Amortisasi Aset Tidak Berwujud (ATB / Kode 1.5.3 -> Akumulasi 1.5.5)
+    Route::middleware('module:audit_laporan.amortisasi_atb')->group(function () {
+        Route::get('/audit-pemulihan/amortisasi-atb', [\App\Http\Controllers\AmortisasiAtbController::class, 'index'])->name('amortisasi_atb.index');
+        Route::post('/audit-pemulihan/amortisasi-atb/rates', [\App\Http\Controllers\AmortisasiAtbController::class, 'updateRates'])->name('amortisasi_atb.update_rates');
+    });
 
     // 5. Unit & Paviliun Index
     Route::get('/unit-paviliun', [UnitController::class, 'index'])->name('unit.index')->middleware('module:unit');

@@ -704,12 +704,11 @@ class PageHelpService
                 'buttons'       => [
                     ['label' => 'Filter Tahun Pelaporan', 'icon' => '📅', 'color' => 'cyan', 'desc' => 'Menghitung simulasi akumulasi awal (s.d. 31 Des tahun lalu), beban tahun berjalan, dan nilai buku sesuai tahun dipilih.', 'note' => null],
                     ['label' => 'Cari Nama / Kode ATB', 'icon' => '🔍', 'color' => 'indigo', 'desc' => 'Menyaring baris aset ATB secara instan di tabel.', 'note' => null],
-                    ['label' => 'Ekspor Lampiran ATB', 'icon' => '📥', 'color' => 'emerald', 'desc' => 'Mengunduh Excel 3-Sheet (Daftar ATB, ATB Lain-lain, dan Amortisasi ATB) yang angkanya sama persis dengan tabel ini.', 'note' => null],
                 ],
                 'steps'         => [
                     'Pilih Tahun Pelaporan (misal 2026) untuk melihat beban dan akumulasi pada tahun tersebut.',
                     'Cek kartu KPI total perolehan, beban tahun berjalan, akumulasi akhir, & nilai buku bersih.',
-                    'Cocokkan atau ekspor Excel Lampiran ATB 3-Sheet bila diperlukan untuk laporan tahunan.',
+                    'Untuk mengunduh Excel Lampiran ATB 3-Sheet, gunakan menu Ekspor Excel pada halaman Data ASTAP.',
                 ],
                 'tips'          => 'ATB dengan umur >= 5 tahun otomatis berhenti diamortisasi (nilai buku Rp 0), sedangkan ATB yang direklas ke Aset Lain-lain Tidak Berwujud (1.5.4.01.01.03.030) otomatis tercatat pengurangannya.',
             ],

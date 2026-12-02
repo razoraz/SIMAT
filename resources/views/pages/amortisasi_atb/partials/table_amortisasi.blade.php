@@ -81,6 +81,18 @@
         </div>
 
         <div class="atb-filter-pills flex items-center gap-1.5 flex-wrap">
+            <button type="button" @click="openTarifModal()"
+                    class="px-3.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/40 text-xs font-extrabold transition-all flex items-center gap-1.5 shadow-sm cursor-pointer active:scale-95">
+                <span>⚙️</span>
+                <span>Atur Tarif 1.5.5</span>
+            </button>
+            <select x-model="jenisFilter"
+                    class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs font-bold text-cyan-300 focus:outline-none focus:border-cyan-500 cursor-pointer">
+                <option value="all" class="bg-slate-900 text-slate-200">Semua Jenis 1.5.5</option>
+                <template x-for="rk in rekapPerJenis" :key="rk.kode_akumulasi">
+                    <option :value="rk.kode_akumulasi" class="bg-slate-900 text-slate-200" x-text="rk.kode_akumulasi.slice(-3) + ' • ' + rk.nama_jenis.replace('Akumulasi Amortisasi ', '')"></option>
+                </template>
+            </select>
             <button type="button" @click="statusFilter = 'all'"
                     :class="statusFilter === 'all' ? 'bg-indigo-500/20 border-indigo-500 text-indigo-300' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'"
                     class="px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer">
@@ -132,8 +144,9 @@
                             <td class="px-4 py-3.5 text-center font-mono text-slate-400" x-text="idx + 1"></td>
                             <td class="px-4 py-3.5 min-w-[220px]">
                                 <span class="font-bold text-white block text-xs" x-text="row.nama_barang"></span>
-                                <div class="flex items-center gap-2 mt-1 flex-wrap">
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-cyan-500/10 text-cyan-300 border border-cyan-500/30" x-text="row.kode_108"></span>
+                                <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-cyan-500/10 text-cyan-300 border border-cyan-500/30" x-text="row.kode_108" title="Kode Aset / NIBAR (1.5.3)"></span>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-indigo-500/10 text-indigo-300 border border-indigo-500/30" x-text="'Akum: ' + row.kode_akumulasi" title="Pasangan Akun Akumulasi (1.5.5)"></span>
                                     <span class="text-[10px] text-slate-400" x-text="row.jumlah_volume + ' ' + row.satuan"></span>
                                 </div>
                             </td>
@@ -147,10 +160,10 @@
                             <td class="px-4 py-3.5 text-right font-mono font-bold text-amber-300 whitespace-nowrap" x-text="formatRp(row.akum_akhir)"></td>
                             <td class="px-4 py-3.5 text-right font-mono font-extrabold text-emerald-300 whitespace-nowrap" x-text="formatRp(row.nilai_buku)"></td>
                             <td class="px-4 py-3.5 text-center whitespace-nowrap min-w-[140px]">
-                                <div class="flex items-center justify-between text-[10px] font-mono mb-1">
+                                <div class="flex items-center justify-between text-[10px] font-mono mb-1 gap-2">
                                     <span class="px-1.5 py-0.5 rounded font-bold"
-                                          :class="row.status_key === 'aktif' ? 'bg-emerald-500/15 text-emerald-300' : (row.status_key === 'habis' ? 'bg-amber-500/15 text-amber-300' : 'bg-rose-500/15 text-rose-300')"
-                                          x-text="row.status_key === 'aktif' ? ('Thn ke-' + row.tahun_ke + '/5') : (row.status_key === 'habis' ? 'Habis (5/5)' : 'Dihapus')"></span>
+                                          :class="row.status_key === 'aktif' ? 'bg-emerald-500/15 text-emerald-300' : (row.status_key === 'habis' ? 'bg-amber-500/15 text-amber-300' : (row.status_key === 'non_amortisasi' ? 'bg-slate-800 text-slate-300' : 'bg-rose-500/15 text-rose-300'))"
+                                          x-text="row.status_key === 'aktif' ? ('Thn ' + row.tahun_ke + '/' + row.masa_manfaat_tahun + ' (' + row.persen_tahunan + '%)') : (row.status_key === 'habis' ? ('Habis (' + row.masa_manfaat_tahun + '/' + row.masa_manfaat_tahun + ')') : (row.status_key === 'non_amortisasi' ? '0% (Non-Amor)' : 'Dihapus'))"></span>
                                     <span class="text-slate-400" x-text="row.persen_teramortisasi + '%'"></span>
                                 </div>
                                 <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
@@ -162,7 +175,7 @@
                             <td class="px-4 py-3.5 text-center whitespace-nowrap atb-sticky-aksi border-l border-slate-800/80">
                                 <button type="button" @click="openJadwalModal(row)"
                                         class="px-3 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/35 text-[11px] font-bold transition-all cursor-pointer active:scale-95">
-                                    📅 5 Tahun
+                                    <span x-text="row.masa_manfaat_tahun > 0 ? ('📅 ' + row.masa_manfaat_tahun + ' Thn') : '📅 Detail'"></span>
                                 </button>
                             </td>
                         </tr>

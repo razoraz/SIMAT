@@ -2,16 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AmortisasiAtbSetting;
 use App\Models\Astap;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AmortisasiAtbController extends Controller
 {
-    private const MASA_MANFAAT_TAHUN = 5;
-
     /**
-     * Tampilkan halaman Audit & Perhitungan Amortisasi Aset Tidak Berwujud (ATB / 1.5.3).
+     * Tampilkan halaman Audit & Perhitungan Amortisasi Aset Tidak Berwujud (ATB / 1.5.3 -> Akumulasi 1.5.5).
      */
     public function index(Request $request)
     {
@@ -21,6 +21,8 @@ class AmortisasiAtbController extends Controller
         $calcYear = $isAllYears ? (int) date('Y') : (int) $tahunParam;
         $selectedTw = $this->normalizeTriwulan((string) $request->query('triwulan', 'all'));
         $twInt = $selectedTw === 'all' ? null : (int) $selectedTw;
+
+        $settings = AmortisasiAtbSetting::ensureDefaults()->keyBy('kode_akumulasi');
 
         $allAtbs = Astap::with(['jenisAstap', 'registers'])
             ->where(function ($q) {
@@ -46,6 +48,23 @@ class AmortisasiAtbController extends Controller
             ->sortDesc()
             ->values()
             ->all();
+
+        // Inisialisasi 8 kelompok akun Akumulasi Amortisasi 1.5.5.01.01.01.001..008
+        $rekapMap = [];
+        foreach ($settings as $kodeAkum => $set) {
+            $rekapMap[$kodeAkum] = [
+                'kode_akumulasi'   => $kodeAkum,
+                'kode_aset_prefix' => $set->kode_aset_prefix,
+                'nama_jenis'       => $set->nama_jenis,
+                'persen_tahunan'   => (float) $set->persen_tahunan,
+                'jumlah_item'      => 0,
+                'nilai_perolehan'  => 0.0,
+                'akum_awal'        => 0.0,
+                'beban_tahun_ini'  => 0.0,
+                'akum_akhir'       => 0.0,
+                'nilai_buku'       => 0.0,
+            ];
+        }
 
         $rows = [];
         $totals = [
@@ -79,54 +98,71 @@ class AmortisasiAtbController extends Controller
                 continue;
             }
 
+            // Kode aset tetap memakai 1.5.3... (NIBAR tidak diubah); 1.5.5 hanya untuk akun akumulasi amortisasi
+            $kode108 = trim((string) ($a->kode_108 ?: ($a->jenisAstap?->sub_sub_rincian_objek ?: '1.5.3.01.01.08.001')));
+            $kodeAkum = AmortisasiAtbSetting::resolveKodeAkumulasi($kode108);
+            $setting = $settings->get($kodeAkum);
+            $namaJenisAkum = $setting?->nama_jenis ?? 'Akumulasi Amortisasi Aset Tak Berwujud Lainnya';
+            $ratePercent = max(0.0, min(100.0, (float) ($setting?->persen_tahunan ?? 5.0)));
+            $rateRatio = $ratePercent / 100.0;
+
             $saldoAwal = $thnPerolehan < $calcYear ? $val : 0.0;
             $penambahan = $thnPerolehan === $calcYear ? $val : 0.0;
             $pengurangan = ($isDeleted && ($deletedYear === null || $deletedYear === $calcYear)) ? $val : 0.0;
             $nilaiAkhir = max(0.0, $saldoAwal + $penambahan - $pengurangan);
 
             $umurBerjalan = max(0, $calcYear - $thnPerolehan);
-            $masihAktif = !$isDeleted && $umurBerjalan < self::MASA_MANFAAT_TAHUN;
 
-            // Akumulasi s.d. akhir tahun sebelumnya (garis lurus 5 tahun)
-            $akumAwal = $umurBerjalan > 0
-                ? round($val * min(1.0, $umurBerjalan / self::MASA_MANFAAT_TAHUN), 2)
-                : 0.0;
-
-            // Beban amortisasi tahun berjalan
-            $bebanTahunIni = $masihAktif ? round($nilaiAkhir / self::MASA_MANFAAT_TAHUN, 2) : 0.0;
-            $akumAkhir = min($nilaiAkhir, $akumAwal + $bebanTahunIni);
-            if ($isDeleted) {
-                $akumAkhir = 0.0;
-            }
-            $nilaiBuku = max(0.0, $nilaiAkhir - $akumAkhir);
-
-            $tahunKe = min(self::MASA_MANFAAT_TAHUN, $umurBerjalan + 1);
-            $sisaTahun = $isDeleted ? 0 : max(0, self::MASA_MANFAAT_TAHUN - $tahunKe);
-            $persenTeramortisasi = $nilaiAkhir > 0
-                ? min(100, (int) round(($akumAkhir / $nilaiAkhir) * 100))
-                : ($isDeleted ? 0 : 100);
-
-            $statusKey = $isDeleted ? 'deleted' : ($masihAktif ? 'aktif' : 'habis');
-
-            // Jadwal amortisasi 5 tahun untuk modal detail
             $jadwal = [];
-            $akumSim = 0.0;
-            $bebanTahunan = $val > 0 ? round($val / self::MASA_MANFAAT_TAHUN, 2) : 0.0;
-            for ($k = 1; $k <= self::MASA_MANFAAT_TAHUN; $k++) {
-                $thnJadwal = $thnPerolehan + ($k - 1);
-                $bebanK = ($k === self::MASA_MANFAAT_TAHUN) ? max(0.0, $val - $akumSim) : $bebanTahunan;
-                $akumSim += $bebanK;
-                $jadwal[] = [
-                    'tahun_ke'   => $k,
-                    'tahun'      => $thnJadwal,
-                    'beban'      => $bebanK,
-                    'akumulasi'  => $akumSim,
-                    'nilai_buku' => max(0.0, $val - $akumSim),
-                    'is_current' => ($thnJadwal === $calcYear),
-                ];
+            if ($rateRatio <= 0.0) {
+                $masaManfaatTahun = 0;
+                $akumAwal = 0.0;
+                $bebanTahunIni = 0.0;
+                $akumAkhir = 0.0;
+                $nilaiBuku = $nilaiAkhir;
+                $tahunKe = 0;
+                $sisaTahun = 0;
+                $persenTeramortisasi = 0;
+                $statusKey = $isDeleted ? 'deleted' : 'non_amortisasi';
+            } else {
+                $masaManfaatTahun = (int) ceil(100.0 / $ratePercent);
+                $akumAwal = $umurBerjalan > 0
+                    ? round($val * min(1.0, $umurBerjalan * $rateRatio), 2)
+                    : 0.0;
+
+                $masihAktif = !$isDeleted && $akumAwal < $nilaiAkhir;
+                $bebanTahunIni = $masihAktif
+                    ? round(min(max(0.0, $nilaiAkhir - $akumAwal), $nilaiAkhir * $rateRatio), 2)
+                    : 0.0;
+                $akumAkhir = $isDeleted ? 0.0 : min($nilaiAkhir, round($akumAwal + $bebanTahunIni, 2));
+                $nilaiBuku = max(0.0, round($nilaiAkhir - $akumAkhir, 2));
+
+                $tahunKe = min($masaManfaatTahun, $umurBerjalan + 1);
+                $sisaTahun = $isDeleted ? 0 : max(0, $masaManfaatTahun - $tahunKe);
+                $persenTeramortisasi = $nilaiAkhir > 0
+                    ? min(100, (int) round(($akumAkhir / $nilaiAkhir) * 100))
+                    : ($isDeleted ? 0 : 100);
+                $statusKey = $isDeleted ? 'deleted' : ($masihAktif ? 'aktif' : 'habis');
+
+                $akumSim = 0.0;
+                $bebanTahunan = $val > 0 ? round($val * $rateRatio, 2) : 0.0;
+                for ($k = 1; $k <= $masaManfaatTahun; $k++) {
+                    $thnJadwal = $thnPerolehan + ($k - 1);
+                    $bebanK = ($k === $masaManfaatTahun || ($akumSim + $bebanTahunan) >= $val)
+                        ? max(0.0, round($val - $akumSim, 2))
+                        : $bebanTahunan;
+                    $akumSim = round($akumSim + $bebanK, 2);
+                    $jadwal[] = [
+                        'tahun_ke'   => $k,
+                        'tahun'      => $thnJadwal,
+                        'beban'      => $bebanK,
+                        'akumulasi'  => $akumSim,
+                        'nilai_buku' => max(0.0, round($val - $akumSim, 2)),
+                        'is_current' => ($thnJadwal === $calcYear),
+                    ];
+                }
             }
 
-            $kode108 = trim((string) ($a->kode_108 ?: ($a->jenisAstap?->sub_sub_rincian_objek ?: '1.5.3.01.01.01.001')));
             $sumberLabel = match ($a->sumber_dana) {
                 'hibah'            => 'Hibah',
                 'mutasi_eksternal',
@@ -139,6 +175,10 @@ class AmortisasiAtbController extends Controller
                 'id'                   => $a->id,
                 'nama_barang'          => $a->nama_barang ?: 'Aset Tidak Berwujud',
                 'kode_108'             => $kode108,
+                'kode_akumulasi'       => $kodeAkum,
+                'nama_jenis_akum'      => $namaJenisAkum,
+                'persen_tahunan'       => $ratePercent,
+                'masa_manfaat_tahun'   => $masaManfaatTahun,
                 'tahun_perolehan'      => $thnPerolehan,
                 'triwulan'             => $a->triwulan ?: 'TW I',
                 'sumber_dana'          => $sumberLabel,
@@ -160,6 +200,15 @@ class AmortisasiAtbController extends Controller
                 'jadwal'               => $jadwal,
             ];
 
+            if (isset($rekapMap[$kodeAkum])) {
+                $rekapMap[$kodeAkum]['jumlah_item'] += 1;
+                $rekapMap[$kodeAkum]['nilai_perolehan'] += $nilaiAkhir;
+                $rekapMap[$kodeAkum]['akum_awal'] += $akumAwal;
+                $rekapMap[$kodeAkum]['beban_tahun_ini'] += $bebanTahunIni;
+                $rekapMap[$kodeAkum]['akum_akhir'] += $akumAkhir;
+                $rekapMap[$kodeAkum]['nilai_buku'] += $nilaiBuku;
+            }
+
             $totals['nilai_perolehan'] += $nilaiAkhir;
             $totals['saldo_awal'] += $saldoAwal;
             $totals['penambahan'] += $penambahan;
@@ -173,11 +222,39 @@ class AmortisasiAtbController extends Controller
         return view('pages.amortisasi_atb.index', [
             'rows'          => $rows,
             'totals'        => $totals,
+            'rekapPerJenis' => array_values($rekapMap),
             'tahunList'     => $tahunList,
             'selectedTahun' => $selectedTahun,
             'calcYear'      => $calcYear,
             'selectedTw'    => $selectedTw,
-            'masaManfaat'   => self::MASA_MANFAAT_TAHUN,
+        ]);
+    }
+
+    /**
+     * Simpan pengaturan persentase amortisasi tahunan per jenis akun Akumulasi 1.5.5.
+     */
+    public function updateRates(Request $request)
+    {
+        $validated = $request->validate([
+            'rates'                    => 'required|array|min:1',
+            'rates.*.kode_akumulasi'   => 'required|string|max:32',
+            'rates.*.persen_tahunan'   => 'required|numeric|min:0|max:100',
+        ]);
+
+        AmortisasiAtbSetting::ensureDefaults();
+
+        DB::transaction(function () use ($validated) {
+            foreach ($validated['rates'] as $item) {
+                AmortisasiAtbSetting::where('kode_akumulasi', $item['kode_akumulasi'])
+                    ->update([
+                        'persen_tahunan' => round((float) $item['persen_tahunan'], 2),
+                    ]);
+            }
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Tarif persentase akumulasi amortisasi per jenis 1.5.5 berhasil disimpan.',
         ]);
     }
 

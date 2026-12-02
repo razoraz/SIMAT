@@ -1,12 +1,25 @@
 <script>
     function amortisasiAtbApp() {
+        const rekapList = {{ Js::from($rekapPerJenis ?? []) }};
+        const initialRates = {};
+        rekapList.forEach(item => {
+            initialRates[item.kode_akumulasi] = Number(item.persen_tahunan ?? 5);
+        });
+
         return {
             rows: {{ Js::from($rows ?? []) }},
             totals: {{ Js::from($totals ?? []) }},
+            rekapPerJenis: rekapList,
+            rateInputs: initialRates,
             searchQuery: '',
             statusFilter: 'all',
+            jenisFilter: 'all',
             showJadwalModal: false,
+            showTarifModal: false,
             selectedRow: null,
+            isSavingRates: false,
+            rateSaveMsg: '',
+            rateSaveOk: true,
 
             get filteredRows() {
                 const q = (this.searchQuery || '').trim().toLowerCase();
@@ -14,9 +27,14 @@
                     if (this.statusFilter !== 'all' && r.status_key !== this.statusFilter) {
                         return false;
                     }
+                    if (this.jenisFilter !== 'all' && r.kode_akumulasi !== this.jenisFilter) {
+                        return false;
+                    }
                     if (!q) return true;
                     return String(r.nama_barang || '').toLowerCase().includes(q)
                         || String(r.kode_108 || '').toLowerCase().includes(q)
+                        || String(r.kode_akumulasi || '').toLowerCase().includes(q)
+                        || String(r.nama_jenis_akum || '').toLowerCase().includes(q)
                         || String(r.tahun_perolehan || '').toLowerCase().includes(q)
                         || String(r.sumber_dana || '').toLowerCase().includes(q);
                 });
@@ -39,9 +57,71 @@
                 });
             },
 
+            toggleJenisFilter(kodeAkum) {
+                this.jenisFilter = (this.jenisFilter === kodeAkum) ? 'all' : kodeAkum;
+            },
+
+            setAllRates(val) {
+                Object.keys(this.rateInputs).forEach(k => {
+                    this.rateInputs[k] = Number(val);
+                });
+            },
+
+            async saveRates() {
+                if (this.isSavingRates) return;
+                this.isSavingRates = true;
+                this.rateSaveMsg = '';
+
+                const payload = Object.keys(this.rateInputs).map(k => ({
+                    kode_akumulasi: k,
+                    persen_tahunan: Math.max(0, Math.min(100, Number(this.rateInputs[k] || 0)))
+                }));
+
+                try {
+                    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                    const res = await fetch('{{ route('amortisasi_atb.update_rates') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': token,
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({ rates: payload })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.message || 'Gagal menyimpan tarif amortisasi.');
+                    }
+                    this.rateSaveOk = true;
+                    this.rateSaveMsg = data.message || 'Tarif berhasil disimpan. Memuat ulang perhitungan...';
+                    setTimeout(() => window.location.reload(), 450);
+                } catch (err) {
+                    this.rateSaveOk = false;
+                    this.rateSaveMsg = err.message || 'Terjadi kesalahan saat menyimpan tarif.';
+                } finally {
+                    this.isSavingRates = false;
+                }
+            },
+
             formatRp(val) {
                 const num = Number(val || 0);
                 return 'Rp ' + Math.round(num).toLocaleString('id-ID');
+            },
+
+            openTarifModal() {
+                this.rateSaveMsg = '';
+                (this.rekapPerJenis || []).forEach(item => {
+                    this.rateInputs[item.kode_akumulasi] = Number(item.persen_tahunan ?? 5);
+                });
+                this.showTarifModal = true;
+            },
+
+            closeTarifModal() {
+                this.showTarifModal = false;
+                this.rateSaveMsg = '';
+                (this.rekapPerJenis || []).forEach(item => {
+                    this.rateInputs[item.kode_akumulasi] = Number(item.persen_tahunan ?? 5);
+                });
             },
 
             openJadwalModal(row) {

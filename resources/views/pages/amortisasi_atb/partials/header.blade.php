@@ -68,10 +68,10 @@
                     <span class="truncate sm:whitespace-normal">Amortisasi Aset Tidak Berwujud</span>
                 </span>
                 <span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-slate-800/80 text-slate-300 border border-slate-700">
-                    Akun 1.5.3 • Masa Manfaat {{ $masaManfaat }} Tahun
+                    Aset 1.5.3 • Akumulasi 1.5.5
                 </span>
                 <span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
-                    Metode Garis Lurus
+                    Tarif Garis Lurus per Jenis
                 </span>
             </div>
 
@@ -80,7 +80,7 @@
                 <span>Amortisasi Aset Tidak Berwujud (ATB)</span>
             </h1>
             <p class="atb-desc text-xs text-slate-400 max-w-3xl leading-relaxed break-words">
-                Perhitungan akumulasi amortisasi, beban tahun berjalan (<code class="text-indigo-300 font-mono">Nilai Perolehan ÷ {{ $masaManfaat }}</code>), sisa masa manfaat, dan nilai buku bersih seluruh perangkat lunak, lisensi, maupun aset tidak berwujud RSUD dr. H. Koesnandi.
+                Perhitungan akumulasi amortisasi per kelompok akun <code class="text-cyan-300 font-mono">1.5.5</code> (<code class="text-indigo-300 font-mono">Nilai Perolehan × Tarif %</code>), beban tahun berjalan, dan nilai buku bersih seluruh aset tidak berwujud (<code class="text-cyan-300 font-mono">1.5.3</code>) RSUD dr. H. Koesnandi.
             </p>
         </div>
 
@@ -112,12 +112,6 @@
                     </select>
                 </div>
             </form>
-
-            <a href="{{ route('astap.export_lampiran_atb', ['tahun' => $selectedTahun, 'triwulan' => $selectedTw === 'all' ? 'all' : 'TW ' . $selectedTw]) }}"
-               class="px-4 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-xs font-bold text-emerald-300 hover:text-emerald-200 transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer active:scale-95 whitespace-nowrap shrink-0">
-                <span>📥</span>
-                <span>Ekspor Lampiran ATB (.xlsx)</span>
-            </a>
         </div>
     </div>
 </div>

@@ -62,7 +62,7 @@
             Rp {{ number_format($totals['beban_tahun_ini'], 0, ',', '.') }}
         </div>
         <p class="text-[11px] text-slate-400 mt-1 truncate">
-            Garis lurus {{ $masaManfaat }} tahun (20% per tahun aktif)
+            Garis lurus sesuai tarif % per jenis 1.5.5
         </p>
     </div>
 
