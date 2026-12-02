@@ -1,6 +1,49 @@
+<style>
+    @media (max-width: 639px) {
+        .simat-imp-banner {
+            text-align: center !important;
+        }
+        .simat-info-popover,
+        .simat-notif-popover {
+            position: fixed !important;
+            left: 0.75rem !important;
+            right: 0.75rem !important;
+            top: 4.25rem !important;
+            width: auto !important;
+            max-width: none !important;
+            margin-top: 0 !important;
+            max-height: calc(100vh - 5rem) !important;
+            overflow-y: auto !important;
+        }
+    }
+    @media (min-width: 640px) {
+        .simat-imp-banner {
+            text-align: left !important;
+        }
+        .simat-info-popover {
+            position: absolute !important;
+            left: auto !important;
+            right: 0 !important;
+            top: 100% !important;
+            width: 20rem !important;
+            max-width: calc(100vw - 2rem) !important;
+            margin-top: 0.5rem !important;
+        }
+        .simat-notif-popover {
+            position: absolute !important;
+            left: auto !important;
+            right: 0 !important;
+            top: 100% !important;
+            width: 440px !important;
+            max-width: calc(100vw - 2rem) !important;
+            margin-top: 0.5rem !important;
+        }
+    }
+</style>
+
 @if(session()->has('impersonator_id'))
     <!-- Impersonation Floating Dock Banner -->
-    <div class="bg-gradient-to-r from-amber-600 via-rose-600 to-amber-700 text-white px-4 py-2 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-xs font-bold shadow-2xl z-[9999] sticky top-0 border-b border-rose-400/40">
+    <div class="simat-imp-banner bg-gradient-to-r from-amber-600 via-rose-600 to-amber-700 text-white px-4 py-2 flex flex-col sm:flex-row items-center justify-between gap-2 text-center text-xs font-bold shadow-2xl z-[9999] sticky top-0 border-b border-rose-400/40">
         <div class="flex items-center justify-center sm:justify-start space-x-2.5 min-w-0">
             <span class="text-base animate-pulse shrink-0">👁️</span>
             <div class="min-w-0">
@@ -78,7 +121,7 @@
                  x-transition:leave="transition ease-in duration-150 transform opacity-100 scale-100"
                  x-transition:leave-start="opacity-100 scale-100"
                  x-transition:leave-end="opacity-0 scale-95"
-                 class="fixed inset-x-3 top-16 sm:inset-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-80 bg-slate-900/95 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl p-4 z-50 pointer-events-auto">
+                 class="simat-info-popover bg-slate-900/95 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl p-4 z-50 pointer-events-auto">
                 <div class="flex items-center space-x-2.5 mb-2.5 pb-2 border-b border-slate-800">
                     <div class="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center text-sm shrink-0">
                         {{ $currentGuide['icon'] ?? '🧭' }}
@@ -193,7 +236,7 @@
                  x-transition:leave="transition ease-in duration-150 transform opacity-100 scale-100"
                  x-transition:leave-start="opacity-100 scale-100"
                  x-transition:leave-end="opacity-0 scale-95"
-                 class="fixed inset-x-3 top-16 sm:inset-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-[440px] max-w-[calc(100vw-1.5rem)] bg-slate-900/95 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl overflow-hidden z-50">
+                 class="simat-notif-popover bg-slate-900/95 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl overflow-hidden z-50">
                 
                 <!-- Header Notifikasi -->
                 <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">

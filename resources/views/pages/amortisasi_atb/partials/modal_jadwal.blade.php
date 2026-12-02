@@ -16,7 +16,7 @@
             <template x-if="selectedRow">
                 <div class="flex flex-col min-h-0 flex-1">
                     <!-- Pinned Header -->
-                    <div class="px-5 pt-5 pb-4 sm:px-7 sm:pt-6 border-b border-slate-800/80 flex items-start justify-between gap-3 shrink-0">
+                    <div class="px-5 py-4 sm:px-6 border-b border-slate-800/80 flex items-start justify-between gap-3 shrink-0">
                         <div class="min-w-0 flex-1">
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 inline-block max-w-full">
                                 JADWAL AMORTISASI GARIS LURUS ({{ $masaManfaat }} TAHUN)
@@ -29,7 +29,7 @@
                     </div>
 
                     <!-- Scrollable Body -->
-                    <div class="px-5 py-4 sm:px-7 overflow-y-auto flex-1 space-y-3 custom-scrollbar">
+                    <div class="px-5 py-4 sm:px-6 overflow-y-auto flex-1 space-y-3 custom-scrollbar">
                         <div class="flex sm:hidden items-center justify-between text-[10px] text-slate-400 px-1">
                             <span class="flex items-center gap-1"><span>👉</span><span>Geser tabel untuk melihat nilai</span></span>
                             <span class="font-mono text-slate-500">5 Tahun</span>
@@ -64,7 +64,7 @@
                     </div>
 
                     <!-- Pinned Footer -->
-                    <div class="px-5 pb-5 sm:px-7 sm:pb-6 pt-3 border-t border-slate-800 flex justify-end shrink-0">
+                    <div class="px-5 py-4 sm:px-6 border-t border-slate-800 flex justify-end shrink-0">
                         <button type="button" @click="showJadwalModal = false"
                                 class="w-full sm:w-auto px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700 cursor-pointer">
                             Tutup

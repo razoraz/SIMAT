@@ -289,7 +289,14 @@
             </div>
 
             {{-- Footer Modal --}}
-            <div class="px-4 sm:px-5 py-3 border-t border-slate-800/80 bg-slate-950/60 flex flex-col-reverse sm:flex-row items-center justify-between gap-2.5 text-[11px] text-slate-500 shrink-0 text-center sm:text-left">
+            <style>
+                @media (min-width: 640px) {
+                    .help-modal-footer {
+                        text-align: left !important;
+                    }
+                }
+            </style>
+            <div class="help-modal-footer px-4 sm:px-5 py-3 border-t border-slate-800/80 bg-slate-950/60 flex flex-col-reverse sm:flex-row items-center justify-between gap-2.5 text-[11px] text-slate-500 shrink-0 text-center">
                 <span>A-SIMAT RSUD Dr. H. Koesnandi Bondowoso</span>
                 <button type="button"
                         @click="closeHelpModal()"

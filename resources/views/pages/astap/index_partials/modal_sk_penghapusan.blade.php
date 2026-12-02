@@ -25,6 +25,17 @@
             <!-- Top Accent Strip -->
             <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-rose-500 via-amber-500 to-rose-600"></div>
 
+            <style>
+                .sk-asset-info {
+                    min-width: 12rem;
+                }
+                @media (min-width: 640px) {
+                    .sk-modal-footer {
+                        text-align: left !important;
+                    }
+                }
+            </style>
+
             <!-- Header -->
             <div class="flex items-start justify-between gap-3 pt-1 shrink-0">
                 <div class="flex items-start gap-3.5 min-w-0">
@@ -84,7 +95,7 @@
                                 :class="isSkAssetSelected(asset.id)
                                     ? 'bg-rose-500/15 border-l-4 border-l-rose-500'
                                     : 'hover:bg-slate-900/90'">
-                                <div class="flex items-center gap-2.5 min-w-0 flex-1 basis-56">
+                                <div class="sk-asset-info flex items-center gap-2.5 min-w-0 flex-1">
                                     <span class="w-4 h-4 rounded flex items-center justify-center text-[10px] font-bold shrink-0 border"
                                         :class="isSkAssetSelected(asset.id) ? 'bg-rose-500 border-rose-400 text-white' : 'bg-slate-900 border-slate-700 text-transparent'">✓</span>
                                     <div class="min-w-0 flex-1">
@@ -94,7 +105,7 @@
                                             <span class="text-[10px] font-mono text-slate-400" x-text="asset.kode_barang || asset.kode_108 || '-'"></span>
                                             <span class="text-[10px] text-slate-500" x-text="'• T.A. ' + (asset.tahun_perolehan || '-')"></span>
                                         </div>
-                                        <p class="text-xs font-bold text-white break-words sm:truncate mt-0.5" x-text="asset.nama_barang || 'Aset Tetap'"></p>
+                                        <p class="text-xs font-bold text-white break-words mt-0.5" x-text="asset.nama_barang || 'Aset Tetap'"></p>
                                     </div>
                                 </div>
                                 <div class="text-right shrink-0 ml-auto">
@@ -215,7 +226,7 @@
             </div>
 
             <!-- Footer -->
-            <div class="pt-3 border-t border-slate-800/90 flex flex-col sm:flex-row items-center justify-between gap-2.5 shrink-0 text-center sm:text-left">
+            <div class="sk-modal-footer pt-3 border-t border-slate-800/90 flex flex-col sm:flex-row items-center justify-between gap-2.5 shrink-0 text-center">
                 <div class="text-[11px] text-slate-400">
                     <span x-show="skSelectedItems.length > 0">
                         Siap proses <strong class="text-white" x-text="skSelectedItems.length"></strong> barang

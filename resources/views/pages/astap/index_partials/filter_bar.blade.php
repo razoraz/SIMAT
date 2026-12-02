@@ -13,7 +13,17 @@
                         <button type="button" x-show="searchQuery" @click="searchQuery = ''" class="absolute right-3.5 top-2.5 sm:top-3 text-slate-500 hover:text-white text-xs font-bold">&times;</button>
                     </div>
 
-                    <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2 w-full sm:w-auto shrink-0">
+                    <style>
+                        .astap-filter-controls {
+                            justify-content: center;
+                        }
+                        @media (min-width: 640px) {
+                            .astap-filter-controls {
+                                justify-content: flex-end;
+                            }
+                        }
+                    </style>
+                    <div class="astap-filter-controls flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
                         <span class="w-full sm:w-auto px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-slate-950 border border-slate-800 text-[10.5px] sm:text-[11px] font-semibold text-slate-300 text-center">
                             Menampilkan <span class="text-emerald-400 font-bold" x-text="filteredAstaps.length"></span> dari <span class="text-white font-bold" x-text="astaps.length"></span> Data
                         </span>
