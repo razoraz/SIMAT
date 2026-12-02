@@ -44,7 +44,7 @@
                                 {{ $roleInfo['title'] }}
                             </span>
                         </div>
-                        <h3 class="text-base sm:text-lg font-extrabold text-white leading-snug truncate" x-text="guide.title || 'Pusat Bantuan SIMAT-RK'"></h3>
+                        <h3 class="text-base sm:text-lg font-extrabold text-white leading-snug break-words" x-text="guide.title || 'Pusat Bantuan SIMAT-RK'"></h3>
                         <p class="text-[11px] text-slate-400 mt-0.5">Panduan kegunaan halaman, arti tombol aksi, alur kerja &amp; hak akses pengguna</p>
                     </div>
                 </div>
@@ -60,8 +60,8 @@
             </div>
 
             {{-- Navigasi 3 Tab + Search Bar --}}
-            <div class="px-5 py-3 border-b border-slate-800/80 bg-slate-950/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
-                <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
+            <div class="px-4 sm:px-5 py-3 border-b border-slate-800/80 bg-slate-950/50 flex flex-col md:flex-row md:items-center justify-between gap-2.5 shrink-0">
+                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
                     <button type="button"
                             @click="activeTab = 'page'; helpSearch = ''"
                             class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer"
@@ -136,7 +136,7 @@
 
                     {{-- 2. Daftar Fungsi Tombol & Elemen Aksi --}}
                     <div class="space-y-2.5">
-                        <div class="flex items-center justify-between">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
                             <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
                                 <span>🎛️</span>
                                 <span>Fungsi Tombol &amp; Fitur di Halaman Ini</span>
@@ -289,11 +289,11 @@
             </div>
 
             {{-- Footer Modal --}}
-            <div class="px-5 py-3 border-t border-slate-800/80 bg-slate-950/60 flex items-center justify-between text-[11px] text-slate-500 shrink-0">
+            <div class="px-4 sm:px-5 py-3 border-t border-slate-800/80 bg-slate-950/60 flex flex-col-reverse sm:flex-row items-center justify-between gap-2.5 text-[11px] text-slate-500 shrink-0 text-center sm:text-left">
                 <span>A-SIMAT RSUD Dr. H. Koesnandi Bondowoso</span>
                 <button type="button"
                         @click="closeHelpModal()"
-                        class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700 transition-all cursor-pointer">
+                        class="w-full sm:w-auto px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700 transition-all cursor-pointer">
                     Mengerti, Tutup
                 </button>
             </div>

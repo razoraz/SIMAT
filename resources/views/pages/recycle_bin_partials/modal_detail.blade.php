@@ -1145,7 +1145,7 @@
                                 </span>
                                 <template x-for="(brg, bIdx) in (selectedItem.items || [])" :key="brg.astap_id + '_' + bIdx">
                                     <div class="p-3.5 rounded-2xl bg-slate-950/85 border border-slate-800 space-y-2.5">
-                                        <div class="flex items-start justify-between gap-3 flex-wrap">
+                                        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
                                             <div class="min-w-0">
                                                 <div class="flex items-center gap-2 flex-wrap">
                                                     <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"
@@ -1153,9 +1153,9 @@
                                                     <span class="text-[10px] font-mono text-slate-400" x-text="brg.kode_108 || '-'"></span>
                                                     <span class="text-[10px] text-slate-500" x-text="'• T.A. ' + (brg.tahun || '-')"></span>
                                                 </div>
-                                                <h4 class="text-sm font-bold text-white mt-1" x-text="brg.nama_barang"></h4>
+                                                <h4 class="text-sm font-bold text-white mt-1 break-words" x-text="brg.nama_barang"></h4>
                                             </div>
-                                            <div class="text-right shrink-0">
+                                            <div class="text-left sm:text-right shrink-0">
                                                 <span class="font-mono font-bold text-amber-300 text-xs block" x-text="brg.nilai_formatted"></span>
                                                 <span class="text-[10px] text-slate-400 block" x-text="(brg.unit_count || 0) + ' Unit (' + (brg.mode === 'full' ? 'Penuh' : 'Parsial') + ')'"></span>
                                             </div>
@@ -1165,19 +1165,19 @@
                                             <table class="w-full text-left text-[11px]">
                                                 <thead>
                                                     <tr class="bg-slate-900/90 text-[10px] font-mono text-slate-400 border-b border-slate-800">
-                                                        <th class="px-3 py-2">No</th>
-                                                        <th class="px-3 py-2">NIBAR</th>
-                                                        <th class="px-3 py-2">Ruangan / Penempatan</th>
-                                                        <th class="px-3 py-2">Kondisi</th>
+                                                        <th class="px-3 py-2 whitespace-nowrap">No</th>
+                                                        <th class="px-3 py-2 whitespace-nowrap">NIBAR</th>
+                                                        <th class="px-3 py-2 whitespace-nowrap">Ruangan / Penempatan</th>
+                                                        <th class="px-3 py-2 whitespace-nowrap">Kondisi</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody class="divide-y divide-slate-800/60">
                                                     <template x-for="reg in (brg.registers || [])" :key="reg.id">
                                                         <tr>
-                                                            <td class="px-3 py-1.5 font-mono text-slate-400" x-text="reg.no"></td>
-                                                            <td class="px-3 py-1.5 font-mono font-bold text-cyan-300" x-text="reg.nibar"></td>
-                                                            <td class="px-3 py-1.5 text-slate-300" x-text="reg.ruang"></td>
-                                                            <td class="px-3 py-1.5 text-slate-300" x-text="reg.kondisi"></td>
+                                                            <td class="px-3 py-1.5 font-mono text-slate-400 whitespace-nowrap" x-text="reg.no"></td>
+                                                            <td class="px-3 py-1.5 font-mono font-bold text-cyan-300 whitespace-nowrap" x-text="reg.nibar"></td>
+                                                            <td class="px-3 py-1.5 text-slate-300 whitespace-nowrap" x-text="reg.ruang"></td>
+                                                            <td class="px-3 py-1.5 text-slate-300 whitespace-nowrap" x-text="reg.kondisi"></td>
                                                         </tr>
                                                     </template>
                                                 </tbody>

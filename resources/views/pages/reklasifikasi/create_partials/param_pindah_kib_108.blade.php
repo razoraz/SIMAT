@@ -3,18 +3,18 @@
                  x-transition.duration.200ms
                  class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-4">
                 
-                <div class="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+                <div class="flex items-center justify-between flex-wrap gap-2 border-b border-slate-800/80 pb-2.5">
                     <span class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
                         <span>🎯</span> 3. Klasifikasi &amp; Rekening Tujuan PMDN 108
                     </span>
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 shrink-0">
                         Hierarki 108
                     </span>
                 </div>
 
                 <!-- Tingkat 1: KIB Tujuan -->
                 <div class="space-y-1.5">
-                    <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
                         <label class="block text-[11px] font-bold text-slate-300 uppercase tracking-wider">
                             Tingkat 1: Pilih Kelompok / KIB Tujuan <span class="text-rose-400">*</span>
                         </label>
