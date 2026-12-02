@@ -372,7 +372,7 @@
                     @endif
 
                     <!-- 5. Kelola Belanja Barang (Instalasi Perbekalan / Gudang) -->
-                    @if ($role === 'master_admin' || $user?->canAccess('astap') || $user?->canAccess('master_data'))
+                    @if ($role === 'master_admin' || $user?->canDo('astap', 'belanja_barang'))
                         <a href="{{ route('master.belanja_barang') }}" @click="if (isMobile) sidebarOpen = false"
                             class="group flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all hover:translate-x-1 duration-150 {{ $isBelanjaBarangActive ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30 shadow-sm' : 'text-slate-400 hover:text-white hover:bg-slate-800/50' }}">
                             <svg class="w-3.5 h-3.5 shrink-0 transition-colors {{ $isBelanjaBarangActive ? 'text-cyan-400' : 'text-slate-500 group-hover:text-cyan-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -490,7 +490,7 @@
         @endif
 
         <!-- SECTION 4: AUDIT & PEMULIHAN (Unified Cyan Theme) -->
-        @if ($role === 'master_admin' || ($role === 'admin' && ($user?->canAccess('astap') || $user?->canAccess('recycle_bin'))))
+        @if ($role === 'master_admin' || ($role === 'admin' && ($user?->canAccess('audit_laporan') || $user?->canAccess('recycle_bin'))))
             <div class="space-y-1">
                 <button type="button" @click="activeSection = (activeSection === 'pemulihan' ? null : 'pemulihan')"
                     :aria-expanded="activeSection === 'pemulihan'"
@@ -523,7 +523,7 @@
                         <div class="sidebar-accordion-content pl-3.5 pr-1 py-1 space-y-1 border-l-2 border-slate-800/90 ml-4 my-1">
                     
                     <!-- 1. Rekon Belanja Modal (RMB) -->
-                    @if ($role === 'master_admin' || $user?->canAccess('astap'))
+                    @if ($role === 'master_admin' || $user?->canDo('audit_laporan', 'rmb'))
                         <a href="{{ route('rmb.index') }}" @click="if (isMobile) sidebarOpen = false"
                             class="group flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all hover:translate-x-1 duration-150 {{ $isRmbActive ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30 shadow-sm' : 'text-slate-400 hover:text-white hover:bg-slate-800/50' }}">
                             <svg class="w-3.5 h-3.5 shrink-0 transition-colors {{ $isRmbActive ? 'text-cyan-400' : 'text-slate-500 group-hover:text-cyan-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -535,7 +535,7 @@
                     @endif
 
                     <!-- 2. Audit Koreksi Nilai BMD -->
-                    @if ($role === 'master_admin' || $user?->canAccess('astap'))
+                    @if ($role === 'master_admin' || $user?->canDo('audit_laporan', 'audit_koreksi'))
                         <a href="{{ route('audit_koreksi.index') }}" @click="if (isMobile) sidebarOpen = false"
                             class="group flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all hover:translate-x-1 duration-150 {{ $isAuditKoreksiActive ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30 shadow-sm' : 'text-slate-400 hover:text-white hover:bg-slate-800/50' }}">
                             <svg class="w-3.5 h-3.5 shrink-0 transition-colors {{ $isAuditKoreksiActive ? 'text-cyan-400' : 'text-slate-500 group-hover:text-cyan-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -547,7 +547,7 @@
                     @endif
 
                     <!-- 2b. Amortisasi ATB -->
-                    @if ($role === 'master_admin' || $user?->canAccess('astap'))
+                    @if ($role === 'master_admin' || $user?->canDo('audit_laporan', 'amortisasi_atb'))
                         <a href="{{ route('amortisasi_atb.index') }}" @click="if (isMobile) sidebarOpen = false"
                             class="group flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all hover:translate-x-1 duration-150 {{ $isAmortisasiAtbActive ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30 shadow-sm' : 'text-slate-400 hover:text-white hover:bg-slate-800/50' }}">
                             <svg class="w-3.5 h-3.5 shrink-0 transition-colors {{ $isAmortisasiAtbActive ? 'text-cyan-400' : 'text-slate-500 group-hover:text-cyan-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">

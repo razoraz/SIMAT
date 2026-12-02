@@ -103,10 +103,9 @@
                                             <template x-if="isDetailModEnabled(key) && getDetailModActions(key).length > 0">
                                                 <div class="flex flex-wrap gap-1 mt-2 pt-2 border-t border-cyan-500/10">
                                                     <template x-for="actKey in getDetailModActions(key)" :key="actKey">
-                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[9px] font-medium"
-                                                              :class="perm.actions[actKey]?.critical ? 'bg-rose-500/10 text-rose-300 border border-rose-500/30' : 'bg-cyan-500/10 text-cyan-300 border border-cyan-500/20'"
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[9px] font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/20"
                                                               :title="perm.actions[actKey]?.desc || ''">
-                                                            <span class="mr-1" x-text="perm.actions[actKey]?.critical ? '⚠️' : '✓'"></span>
+                                                            <span class="mr-1">✓</span>
                                                             <span x-text="perm.actions[actKey]?.label || actKey"></span>
                                                         </span>
                                                     </template>
