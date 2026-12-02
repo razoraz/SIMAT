@@ -107,25 +107,31 @@ class User extends Authenticatable
                 'reklas' => [
                     'label' => 'Reklasifikasi Aset Tetap',
                     'desc' => 'Proses pemindahan antar akun/kode 108 (KDP, reklas masuk/keluar)',
-                    'critical' => true,
+                    'critical' => false,
                     'default' => false,
                 ],
                 'hibah' => [
                     'label' => 'Kelola Hibah Aset Tetap',
                     'desc' => 'Pencatatan dan verifikasi perolehan aset dari pihak hibah',
-                    'critical' => true,
+                    'critical' => false,
                     'default' => false,
                 ],
                 'kemitraan' => [
                     'label' => 'Kelola Kemitraan (KSO / Sewa)',
                     'desc' => 'Pencatatan kerja sama pemanfaatan dan sewa aset akun 1.5.2',
-                    'critical' => true,
+                    'critical' => false,
                     'default' => false,
+                ],
+                'belanja_barang' => [
+                    'label' => 'Kelola Belanja Barang (5.1.02)',
+                    'desc' => 'Input faktur perbekalan/belanja barang operasional ruangan & cetak BAST',
+                    'critical' => false,
+                    'default' => true,
                 ],
                 'tte' => [
                     'label' => 'Tanda Tangan Elektronik (BSrE)',
                     'desc' => 'Otorisasi verifikasi TTE digital bersertifikat BSrE pada dokumen aset',
-                    'critical' => true,
+                    'critical' => false,
                     'default' => false,
                 ],
             ],
@@ -189,7 +195,7 @@ class User extends Authenticatable
                 'tte' => [
                     'label' => 'TTE Digital BSrE BAST',
                     'desc' => 'Melakukan penandatanganan elektronik resmi pada lembar BAST',
-                    'critical' => true,
+                    'critical' => false,
                     'default' => false,
                 ],
                 'cetak' => [
@@ -227,13 +233,13 @@ class User extends Authenticatable
                 'eksternal' => [
                     'label' => 'Kelola Mutasi Eksternal (Antar-OPD)',
                     'desc' => 'Memproses hibah/mutasi keluar & masuk dengan SKPD luar RSUD',
-                    'critical' => true,
+                    'critical' => false,
                     'default' => false,
                 ],
                 'approve' => [
                     'label' => 'Persetujuan / Validasi Mutasi',
                     'desc' => 'Menyetujui permohonan mutasi aset sebelum status diperbarui',
-                    'critical' => true,
+                    'critical' => false,
                     'default' => false,
                 ],
                 'cetak' => [
@@ -309,7 +315,7 @@ class User extends Authenticatable
                 'jenis_astap' => [
                     'label' => 'Kelola Jenis ASTAP & Kode 108',
                     'desc' => 'Menambah atau memodifikasi tabel mapping Klasifikasi Kode 108',
-                    'critical' => true,
+                    'critical' => false,
                     'default' => false,
                 ],
             ],
@@ -335,7 +341,7 @@ class User extends Authenticatable
                 'edit' => [
                     'label' => 'Ubah Data & Hak Akses User',
                     'desc' => 'Memperbarui profil pegawai dan konfigurasi wewenang akun',
-                    'critical' => true,
+                    'critical' => false,
                     'default' => false,
                 ],
                 'delete' => [
@@ -369,6 +375,32 @@ class User extends Authenticatable
                     'desc' => 'Menghapus data secara permanen dari basis data sistem secara mutlak',
                     'critical' => true,
                     'default' => false,
+                ],
+            ],
+        ],
+        'audit_laporan' => [
+            'label' => 'Audit & Pelaporan BMD',
+            'icon' => '📊',
+            'color' => 'cyan',
+            'description' => 'Rekonsiliasi Belanja Modal (RMB), Audit Koreksi Nilai BMD, dan Amortisasi ATB',
+            'actions' => [
+                'rmb' => [
+                    'label' => 'Rekon Belanja Modal (RMB)',
+                    'desc' => 'Melihat kertas kerja 17 kolom RMB & ekspor laporan rekonsiliasi BPKAD',
+                    'critical' => false,
+                    'default' => true,
+                ],
+                'audit_koreksi' => [
+                    'label' => 'Audit Koreksi Nilai BMD',
+                    'desc' => 'Melihat jejak audit koreksi nilai aset & ekspor laporan koreksi',
+                    'critical' => false,
+                    'default' => true,
+                ],
+                'amortisasi_atb' => [
+                    'label' => 'Amortisasi ATB',
+                    'desc' => 'Melihat perhitungan akumulasi, beban, & nilai buku Aset Tidak Berwujud',
+                    'critical' => false,
+                    'default' => true,
                 ],
             ],
         ],
@@ -449,14 +481,16 @@ class User extends Authenticatable
                     break;
 
                 case 'keuangan_legal':
-                    $isAllowed = in_array($modKey, ['astap', 'bast', 'mutasi']);
+                    $isAllowed = in_array($modKey, ['astap', 'bast', 'mutasi', 'audit_laporan']);
                     $actions = [];
                     if ($modKey === 'astap') {
-                        $actions = ['view', 'export', 'reklas', 'hibah', 'kemitraan', 'tte'];
+                        $actions = ['view', 'export', 'reklas', 'hibah', 'kemitraan', 'belanja_barang', 'tte'];
                     } elseif ($modKey === 'bast') {
                         $actions = ['view', 'create', 'tte', 'cetak'];
                     } elseif ($modKey === 'mutasi') {
                         $actions = ['view', 'internal', 'eksternal', 'approve', 'cetak'];
+                    } elseif ($modKey === 'audit_laporan') {
+                        $actions = ['rmb', 'audit_koreksi', 'amortisasi_atb'];
                     }
                     $result[$modKey] = [
                         'enabled' => $isAllowed,
@@ -468,7 +502,7 @@ class User extends Authenticatable
                     $isAllowed = in_array($modKey, ['astap', 'distribusi']);
                     $actions = [];
                     if ($modKey === 'astap') {
-                        $actions = ['view', 'create', 'edit', 'export', 'qr'];
+                        $actions = ['view', 'create', 'edit', 'export', 'qr', 'belanja_barang'];
                     } elseif ($modKey === 'distribusi') {
                         $actions = ['view', 'create', 'konfirmasi', 'cetak'];
                     }
@@ -481,11 +515,15 @@ class User extends Authenticatable
                 case 'auditor':
                     // Read only untuk seluruh modul
                     $actions = [];
-                    if (isset($modDef['actions']['view'])) {
-                        $actions[] = 'view';
-                    }
-                    if (isset($modDef['actions']['export'])) {
-                        $actions[] = 'export';
+                    if ($modKey === 'audit_laporan') {
+                        $actions = ['rmb', 'audit_koreksi', 'amortisasi_atb'];
+                    } else {
+                        if (isset($modDef['actions']['view'])) {
+                            $actions[] = 'view';
+                        }
+                        if (isset($modDef['actions']['export'])) {
+                            $actions[] = 'export';
+                        }
                     }
                     $result[$modKey] = [
                         'enabled' => true,

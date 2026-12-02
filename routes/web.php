@@ -331,16 +331,20 @@ Route::middleware('auth')->group(function () {
     Route::delete('/recycle-bin/{module}/{id}/force-delete',       [RecycleBinController::class, 'forceDelete'])->name('recycle_bin.force_delete')->middleware('module:recycle_bin.force_delete');
 
     // 4c. Rekonsiliasi Belanja Modal (RMB) - Format Resmi BPKAD
-    Route::get('/audit-pemulihan/rmb', [\App\Http\Controllers\RmbController::class, 'index'])->name('rmb.index');
-    Route::get('/audit-pemulihan/rmb/data', [\App\Http\Controllers\RmbController::class, 'jsonData'])->name('rmb.data');
+    Route::middleware('module:audit_laporan.rmb')->group(function () {
+        Route::get('/audit-pemulihan/rmb', [\App\Http\Controllers\RmbController::class, 'index'])->name('rmb.index');
+        Route::get('/audit-pemulihan/rmb/data', [\App\Http\Controllers\RmbController::class, 'jsonData'])->name('rmb.data');
+    });
 
     // 4d. Audit & Ledger Koreksi Nilai BMD (Biasa, LKD, Manset)
-    Route::get('/audit-pemulihan/koreksi', [\App\Http\Controllers\AuditKoreksiController::class, 'index'])->name('audit_koreksi.index');
-    Route::get('/audit-pemulihan/koreksi/export', [\App\Http\Controllers\AuditKoreksiController::class, 'export'])->name('audit_koreksi.export');
-    Route::get('/audit-pemulihan/koreksi/{id}', [\App\Http\Controllers\AuditKoreksiController::class, 'show'])->name('audit_koreksi.show');
+    Route::middleware('module:audit_laporan.audit_koreksi')->group(function () {
+        Route::get('/audit-pemulihan/koreksi', [\App\Http\Controllers\AuditKoreksiController::class, 'index'])->name('audit_koreksi.index');
+        Route::get('/audit-pemulihan/koreksi/export', [\App\Http\Controllers\AuditKoreksiController::class, 'export'])->name('audit_koreksi.export');
+        Route::get('/audit-pemulihan/koreksi/{id}', [\App\Http\Controllers\AuditKoreksiController::class, 'show'])->name('audit_koreksi.show');
+    });
 
     // 4e. Amortisasi Aset Tidak Berwujud (ATB / Kode 1.5.3)
-    Route::get('/audit-pemulihan/amortisasi-atb', [\App\Http\Controllers\AmortisasiAtbController::class, 'index'])->name('amortisasi_atb.index');
+    Route::get('/audit-pemulihan/amortisasi-atb', [\App\Http\Controllers\AmortisasiAtbController::class, 'index'])->name('amortisasi_atb.index')->middleware('module:audit_laporan.amortisasi_atb');
 
     // 5. Unit & Paviliun Index
     Route::get('/unit-paviliun', [UnitController::class, 'index'])->name('unit.index')->middleware('module:unit');
@@ -440,16 +444,18 @@ Route::middleware('auth')->group(function () {
 
 
             // ─── Belanja Barang (Akun 5.1.02 / Perbekalan Ruangan) ────────
-            Route::get('/master-data/belanja-barang', [\App\Http\Controllers\BelanjaBarangController::class, 'index'])->name('master.belanja_barang');
-            Route::get('/master-data/belanja-barang/{id}/cetak', [\App\Http\Controllers\BelanjaBarangController::class, 'cetak'])->name('master.belanja_barang.cetak');
-            Route::delete('/master-data/belanja-barang/{id}', [\App\Http\Controllers\BelanjaBarangController::class, 'destroy'])->name('master.belanja_barang.destroy');
-            Route::get('/astap/create-belanja-barang', [\App\Http\Controllers\BelanjaBarangController::class, 'create'])->name('astap.create_belanja_barang');
-            Route::post('/astap/store-belanja-barang', [\App\Http\Controllers\BelanjaBarangController::class, 'store'])->name('astap.store_belanja_barang');
+            Route::middleware('module:astap.belanja_barang')->group(function () {
+                Route::get('/master-data/belanja-barang', [\App\Http\Controllers\BelanjaBarangController::class, 'index'])->name('master.belanja_barang');
+                Route::get('/master-data/belanja-barang/{id}/cetak', [\App\Http\Controllers\BelanjaBarangController::class, 'cetak'])->name('master.belanja_barang.cetak');
+                Route::delete('/master-data/belanja-barang/{id}', [\App\Http\Controllers\BelanjaBarangController::class, 'destroy'])->name('master.belanja_barang.destroy')->middleware('module:astap.delete');
+                Route::get('/astap/create-belanja-barang', [\App\Http\Controllers\BelanjaBarangController::class, 'create'])->name('astap.create_belanja_barang');
+                Route::post('/astap/store-belanja-barang', [\App\Http\Controllers\BelanjaBarangController::class, 'store'])->name('astap.store_belanja_barang');
 
-            // Backward compatibility aliases
-            Route::post('/astap/store-belanja-barang-alias', [\App\Http\Controllers\BelanjaBarangController::class, 'store'])->name('belanja_barang.store');
-            Route::get('/astap/create-rekening', fn() => redirect()->route('astap.create_belanja_barang'))->name('astap.create_rekening');
-            Route::post('/astap/store-rekening', [\App\Http\Controllers\BelanjaBarangController::class, 'store'])->name('astap.store_rekening');
+                // Backward compatibility aliases
+                Route::post('/astap/store-belanja-barang-alias', [\App\Http\Controllers\BelanjaBarangController::class, 'store'])->name('belanja_barang.store');
+                Route::get('/astap/create-rekening', fn() => redirect()->route('astap.create_belanja_barang'))->name('astap.create_rekening');
+                Route::post('/astap/store-rekening', [\App\Http\Controllers\BelanjaBarangController::class, 'store'])->name('astap.store_rekening');
+            });
 
             // ─── Mutasi Eksternal (Transfer Antar-OPD / Masuk & Keluar) ───────────────
             Route::get('/astap/create-mutasi-eksternal', [\App\Http\Controllers\MutasiEksternalController::class, 'create'])->name('astap.create_mutasi_eksternal');
