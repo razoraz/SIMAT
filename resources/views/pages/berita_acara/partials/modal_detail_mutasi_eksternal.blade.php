@@ -49,7 +49,7 @@
                         <!-- Data Informasi Pihak Pertama & Kedua -->
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div class="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-1">
-                                <span class="text-[10px] text-cyan-400 font-bold uppercase block">Pihak 1 (OPD Pengirim)</span>
+                                <span class="text-[10px] text-cyan-400 font-bold uppercase block" x-text="selectedDetailMutasiEksternal.tipe === 'keluar' ? 'Pihak 1 (Penyerah / RSUD)' : 'Pihak 1 (OPD Pengirim)'"></span>
                                 <div class="font-extrabold text-white text-sm" x-text="selectedDetailMutasiEksternal.opd_asal"></div>
                                 <template x-if="selectedDetailMutasiEksternal.alamat_instansi">
                                     <div class="text-[10.5px] text-slate-300" x-text="'📍 ' + selectedDetailMutasiEksternal.alamat_instansi"></div>
@@ -59,8 +59,8 @@
                             </div>
 
                             <div class="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-1">
-                                <span class="text-[10px] text-indigo-400 font-bold uppercase block">Pihak 2 (RSUD Penerima)</span>
-                                <div class="font-extrabold text-indigo-300 text-sm" x-text="'RSUD dr. H. Koesnandi (' + (selectedDetailMutasiEksternal.ruangan_tujuan || 'Gudang/Ruangan') + ')'"></div>
+                                <span class="text-[10px] text-indigo-400 font-bold uppercase block" x-text="selectedDetailMutasiEksternal.tipe === 'keluar' ? 'Pihak 2 (OPD Penerima)' : 'Pihak 2 (RSUD Penerima)'"></span>
+                                <div class="font-extrabold text-indigo-300 text-sm" x-text="selectedDetailMutasiEksternal.tipe === 'keluar' ? (selectedDetailMutasiEksternal.opd_tujuan || 'SKPD / Instansi Luar') : ('RSUD dr. H. Koesnandi (' + (selectedDetailMutasiEksternal.ruangan_tujuan || 'Gudang/Ruangan') + ')')"></div>
                                 <div class="text-[11px] text-emerald-300 font-semibold" x-text="selectedDetailMutasiEksternal.pj_tujuan_nama"></div>
                                 <div class="text-[10px] text-slate-400 font-mono" x-text="'NIP: ' + selectedDetailMutasiEksternal.pj_tujuan_nip"></div>
                             </div>

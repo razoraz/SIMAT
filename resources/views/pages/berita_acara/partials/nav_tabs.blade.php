@@ -1,8 +1,8 @@
 <!-- ========================================================================= -->
-<!-- NAVIGATION 6 TABS: 2-IN-1 COMPACT INTERACTIVE KPI TABS                     -->
+<!-- NAVIGATION 5 TABS: 2-IN-1 COMPACT INTERACTIVE KPI TABS                     -->
 <!-- ========================================================================= -->
 <div class="no-print bg-slate-900/90 border border-slate-800 rounded-3xl p-3 shadow-xl mb-5">
-    <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5">
+    <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2.5">
         
         <!-- Tab 1: Triwulan ASTAP -->
         <button type="button" @click="activeTab = 'triwulan'"
@@ -106,27 +106,6 @@
                 <span class="text-[9px] font-bold uppercase tracking-wider block" :class="activeTab === 'kemitraan' ? 'text-amber-400' : 'text-slate-400'">Akun 1.5.2 Mitra</span>
                 <span class="text-xs font-extrabold block text-white truncate group-hover:text-amber-200 transition-colors">5. BAST Kemitraan</span>
                 <span class="text-[9.5px] text-slate-400 block truncate">Sewa &amp; Pemanfaatan</span>
-            </div>
-        </button>
-
-        <!-- Tab 6: Belanja Barang / Rekanan Pengadaan -->
-        <button type="button" @click="activeTab = 'belanja_barang'"
-            class="p-3 rounded-2xl transition-all duration-200 flex flex-col justify-between text-left group cursor-pointer relative hover:-translate-y-0.5"
-            :class="activeTab === 'belanja_barang' ? 'bg-gradient-to-b from-sky-500/20 via-sky-500/10 to-transparent text-sky-300 border-2 border-sky-500/50 shadow-lg shadow-sky-500/10 ring-1 ring-sky-500/30' : 'bg-slate-950/60 text-slate-400 hover:text-white border border-slate-800/80 hover:border-slate-700 hover:bg-slate-900/60'">
-            <div class="flex items-center justify-between mb-2 w-full">
-                <div class="w-7 h-7 rounded-lg flex items-center justify-center text-xs shrink-0 transition-transform group-hover:scale-105"
-                     :class="activeTab === 'belanja_barang' ? 'bg-sky-500 text-slate-950 shadow-sm shadow-sky-500/30 font-bold' : 'bg-slate-900 text-slate-400 border border-slate-800'">
-                    <span>🏪</span>
-                </div>
-                <span class="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-md"
-                      :class="activeTab === 'belanja_barang' ? 'bg-sky-500/30 text-sky-200 border border-sky-500/40' : 'bg-slate-900 text-slate-400 border border-slate-800'"
-                      x-text="(belanjaBarangList || []).length + ' Faktur'">
-                </span>
-            </div>
-            <div class="min-w-0">
-                <span class="text-[9px] font-bold uppercase tracking-wider block" :class="activeTab === 'belanja_barang' ? 'text-sky-400' : 'text-slate-400'">Pengadaan Rekanan</span>
-                <span class="text-xs font-extrabold block text-white truncate group-hover:text-sky-200 transition-colors">6. BAST Rekanan</span>
-                <span class="text-[9.5px] text-slate-400 block truncate">Faktur Belanja Modal</span>
             </div>
         </button>
 

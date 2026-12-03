@@ -232,7 +232,7 @@
                         <div class="h-16 flex items-center justify-center">
                             <template x-if="selectedKemitraan.signed">
                                 <div class="flex flex-col items-center">
-                                    <img :src="getQrCodeSvg(selectedKemitraan.qr_hash)" class="w-14 h-14 object-contain" alt="QR BSrE">
+                                    <img :src="getQrCodeSvg(window.location.origin + '/validasi-tte/' + (selectedKemitraan.qr_hash || selectedKemitraan.nomor_pks || 'BSRE-KEMITRAAN'))" class="w-14 h-14 object-contain" alt="QR BSrE">
                                     <span class="text-[7.5pt] font-mono text-emerald-800 font-bold mt-0.5">TERVERIFIKASI BSrE</span>
                                 </div>
                             </template>

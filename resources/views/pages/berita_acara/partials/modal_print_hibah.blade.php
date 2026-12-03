@@ -188,7 +188,7 @@
                             <td></td>
                             <td class="align-top">Instansi Penerima</td>
                             <td class="align-top">:</td>
-                            <td class="align-top font-semibold">RSUD dr. H. Koesnandi Kabupaten Bondowoso</td>
+                            <td class="align-top font-semibold" x-text="selectedHibah.penerima_instansi || 'RSUD dr. H. Koesnandi Kabupaten Bondowoso'"></td>
                         </tr>
                         <tr>
                             <td></td>
@@ -252,7 +252,15 @@
                         <p class="font-bold mb-1">PIHAK PERTAMA</p>
                         <p class="text-xs text-gray-600 mb-2">Yang Menyerahkan,</p>
                         <div class="h-16 flex items-center justify-center">
-                            <span class="text-[8pt] italic text-gray-400 border border-dashed border-gray-300 px-3 py-1 rounded">Tanda Tangan &amp; Stempel</span>
+                            <template x-if="selectedHibah.tipe_hibah === 'keluar' && selectedHibah.signed">
+                                <div class="flex flex-col items-center">
+                                    <img :src="getQrCodeSvg(window.location.origin + '/validasi-tte/' + (selectedHibah.qr_hash || selectedHibah.nomor_bast || 'BSRE-HIBAH'))" class="w-14 h-14 object-contain" alt="QR BSrE">
+                                    <span class="text-[7.5pt] font-mono text-emerald-800 font-bold mt-0.5">TERVERIFIKASI BSrE</span>
+                                </div>
+                            </template>
+                            <template x-if="!(selectedHibah.tipe_hibah === 'keluar' && selectedHibah.signed)">
+                                <span class="text-[8pt] italic text-gray-400 border border-dashed border-gray-300 px-3 py-1 rounded">Tanda Tangan &amp; Stempel</span>
+                            </template>
                         </div>
                         <p class="font-bold underline mt-2" x-text="selectedHibah.pemberi_nama"></p>
                         <p class="text-[8.5pt]" x-text="selectedHibah.pemberi_jabatan"></p>
@@ -262,14 +270,14 @@
                         <p class="font-bold mb-1">PIHAK KEDUA</p>
                         <p class="text-xs text-gray-600 mb-2">Yang Menerima,</p>
                         <div class="h-16 flex items-center justify-center">
-                            <template x-if="selectedHibah.signed">
+                            <template x-if="selectedHibah.tipe_hibah !== 'keluar' && selectedHibah.signed">
                                 <div class="flex flex-col items-center">
-                                    <img :src="getQrCodeSvg(selectedHibah.qr_hash)" class="w-14 h-14 object-contain" alt="QR BSrE">
+                                    <img :src="getQrCodeSvg(window.location.origin + '/validasi-tte/' + (selectedHibah.qr_hash || selectedHibah.nomor_bast || 'BSRE-HIBAH'))" class="w-14 h-14 object-contain" alt="QR BSrE">
                                     <span class="text-[7.5pt] font-mono text-emerald-800 font-bold mt-0.5">TERVERIFIKASI BSrE</span>
                                 </div>
                             </template>
-                            <template x-if="!selectedHibah.signed">
-                                <span class="text-[8pt] italic text-gray-400 border border-dashed border-gray-300 px-3 py-1 rounded">Tanda Tangan Elektronik</span>
+                            <template x-if="!(selectedHibah.tipe_hibah !== 'keluar' && selectedHibah.signed)">
+                                <span class="text-[8pt] italic text-gray-400 border border-dashed border-gray-300 px-3 py-1 rounded">Tanda Tangan &amp; Stempel</span>
                             </template>
                         </div>
                         <p class="font-bold underline mt-2" x-text="selectedHibah.penerima_nama"></p>
@@ -282,7 +290,7 @@
                         <div class="h-16 flex items-center justify-center">
                             <template x-if="selectedHibah.signed">
                                 <div class="flex flex-col items-center">
-                                    <img :src="getQrCodeSvg(selectedHibah.qr_hash + '-DIR')" class="w-14 h-14 object-contain" alt="QR BSrE">
+                                    <img :src="getQrCodeSvg(window.location.origin + '/validasi-tte/' + (selectedHibah.qr_hash || selectedHibah.nomor_bast || 'BSRE-HIBAH'))" class="w-14 h-14 object-contain" alt="QR BSrE">
                                     <span class="text-[7.5pt] font-mono text-emerald-800 font-bold mt-0.5">TERVERIFIKASI BSrE</span>
                                 </div>
                             </template>

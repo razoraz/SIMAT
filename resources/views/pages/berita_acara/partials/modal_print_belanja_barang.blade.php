@@ -13,7 +13,19 @@
                 </div>
             </div>
 
-            <div class="flex items-center space-x-2 shrink-0">
+            <div class="flex items-center space-x-2 shrink-0 flex-wrap gap-1.5">
+                <template x-if="selectedBelanjaBarang && selectedBelanjaBarang.dokumen_faktur_url">
+                    <a :href="selectedBelanjaBarang.dokumen_faktur_url" target="_blank"
+                       class="px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 font-bold text-xs transition-all">
+                        📄 Nota Asli
+                    </a>
+                </template>
+                <template x-if="selectedBelanjaBarang && selectedBelanjaBarang.dokumen_kuitansi_url">
+                    <a :href="selectedBelanjaBarang.dokumen_kuitansi_url" target="_blank"
+                       class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 font-bold text-xs transition-all">
+                        📦 Kuitansi
+                    </a>
+                </template>
                 <button type="button" @click="showEditBelanjaBarangForm = !showEditBelanjaBarangForm"
                     class="px-3.5 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 font-bold text-xs transition-all">
                     <span x-text="showEditBelanjaBarangForm ? '✕ Tutup Form Edit' : '✏️ Edit Data & Pejabat BAST'"></span>
@@ -199,10 +211,13 @@
                                     <td class="border border-black px-2 py-1">
                                         <div class="font-bold" x-text="it.nama_barang"></div>
                                         <div class="text-[8pt] text-gray-700 font-mono" x-text="it.kode_108"></div>
+                                        <template x-if="it.nibar_list && it.nibar_list.length > 0">
+                                            <div class="text-[7.5pt] font-mono text-gray-800 mt-0.5" x-text="'NIBAR: ' + it.nibar_list.slice(0, 2).join(', ') + (it.nibar_list.length > 2 ? ' (+' + (it.nibar_list.length - 2) + ')' : '')"></div>
+                                        </template>
                                     </td>
                                     <td class="border border-black px-2 py-1">
                                         <div x-text="it.spesifikasi || '-'"></div>
-                                        <div class="text-[8pt] text-gray-700" x-text="it.jenis_nama"></div>
+                                        <div class="text-[8pt] text-gray-700" x-text="(it.jenis_nama || '-') + (it.ruangan ? (' • ' + it.ruangan) : '')"></div>
                                     </td>
                                     <td class="border border-black px-2 py-1 text-center font-mono" x-text="(it.volume || 1) + ' ' + (it.satuan || 'Unit')"></td>
                                     <td class="border border-black px-2 py-1 text-right font-mono" x-text="'Rp ' + Number(it.harga_satuan || 0).toLocaleString('id-ID')"></td>
@@ -247,7 +262,7 @@
                         <p class="text-[8pt] text-gray-600 mb-2">Pengurus Barang RSUD,</p>
                         <div class="h-16 flex items-center justify-center">
                             <div class="flex flex-col items-center">
-                                <img :src="getQrCodeSvg(selectedBelanjaBarang.qr_hash)" class="w-14 h-14 object-contain" alt="QR BSrE">
+                                <img :src="getQrCodeSvg(window.location.origin + '/validasi-tte/' + (selectedBelanjaBarang.qr_hash || selectedBelanjaBarang.nomor_faktur || 'BSRE-BELANJA'))" class="w-14 h-14 object-contain" alt="QR BSrE">
                                 <span class="text-[7.5pt] font-mono text-emerald-800 font-bold mt-0.5">TERVERIFIKASI BSrE</span>
                             </div>
                         </div>
@@ -260,7 +275,7 @@
                         <p class="text-[8pt] text-gray-600 mb-2">Pejabat Pembuat Komitmen (PPK)</p>
                         <div class="h-16 flex items-center justify-center">
                             <div class="flex flex-col items-center">
-                                <img :src="getQrCodeSvg(selectedBelanjaBarang.qr_hash + '-PPK')" class="w-14 h-14 object-contain" alt="QR BSrE">
+                                <img :src="getQrCodeSvg(window.location.origin + '/validasi-tte/' + (selectedBelanjaBarang.qr_hash || selectedBelanjaBarang.nomor_faktur || 'BSRE-BELANJA') + '-PPK')" class="w-14 h-14 object-contain" alt="QR BSrE">
                                 <span class="text-[7.5pt] font-mono text-emerald-800 font-bold mt-0.5">TERVERIFIKASI BSrE</span>
                             </div>
                         </div>

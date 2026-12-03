@@ -75,6 +75,13 @@
                             </template>
                             <span x-text="currentTriwulanDoc.pihak2_signed ? 'Sudah TTD BSrE' : 'Belum TTD'"></span>
                         </span>
+                        <template x-if="currentTriwulanDoc.is_tutup_buku">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border bg-rose-500/15 text-rose-300 border-rose-500/30 shadow-sm"
+                                  :title="'Periode Tutup Buku • BAR BPKAD: ' + (currentTriwulanDoc.nomor_bar_bpkad || '-')">
+                                <span>🔒</span>
+                                <span x-text="'Tutup Buku' + (currentTriwulanDoc.nomor_bar_bpkad ? (' · BAR: ' + currentTriwulanDoc.nomor_bar_bpkad) : '')"></span>
+                            </span>
+                        </template>
                     </div>
                 </div>
 

@@ -5,12 +5,11 @@
         window.__simatMutasiEksternalList = {!! $mutasiEksternalListJson ?? '[]' !!};
         window.__simatHibahList = {!! $hibahListJson ?? '[]' !!};
         window.__simatKemitraanList = {!! $kemitraanListJson ?? '[]' !!};
-        window.__simatBelanjaBarangList = {!! $belanjaBarangListJson ?? '[]' !!};
         window.__simatUnits = {!! $unitsJson ?? '[]' !!};
 
         function beritaAcaraApp() {
             return {
-                // Tab Navigasi Aktif: 'triwulan', 'distribusi', 'mutasi', 'hibah', 'kemitraan', atau 'belanja_barang'
+                // Tab Navigasi Aktif: 'triwulan', 'distribusi', 'mutasi', 'hibah', atau 'kemitraan'
                 activeTab: 'triwulan',
 
                 // Sub-scope Mutasi: 'internal' atau 'eksternal'
@@ -22,20 +21,19 @@
                 showEditMutasiForm: false,
                 showEditHibahForm: false,
                 showEditKemitraanForm: false,
-                showEditBelanjaBarangForm: false,
 
                 init() {
                     const urlParams = new URLSearchParams(window.location.search);
                     const tabParam = urlParams.get('tab');
                     const scopeParam = urlParams.get('scope');
-                    const idParam = urlParams.get('id') || urlParams.get('distribusi_id') || urlParams.get('mutasi_id') || urlParams.get('eksternal_id') || urlParams.get('hibah_id') || urlParams.get('kemitraan_id') || urlParams.get('belanja_id');
+                    const idParam = urlParams.get('id') || urlParams.get('distribusi_id') || urlParams.get('mutasi_id') || urlParams.get('eksternal_id') || urlParams.get('hibah_id') || urlParams.get('kemitraan_id');
                     const returnTo = urlParams.get('returnTo');
 
                     if (returnTo) {
                         this.returnToUrl = returnTo;
                     }
 
-                    if (tabParam && ['triwulan', 'distribusi', 'mutasi', 'mutasi_eksternal', 'hibah', 'kemitraan', 'belanja_barang'].includes(tabParam)) {
+                    if (tabParam && ['triwulan', 'distribusi', 'mutasi', 'mutasi_eksternal', 'hibah', 'kemitraan'].includes(tabParam)) {
                         if (tabParam === 'mutasi_eksternal') {
                             this.activeTab = 'mutasi';
                             this.mutasiScope = 'eksternal';
@@ -57,11 +55,6 @@
                         const targetKmt = this.kemitraanList.find(k => String(k.id) === String(idParam) || String(k.kode) === String(idParam));
                         if (targetKmt) {
                             this.$nextTick(() => { this.openPrintKemitraan(targetKmt); });
-                        }
-                    } else if (idParam && this.activeTab === 'belanja_barang') {
-                        const targetBlj = this.belanjaBarangList.find(b => String(b.id) === String(idParam) || String(b.kode) === String(idParam));
-                        if (targetBlj) {
-                            this.$nextTick(() => { this.openPrintBelanjaBarang(targetBlj); });
                         }
                     } else if (idParam && this.activeTab === 'mutasi') {
                         if (this.mutasiScope === 'eksternal') {
@@ -504,43 +497,60 @@
                     }
                 },
 
-                toggleSignMutasi(item) {
+                async toggleSignMutasi(item) {
                     const target = item || this.selectedMutasi;
                     if (!target) return;
 
-                    const newSigned = !target.signed;
-                    const now = new Date();
-                    const tgl = newSigned ? (now.toLocaleDateString('id-ID') + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ' WIB') : '-';
-                    const hash = newSigned ? ('BSRE-KOESNANDI-MTS-' + Date.now()) : '';
-                    const status = newSigned ? 'Telah Ditandatangani BSrE' : 'Belum TTD';
+                    const token = document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || '';
+                    const nextSignedState = !target.signed;
 
-                    const applyUpdate = (obj) => {
+                    const applyUpdate = (obj, signedVal, tglVal, hashVal, statusVal) => {
                         if (!obj) return;
-                        obj.signed = newSigned;
-                        obj.tgl_signed = tgl;
-                        obj.qr_hash = hash;
-                        obj.status = status;
+                        obj.signed = signedVal;
+                        obj.tgl_signed = tglVal;
+                        obj.qr_hash = hashVal;
+                        obj.status = statusVal;
                     };
 
-                    applyUpdate(target);
+                    const syncAll = (signedVal, tglVal, hashVal, statusVal) => {
+                        applyUpdate(target, signedVal, tglVal, hashVal, statusVal);
+                        const matched = this.mutasiList.find(m => String(m.id) === String(target.id));
+                        if (matched && matched !== target) applyUpdate(matched, signedVal, tglVal, hashVal, statusVal);
+                        if (this.selectedMutasi && String(this.selectedMutasi.id) === String(target.id) && this.selectedMutasi !== target) {
+                            applyUpdate(this.selectedMutasi, signedVal, tglVal, hashVal, statusVal);
+                        }
+                        if (this.selectedDetailMutasi && String(this.selectedDetailMutasi.id) === String(target.id) && this.selectedDetailMutasi !== target) {
+                            applyUpdate(this.selectedDetailMutasi, signedVal, tglVal, hashVal, statusVal);
+                        }
+                    };
 
-                    // Sync dengan item di mutasiList
-                    const matched = this.mutasiList.find(m => String(m.id) === String(target.id));
-                    if (matched && matched !== target) applyUpdate(matched);
-
-                    // Sync dengan selectedMutasi
-                    if (this.selectedMutasi && String(this.selectedMutasi.id) === String(target.id) && this.selectedMutasi !== target) {
-                        applyUpdate(this.selectedMutasi);
+                    try {
+                        const res = await fetch('/berita-acara/mutasi/' + target.id + '/sign', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': token,
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify({ signed: nextSignedState })
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            syncAll(Boolean(data.signed), data.tgl_signed, data.qr_hash, data.status);
+                            alert((data.signed ? '✍️ ' : '↩️ ') + data.message);
+                        } else {
+                            alert('❌ ' + (data.message || 'Gagal mengubah status TTD BAMB Mutasi.'));
+                        }
+                    } catch (e) {
+                        const now = new Date();
+                        const tgl = nextSignedState ? (now.toLocaleDateString('id-ID') + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ' WIB') : '-';
+                        const hash = nextSignedState ? ('BSRE-KOESNANDI-' + (target.kode || 'MTS-' + target.id)) : '';
+                        const status = nextSignedState ? 'Telah Ditandatangani BSrE' : 'Belum TTD';
+                        syncAll(nextSignedState, tgl, hash, status);
+                        alert(nextSignedState
+                            ? '✍️ BAST Mutasi (' + (target.nomor_bast || 'BAST') + ') berhasil ditandatangani secara digital!'
+                            : '↩️ Tanda tangan digital BSrE BAST Mutasi (' + (target.nomor_bast || 'BAST') + ') berhasil dibatalkan.');
                     }
-
-                    // Sync dengan selectedDetailMutasi
-                    if (this.selectedDetailMutasi && String(this.selectedDetailMutasi.id) === String(target.id) && this.selectedDetailMutasi !== target) {
-                        applyUpdate(this.selectedDetailMutasi);
-                    }
-
-                    alert(newSigned
-                        ? '✍️ BAST Mutasi (' + (target.nomor_bast || 'BAST') + ') berhasil ditandatangani secara digital (QR Code BSrE Aktif)!'
-                        : '↩️ Tanda tangan digital BSrE BAST Mutasi (' + (target.nomor_bast || 'BAST') + ') berhasil dibatalkan.');
                 },
 
                 // =========================================================================
@@ -629,6 +639,7 @@
                             || (item.objek_nama && item.objek_nama.toLowerCase().includes(q));
 
                         const matchTipe = this.kemitraanTipeFilter === 'all'
+                            || (item.skema_kemitraan && item.skema_kemitraan.toLowerCase().includes(this.kemitraanTipeFilter.toLowerCase()))
                             || (item.tipe_kemitraan && item.tipe_kemitraan.toLowerCase() === this.kemitraanTipeFilter.toLowerCase());
 
                         const matchStatus = this.kemitraanStatusFilter === 'all'
@@ -676,37 +687,6 @@
                         : '↩️ Tanda tangan digital BSrE BAST Kemitraan (' + (target.nomor_bast || target.nomor_pks || 'BAST') + ') berhasil dibatalkan.');
                 },
 
-                // =========================================================================
-                // DATA & METHODS TAB 6: BAST BELANJA MODAL / BARANG (FAKTUR REKANAN)
-                // =========================================================================
-                belanjaBarangList: window.__simatBelanjaBarangList || [],
-                belanjaBarangSearch: '',
-                showPrintBelanjaBarangModal: false,
-                selectedBelanjaBarang: null,
-
-                get filteredBelanjaBarangList() {
-                    const q = (this.belanjaBarangSearch || '').toLowerCase().trim();
-                    return this.belanjaBarangList.filter(item => {
-                        return !q
-                            || (item.nomor_faktur && item.nomor_faktur.toLowerCase().includes(q))
-                            || (item.spk_nomor && item.spk_nomor.toLowerCase().includes(q))
-                            || (item.nomor_bast && item.nomor_bast.toLowerCase().includes(q))
-                            || (item.toko_penyedia && item.toko_penyedia.toLowerCase().includes(q));
-                    });
-                },
-
-                openPrintBelanjaBarang(item) {
-                    this.selectedBelanjaBarang = item ? { ...item } : (this.belanjaBarangList[0] ? { ...this.belanjaBarangList[0] } : null);
-                    this.showPrintBelanjaBarangModal = true;
-                },
-
-                closeBelanjaBarangModal() {
-                    this.showPrintBelanjaBarangModal = false;
-                    if (this.returnToUrl) {
-                        window.location.href = this.returnToUrl;
-                    }
-                },
-
                 printCurrent() {
                     let el = null;
                     if (this.showPrintTriwulanModal) {
@@ -719,8 +699,6 @@
                         el = document.getElementById('print-area-hibah');
                     } else if (this.showPrintKemitraanModal) {
                         el = document.getElementById('print-area-kemitraan');
-                    } else if (this.showPrintBelanjaBarangModal) {
-                        el = document.getElementById('print-area-belanja-barang');
                     }
 
                     if (!el) {

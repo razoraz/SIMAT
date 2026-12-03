@@ -185,8 +185,8 @@
                                 <th class="px-4 py-3.5 text-center w-12">No</th>
                                 <th class="px-4 py-3.5 text-left">Nomor BAST Mutasi Antar-OPD</th>
                                 <th class="px-4 py-3.5 text-left">Nama Barang & Nilai Perolehan</th>
-                                <th class="px-4 py-3.5 text-left">Pihak 1 (OPD Pengirim)</th>
-                                <th class="px-4 py-3.5 text-left">Pihak 2 (Penerima RSUD)</th>
+                                <th class="px-4 py-3.5 text-left">Pihak 1 (Yang Menyerahkan)</th>
+                                <th class="px-4 py-3.5 text-left">Pihak 2 (Yang Menerima)</th>
                                 <th class="px-4 py-3.5 text-center">Tipe</th>
                                 <th class="px-4 py-3.5 text-center">Status TTE</th>
                                 <th class="px-4 py-3.5 text-center whitespace-nowrap">Aksi BAST</th>
@@ -216,9 +216,9 @@
                                         <div class="text-[10px] text-slate-400" x-text="'PJ: ' + item.pj_asal_nama"></div>
                                     </td>
 
-                                    <!-- Pihak 2: RSUD Koesnandi -->
+                                    <!-- Pihak 2: Penerima (RSUD jika masuk, OPD Tujuan jika keluar) -->
                                     <td class="px-4 py-4">
-                                        <div class="font-semibold text-cyan-300" x-text="item.ruangan_tujuan ? ('RSUD (' + item.ruangan_tujuan + ')') : 'RSUD Koesnandi'"></div>
+                                        <div class="font-semibold text-cyan-300" x-text="item.tipe === 'keluar' ? (item.opd_tujuan || 'SKPD / Instansi Luar') : (item.ruangan_tujuan ? ('RSUD (' + item.ruangan_tujuan + ')') : 'RSUD Koesnandi')"></div>
                                         <div class="text-[10px] text-slate-400" x-text="'PJ: ' + item.pj_tujuan_nama"></div>
                                     </td>
 

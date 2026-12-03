@@ -108,11 +108,14 @@ Route::get('/validasi-tte/{hash}', function ($hash) {
     // 5. Cek tabel Kemitraan (Akun 1.5.2)
     $kmt = \App\Models\AstapKemitraan::where(function($q) use ($hash) {
         $q->where('nomor_pks', $hash)
-          ->orWhere('id', $hash);
+          ->orWhere('nomor_ba_terminasi', $hash);
     })->where('is_deleted', 0)->first();
+    if (!$kmt && preg_match('/KMT-(\d+)/i', $hash, $km)) {
+        $kmt = \App\Models\AstapKemitraan::where('is_deleted', 0)->find((int) $km[1]);
+    }
     if ($kmt) {
         $judul = 'Berita Acara Serah Terima (BAST) Pemanfaatan BMD Kemitraan';
-        $nomor = $kmt->nomor_pks ?: ('BAST-KMT-' . $kmt->id);
+        $nomor = $kmt->nomor_ba_terminasi ?: ($kmt->nomor_pks ?: ('BAST-KMT-' . $kmt->id));
         $nama = 'BUDI HARTONO, S.Sos';
         $nip = '19760229 200801 1 010';
         $jabatan = 'Pengurus Barang Pengguna RSUD Dr. H. Koesnandi';
@@ -124,6 +127,59 @@ Route::get('/validasi-tte/{hash}', function ($hash) {
         $nip = '19760229 200801 1 010';
         $jabatan = 'Pengurus Barang Pengguna RSUD Dr. H. Koesnandi';
         $tgl = date('d/m/Y H:i') . ' WIB';
+    }
+
+    // 6. Cek tabel Hibah (Masuk & Keluar)
+    $hib = \App\Models\AstapHibah::where('nomor_bast', $hash)->where('is_deleted', 0)->first();
+    if (!$hib && preg_match('/HIB(?:AH)?-(\d+)/i', $hash, $hm)) {
+        $hib = \App\Models\AstapHibah::where('is_deleted', 0)->find((int) $hm[1]);
+    }
+    if ($hib) {
+        $judul = $hib->tipe_hibah === 'keluar' ? 'Berita Acara Serah Terima (BAST) Hibah Keluar BMD' : 'Berita Acara Serah Terima (BAST) Penerimaan Hibah BMD';
+        $nomor = $hib->nomor_bast ?: ('BAST-HIB-' . $hib->id);
+        $nama = 'BUDI HARTONO, S.Sos';
+        $nip = '19760229 200801 1 010';
+        $jabatan = 'Pengurus Barang Pengguna RSUD Dr. H. Koesnandi';
+        $tgl = $hib->tanggal_bast ? date('d/m/Y', strtotime($hib->tanggal_bast)) . ' WIB' : date('d/m/Y H:i') . ' WIB';
+    } elseif (str_contains(strtoupper($hash), 'HIB')) {
+        $judul = 'Berita Acara Serah Terima (BAST) Hibah Aset BMD';
+        $nomor = str_replace('-', '/', $hash);
+    }
+
+    // 7. Cek tabel Belanja Barang (Akun 5.1.02)
+    $blj = \App\Models\AstapBelanjaBarang::where('nomor_faktur', $hash)->where('is_deleted', 0)->first();
+    if (!$blj && preg_match('/BLJ-(\d+)/i', $hash, $bm)) {
+        $blj = \App\Models\AstapBelanjaBarang::where('is_deleted', 0)->find((int) $bm[1]);
+    }
+    if ($blj) {
+        $judul = 'Berita Acara Serah Terima (BAST) Belanja Barang (Akun 5.1.02)';
+        $nomor = $blj->nomor_faktur ?: ('BAST-BLJ-' . $blj->id);
+        $nama = 'BUDI HARTONO, S.Sos';
+        $nip = '19760229 200801 1 010';
+        $jabatan = 'Pengurus Barang Pengguna RSUD Dr. H. Koesnandi';
+        $tgl = $blj->tanggal_faktur ? date('d/m/Y', strtotime($blj->tanggal_faktur)) . ' WIB' : date('d/m/Y H:i') . ' WIB';
+    } elseif (str_contains(strtoupper($hash), 'BLJ')) {
+        $judul = 'Berita Acara Serah Terima (BAST) Belanja Barang';
+        $nomor = str_replace('-', '/', $hash);
+    }
+
+    // 8. Cek tabel Reklasifikasi & Koreksi Nilai (AstapReklas)
+    $reklas = \App\Models\AstapReklas::where('nomor_ba_reklas', $hash)->where('is_deleted', 0)->first();
+    if (!$reklas && preg_match('/REKLAS-(\d+)/i', $hash, $rm)) {
+        $reklas = \App\Models\AstapReklas::where('is_deleted', 0)->find((int) $rm[1]);
+    }
+    if ($reklas) {
+        $judul = $reklas->jenis_reklas === 'KOREKSI_LAIN'
+            ? 'Berita Acara Audit Koreksi Nilai BMD'
+            : 'Berita Acara Reklasifikasi Aset BMD';
+        $nomor = $reklas->nomor_ba_reklas ?: ('BA-REK-' . $reklas->id);
+        $nama = 'BUDI HARTONO, S.Sos';
+        $nip = '19760229 200801 1 010';
+        $jabatan = 'Pengurus Barang Pengguna RSUD Dr. H. Koesnandi';
+        $tgl = $reklas->tanggal_reklas ? date('d/m/Y', strtotime($reklas->tanggal_reklas)) . ' WIB' : date('d/m/Y H:i') . ' WIB';
+    } elseif (str_contains(strtoupper($hash), 'REKLAS')) {
+        $judul = 'Berita Acara Reklasifikasi & Koreksi Nilai BMD';
+        $nomor = str_replace('-', '/', $hash);
     }
 
     // Fallback parser jika hash mengandung kata kunci PPK
@@ -392,6 +448,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/berita-acara', [\App\Http\Controllers\BeritaAcaraController::class, 'index'])->name('bast.index');
             Route::post('/berita-acara/triwulan/{key}', [\App\Http\Controllers\BeritaAcaraController::class, 'saveTriwulan'])->name('bast.save_triwulan');
             Route::post('/berita-acara/triwulan/{key}/sign', [\App\Http\Controllers\BeritaAcaraController::class, 'signTriwulan'])->name('bast.sign_triwulan')->middleware('module:bast.tte');
+            Route::post('/berita-acara/mutasi/{id}/sign', [\App\Http\Controllers\BeritaAcaraController::class, 'signMutasi'])->name('bast.sign_mutasi')->middleware('module:bast.tte');
             Route::post('/berita-acara/mutasi-eksternal/{id}/sign', [\App\Http\Controllers\BeritaAcaraController::class, 'signMutasiEksternal'])->name('bast.sign_mutasi_eksternal')->middleware('module:bast.tte');
         });
 

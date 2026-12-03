@@ -16,11 +16,12 @@
 
                 <!-- Filter Tipe Kemitraan -->
                 <select x-model="kemitraanTipeFilter" class="bg-slate-950 border border-slate-800 rounded-2xl px-3 py-2.5 text-xs text-amber-300 font-bold focus:outline-none focus:border-amber-500">
-                    <option value="all">🤝 Semua Tipe Pemanfaatan</option>
-                    <option value="Sewa BMD">Sewa BMD</option>
+                    <option value="all">🤝 Semua Skema Pemanfaatan</option>
+                    <option value="Sewa">Sewa BMD</option>
+                    <option value="KSO">Kerja Sama Operasional (KSO)</option>
                     <option value="KSP">Kerja Sama Pemanfaatan (KSP)</option>
-                    <option value="BSG">Bangun Serah Guna (BSG)</option>
                     <option value="BGS">Bangun Guna Serah (BGS)</option>
+                    <option value="BSG">Bangun Serah Guna (BSG)</option>
                     <option value="KSPI">Kerja Sama Penyediaan Infrastruktur (KSPI)</option>
                 </select>
 
@@ -69,9 +70,13 @@
                                 <div class="text-[10px] text-slate-500" x-text="item.tgl_bast_format"></div>
                             </td>
                             <td class="px-4 py-4 text-center">
-                                <span class="px-2.5 py-1 rounded-xl text-[10px] font-extrabold uppercase border shadow-sm bg-amber-500/15 text-amber-300 border-amber-500/30"
+                                <span class="px-2.5 py-1 rounded-xl text-[10px] font-extrabold uppercase border shadow-sm bg-amber-500/15 text-amber-300 border-amber-500/30 block"
                                     x-text="item.tipe_label">
                                 </span>
+                                <span class="text-[9.5px] text-slate-400 block mt-1" x-text="item.alur_label"></span>
+                                <template x-if="item.nomor_ba_terminasi">
+                                    <span class="text-[9px] font-mono text-emerald-300 block mt-0.5" x-text="'BA Terminasi: ' + item.nomor_ba_terminasi"></span>
+                                </template>
                             </td>
                             <td class="px-4 py-4">
                                 <div class="font-bold text-white" x-text="item.mitra_nama"></div>

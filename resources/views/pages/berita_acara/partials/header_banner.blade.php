@@ -133,7 +133,7 @@
         <div class="ba-header-info">
             <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[11px] font-bold mb-2.5">
                 <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-                <span class="uppercase tracking-wider">Modul Terpadu 6 Kategori Dokumen BAST Resmi</span>
+                <span class="uppercase tracking-wider">Modul Terpadu 5 Kategori Dokumen BAST Resmi</span>
             </div>
             <h1 class="ba-header-title text-xl sm:text-2xl font-black text-white tracking-tight flex flex-wrap items-center gap-2">
                 <span>Pusat Berita Acara Serah Terima (BAST)</span>
@@ -142,7 +142,7 @@
                 </span>
             </h1>
             <p class="ba-header-desc text-xs text-slate-400 mt-1 max-w-3xl leading-relaxed">
-                Penerbitan dokumen, pratinjau lembar cetak standar A4, live edit pejabat penandatangan, dan validasi tanda tangan elektronik (TTE BSrE) untuk 6 kategori perolehan &amp; mutasi aset.
+                Penerbitan dokumen, pratinjau lembar cetak standar A4, live edit pejabat penandatangan, dan validasi tanda tangan elektronik (TTE BSrE) untuk 5 kategori perolehan &amp; mutasi aset.
             </p>
         </div>
 
@@ -159,7 +159,7 @@
                 <span class="text-cyan-400 text-sm">📋</span>
                 <div>
                     <span class="text-[9.5px] uppercase tracking-wider font-semibold text-slate-400 block">Total Kategori</span>
-                    <span class="font-extrabold text-cyan-300 text-xs">6 Modul BAST</span>
+                    <span class="font-extrabold text-cyan-300 text-xs">5 Modul BAST</span>
                 </div>
             </div>
         </div>
