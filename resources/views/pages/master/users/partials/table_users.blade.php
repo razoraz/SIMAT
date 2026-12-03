@@ -115,7 +115,7 @@
                                                 class="px-2.5 py-1.5 rounded-xl bg-purple-500/10 text-purple-300 hover:bg-purple-500/20 border border-purple-500/30 font-semibold text-xs transition-all inline-flex items-center space-x-1 shadow-sm active:scale-95 cursor-pointer"
                                                 title="Masuk sementara sebagai pengguna ini untuk pengujian tampilan">
                                                 <span>👁️</span>
-                                                <span>Lihat Sebagai</span>
+                                                <span>Tinjau</span>
                                             </button>
                                         </template>
 

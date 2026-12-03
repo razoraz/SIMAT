@@ -10,6 +10,14 @@
             initialSnapshot[item.kode_akumulasi] = val;
         });
 
+        let savedStandar = { kib_b: 20, kib_c: 2, kib_d: 5, kib_e: 20, atb: 5, kemitraan: 5, aset_lain: 0 };
+        try {
+            const rawStandar = localStorage.getItem('simat_penyusutan_standar_rates');
+            if (rawStandar) {
+                savedStandar = { ...savedStandar, ...JSON.parse(rawStandar) };
+            }
+        } catch (e) {}
+
         return {
             rows: {{ Js::from($rows ?? []) }},
             totals: {{ Js::from($totals ?? []) }},
@@ -25,7 +33,7 @@
             showTarifModal: false,
             showStandarModal: false,
             isSavingStandar: false,
-            standarRates: { kib_b: 20, kib_c: 2, kib_d: 5, kib_e: 20, atb: 5, kemitraan: 5, aset_lain: 0 },
+            standarRates: savedStandar,
             tarifTab: 'tetap',
             tarifKibFilter: 'all',
             tarifLainnyaFilter: 'all',
@@ -246,9 +254,12 @@
                         throw new Error(data.message || 'Gagal menyimpan tarif standar.');
                     }
                     payload.forEach(p => { this.initialRateSnapshot[p.kode_akumulasi] = p.persen_tahunan; });
+                    try {
+                        localStorage.setItem('simat_penyusutan_standar_rates', JSON.stringify(this.standarRates));
+                    } catch (e) {}
                     this.showStandarModal = false;
                     this.rateSaveOk = true;
-                    this.rateSaveMsg = 'Tarif standar baru berhasil diterapkan dan disimpan ke seluruh kelompok akun.';
+                    this.rateSaveMsg = 'Tarif standar baru berhasil direset, diterapkan, dan disimpan ke seluruh kelompok akun.';
                 } catch (err) {
                     this.showStandarModal = false;
                     this.rateSaveOk = false;

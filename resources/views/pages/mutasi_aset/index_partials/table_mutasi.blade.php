@@ -203,7 +203,7 @@
                                             </button>
 
                                             {{-- 2. Tombol Ubah (Terkunci jika status Ditolak atau Selesai) --}}
-                                            @if(Auth::user()?->role === 'master_admin' || Auth::user()?->canDo('mutasi', 'edit'))
+                                            @if(Auth::user()?->role === 'master_admin' || Auth::user()?->canDo('mutasi_internal', 'edit'))
                                             <template x-if="item.status !== 'Ditolak' && item.status !== 'Disetujui Admin (Selesai)'">
                                                 <a :href="'/mutasi-aset/' + item.id + '/edit'" title="Ubah Data Pengajuan Mutasi"
                                                     class="px-2.5 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold text-xs transition-all inline-flex items-center space-x-1 shadow-sm active:scale-95 cursor-pointer">
@@ -228,7 +228,7 @@
                                             @endif
 
                                             {{-- 3. Tombol Hapus (Terkunci jika sudah disahkan final) --}}
-                                            @if(Auth::user()?->role === 'master_admin' || Auth::user()?->canDo('mutasi', 'delete'))
+                                            @if(Auth::user()?->role === 'master_admin' || Auth::user()?->canDo('mutasi_internal', 'delete'))
                                             <template x-if="item.status !== 'Disetujui Admin (Selesai)'">
                                                 <button type="button" @click="deleteMutasi(item)" title="Hapus Data Mutasi"
                                                     class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 border border-rose-500/30 font-bold text-xs transition-all inline-flex items-center space-x-1 shadow-sm active:scale-95 cursor-pointer">

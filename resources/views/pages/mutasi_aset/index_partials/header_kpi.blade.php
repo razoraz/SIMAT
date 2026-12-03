@@ -63,7 +63,7 @@
                     </p>
                 </div>
                 
-                @if(Auth::user()?->role === 'master_admin' || Auth::user()?->role === 'sub_admin' || Auth::user()?->canDo('mutasi', 'create'))
+                @if(Auth::user()?->role === 'master_admin' || Auth::user()?->role === 'sub_admin' || Auth::user()?->canDo('mutasi_internal', 'create'))
                 <div class="mutasi-internal-btn-wrap flex items-center gap-2.5 shrink-0 w-full lg:w-auto">
                     <a href="{{ route('mutasi.create') }}"
                         class="px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-slate-950 font-bold text-xs shadow-lg shadow-rose-500/20 transition-all flex items-center space-x-2 shrink-0 active:scale-95 cursor-pointer">

@@ -1,6 +1,6 @@
-<x-layout title="Penyusutan Aset (1.3.7 & 1.5.5) - SIMAT-RK" :fullWidth="true">
+<x-layout title="Penyusutan Aset - SIMAT-RK" :fullWidth="true">
     @section('page-title', 'Penyusutan Aset')
-    @section('breadcrumb', 'Audit & Pemulihan / Penyusutan Aset Tetap (1.3.7) & Amortisasi ATB (1.5.5)')
+    @section('breadcrumb', 'Audit & Pemulihan / Penyusutan Aset Tetap, Amortisasi ATB, Kemitraan & Aset Lain-lain')
 
     @include('pages.penyusutan_aset.partials.scripts')
 

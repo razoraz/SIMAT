@@ -928,7 +928,7 @@ class MutasiController extends Controller
         }
 
         $user = Auth::user();
-        if (!in_array($user?->role, ['admin', 'master_admin']) && !$user?->canDo('mutasi', 'approve')) {
+        if (!in_array($user?->role, ['admin', 'master_admin']) && !$user?->canDo('mutasi_internal', 'approve')) {
             $msg = 'Hanya Administrator Pengelola Aset yang berwenang memberikan pengesahan final.';
             if ($request->wantsJson()) {
                 return response()->json(['success' => false, 'message' => $msg], 403);

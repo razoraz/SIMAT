@@ -62,69 +62,42 @@ class User extends Authenticatable
      * Daftar Definisi Hak Akses Modul & Sub-Aksi Operasional SIMAT-RK (Hierarchical Tree)
      */
     public const AVAILABLE_PERMISSIONS = [
+        // ═══════════════════════════════════════════════════════════════════
+        // KELOMPOK 1: OPERASIONAL INVENTARIS & PERBEKALAN
+        // ═══════════════════════════════════════════════════════════════════
         'astap' => [
-            'label' => 'Data ASTAP & Kode 108',
+            'label' => 'Data ASTAP (KIB A–F & ATB)',
             'icon' => '📦',
             'color' => 'emerald',
-            'description' => 'Inventaris aset tetap, form input, barcode QR, export, reklasifikasi, hibah, dan kemitraan',
+            'description' => 'Inventaris aset tetap, form input, edit kondisi, export Excel, label QR, TTE, & SK penghapusan',
             'actions' => [
                 'view' => [
                     'label' => 'Lihat & Filter Data ASTAP',
-                    'desc' => 'Melihat katalog aset, spesifikasi detail, riwayat, dan pencarian',
+                    'desc' => 'Melihat katalog aset tetap, spesifikasi detail, riwayat register, dan pencarian',
                     'critical' => false,
                     'default' => true,
                 ],
                 'create' => [
                     'label' => 'Tambah Data ASTAP Baru',
-                    'desc' => 'Menginput aset tetap baru (KIB A s/d F, ATB, Kemitraan)',
+                    'desc' => 'Menginput aset tetap baru (KIB A s/d F, ATB, dan KDP)',
                     'critical' => false,
                     'default' => true,
                 ],
                 'edit' => [
                     'label' => 'Ubah / Edit Data ASTAP',
-                    'desc' => 'Memperbarui data teknis, nilai perolehan, dan spesifikasi aset',
+                    'desc' => 'Memperbarui data teknis, nilai perolehan, kondisi, dan spesifikasi aset',
                     'critical' => false,
                     'default' => true,
                 ],
-                'delete' => [
-                    'label' => 'Hapus Data ASTAP',
-                    'desc' => 'Menghapus aset tetap ke Pusat Data Terhapus (Recycle Bin)',
-                    'critical' => true,
-                    'default' => false,
-                ],
                 'export' => [
-                    'label' => 'Export Excel & Laporan',
-                    'desc' => 'Mengunduh rekap inventaris, format Excel, dan cetak laporan rekap',
+                    'label' => 'Export Excel & Laporan ASTAP',
+                    'desc' => 'Mengunduh rekap inventaris, Lampiran Ekstrakomptabel/ATB, dan cetak laporan',
                     'critical' => false,
                     'default' => true,
                 ],
                 'qr' => [
                     'label' => 'Cetak Barcode & QR Label',
-                    'desc' => 'Mencetak stiker barcode inventaris untuk fisik barang',
-                    'critical' => false,
-                    'default' => true,
-                ],
-                'reklas' => [
-                    'label' => 'Reklasifikasi Aset Tetap',
-                    'desc' => 'Proses pemindahan antar akun/kode 108 (KDP, reklas masuk/keluar)',
-                    'critical' => false,
-                    'default' => false,
-                ],
-                'hibah' => [
-                    'label' => 'Kelola Hibah Aset Tetap',
-                    'desc' => 'Pencatatan dan verifikasi perolehan aset dari pihak hibah',
-                    'critical' => false,
-                    'default' => false,
-                ],
-                'kemitraan' => [
-                    'label' => 'Kelola Kemitraan (KSO / Sewa)',
-                    'desc' => 'Pencatatan kerja sama pemanfaatan dan sewa aset akun 1.5.2',
-                    'critical' => false,
-                    'default' => false,
-                ],
-                'belanja_barang' => [
-                    'label' => 'Kelola Belanja Barang (5.1.02)',
-                    'desc' => 'Input faktur perbekalan/belanja barang operasional ruangan & cetak BAST',
+                    'desc' => 'Mencetak stiker barcode/QR inventaris untuk fisik barang',
                     'critical' => false,
                     'default' => true,
                 ],
@@ -134,23 +107,73 @@ class User extends Authenticatable
                     'critical' => false,
                     'default' => false,
                 ],
+                'delete' => [
+                    'label' => 'Hapus Data ASTAP & SK Penghapusan',
+                    'desc' => 'Menghapus aset tetap ke Recycle Bin atau memproses SK Penghapusan BMD',
+                    'critical' => true,
+                    'default' => false,
+                ],
+            ],
+        ],
+        'belanja_barang' => [
+            'label' => 'Belanja Barang',
+            'icon' => '🛒',
+            'color' => 'cyan',
+            'description' => 'Faktur perbekalan/belanja barang operasional ruangan, ubah kondisi, cetak BAST, & hapus data',
+            'actions' => [
+                'view' => [
+                    'label' => 'Lihat Daftar Belanja Barang',
+                    'desc' => 'Melihat daftar faktur belanja barang operasional dan rincian item ruangan',
+                    'critical' => false,
+                    'default' => true,
+                ],
+                'create' => [
+                    'label' => 'Input Belanja Barang Baru',
+                    'desc' => 'Mencatat pengadaan/faktur belanja barang baru untuk instalasi/ruangan',
+                    'critical' => false,
+                    'default' => true,
+                ],
+                'edit' => [
+                    'label' => 'Ubah Data / Kondisi Belanja Barang',
+                    'desc' => 'Memperbarui kondisi item atau rincian data belanja barang',
+                    'critical' => false,
+                    'default' => true,
+                ],
+                'cetak' => [
+                    'label' => 'Cetak BAST Belanja Barang',
+                    'desc' => 'Mencetak dokumen resmi Berita Acara Serah Terima Belanja Barang',
+                    'critical' => false,
+                    'default' => true,
+                ],
+                'delete' => [
+                    'label' => 'Hapus Data Belanja Barang',
+                    'desc' => 'Menghapus transaksi faktur belanja barang ke Recycle Bin',
+                    'critical' => true,
+                    'default' => false,
+                ],
             ],
         ],
         'distribusi' => [
             'label' => 'Distribusi ASTAP',
             'icon' => '🚚',
             'color' => 'teal',
-            'description' => 'Penyaluran aset ke ruangan, verifikasi penerimaan, dan status distribusi',
+            'description' => 'Penyaluran aset ke ruangan, ubah distribusi, konfirmasi penerimaan unit, & cetak bukti',
             'actions' => [
                 'view' => [
                     'label' => 'Lihat Daftar Distribusi',
-                    'desc' => 'Melihat status pengajuan dan alur distribusi aset ke unit',
+                    'desc' => 'Melihat status pengajuan dan alur distribusi aset ke unit/ruangan',
                     'critical' => false,
                     'default' => true,
                 ],
                 'create' => [
                     'label' => 'Buat Distribusi Baru',
                     'desc' => 'Menerbitkan penyaluran aset baru ke unit/ruangan pemohon',
+                    'critical' => false,
+                    'default' => true,
+                ],
+                'edit' => [
+                    'label' => 'Ubah Data Distribusi',
+                    'desc' => 'Memperbarui rincian penyaluran atau kondisi register pada distribusi',
                     'critical' => false,
                     'default' => true,
                 ],
@@ -174,11 +197,191 @@ class User extends Authenticatable
                 ],
             ],
         ],
+
+        // ═══════════════════════════════════════════════════════════════════
+        // KELOMPOK 2: PERPINDAHAN & TRANSAKSI ASET KHUSUS
+        // ═══════════════════════════════════════════════════════════════════
+        'mutasi_internal' => [
+            'label' => 'Mutasi Internal (Antar-Unit RSUD)',
+            'icon' => '🔄',
+            'color' => 'amber',
+            'description' => 'Perpindahan aset antar ruangan dalam RSUD, validasi pengesahan, ubah, & cetak BAMB internal',
+            'actions' => [
+                'view' => [
+                    'label' => 'Lihat Riwayat Mutasi Internal',
+                    'desc' => 'Melihat daftar pengajuan dan log perpindahan aset antar ruangan RSUD',
+                    'critical' => false,
+                    'default' => true,
+                ],
+                'create' => [
+                    'label' => 'Buat Pengajuan Mutasi Internal',
+                    'desc' => 'Mengajukan perpindahan aset antar unit/ruangan di dalam RSUD',
+                    'critical' => false,
+                    'default' => true,
+                ],
+                'edit' => [
+                    'label' => 'Ubah Pengajuan Mutasi Internal',
+                    'desc' => 'Memperbarui data pengajuan mutasi internal yang belum selesai',
+                    'critical' => false,
+                    'default' => true,
+                ],
+                'approve' => [
+                    'label' => 'Validasi / Sahkan Mutasi Internal',
+                    'desc' => 'Memberikan pengesahan akhir Admin pada permohonan mutasi internal',
+                    'critical' => false,
+                    'default' => false,
+                ],
+                'cetak' => [
+                    'label' => 'Cetak BAMB Mutasi Internal',
+                    'desc' => 'Mencetak dokumen resmi Berita Acara Mutasi Barang antar ruangan',
+                    'critical' => false,
+                    'default' => true,
+                ],
+                'delete' => [
+                    'label' => 'Hapus / Batalkan Mutasi Internal',
+                    'desc' => 'Membatalkan dan memindahkan pengajuan mutasi internal ke Recycle Bin',
+                    'critical' => true,
+                    'default' => false,
+                ],
+            ],
+        ],
+        'mutasi_eksternal' => [
+            'label' => 'Mutasi Eksternal (Antar-OPD)',
+            'icon' => '🏛️',
+            'color' => 'orange',
+            'description' => 'Mutasi aset masuk/keluar antar-OPD Pemkab, pengesahan transaksi, & cetak BAST eksternal',
+            'actions' => [
+                'view' => [
+                    'label' => 'Lihat Data Mutasi Eksternal',
+                    'desc' => 'Melihat daftar transaksi mutasi aset masuk & keluar antar-OPD',
+                    'critical' => false,
+                    'default' => true,
+                ],
+                'create' => [
+                    'label' => 'Input Mutasi Eksternal Baru',
+                    'desc' => 'Mencatat penerimaan mutasi masuk atau pengajuan mutasi keluar OPD lain',
+                    'critical' => false,
+                    'default' => false,
+                ],
+                'edit' => [
+                    'label' => 'Ubah Data Mutasi Eksternal',
+                    'desc' => 'Memperbarui rincian data aset atau pihak OPD pada mutasi eksternal',
+                    'critical' => false,
+                    'default' => false,
+                ],
+                'approve' => [
+                    'label' => 'Sahkan / Batalkan Mutasi Eksternal',
+                    'desc' => 'Mengesahkan mutasi keluar atau membatalkan transaksi mutasi eksternal',
+                    'critical' => false,
+                    'default' => false,
+                ],
+                'cetak' => [
+                    'label' => 'Cetak BAST Mutasi Eksternal',
+                    'desc' => 'Mencetak dokumen resmi Berita Acara Serah Terima Mutasi Antar-OPD',
+                    'critical' => false,
+                    'default' => true,
+                ],
+                'delete' => [
+                    'label' => 'Hapus Data Mutasi Eksternal',
+                    'desc' => 'Menghapus catatan transaksi mutasi eksternal dari daftar aktif',
+                    'critical' => true,
+                    'default' => false,
+                ],
+            ],
+        ],
+        'reklas' => [
+            'label' => 'Reklasifikasi Aset',
+            'icon' => '🔀',
+            'color' => 'indigo',
+            'description' => 'Pemindahan aset antar kelompok/kategori (KDP, Ekstrakomptabel, Kemitraan, & Aset Lain-lain)',
+            'actions' => [
+                'view' => [
+                    'label' => 'Lihat Daftar Reklasifikasi',
+                    'desc' => 'Melihat riwayat pemindahan antar akun aset tetap & catatan reklasifikasi',
+                    'critical' => false,
+                    'default' => true,
+                ],
+                'create' => [
+                    'label' => 'Buat Reklasifikasi Aset Baru',
+                    'desc' => 'Memproses reklasifikasi masuk/keluar, penyelesaian KDP, atau Aset Lain-lain',
+                    'critical' => false,
+                    'default' => false,
+                ],
+                'delete' => [
+                    'label' => 'Hapus / Batalkan Reklasifikasi',
+                    'desc' => 'Membatalkan dan mengembalikan akun aset ke kondisi sebelum reklasifikasi',
+                    'critical' => true,
+                    'default' => false,
+                ],
+            ],
+        ],
+        'hibah' => [
+            'label' => 'Hibah Aset (Masuk & Keluar)',
+            'icon' => '🎁',
+            'color' => 'purple',
+            'description' => 'Pencatatan penerimaan hibah masuk, hibah keluar RSUD, cetak BAST hibah, & hapus data',
+            'actions' => [
+                'view' => [
+                    'label' => 'Lihat Daftar Hibah Aset',
+                    'desc' => 'Melihat data aset perolehan hibah masuk dan pengajuan hibah keluar',
+                    'critical' => false,
+                    'default' => true,
+                ],
+                'create' => [
+                    'label' => 'Catat / Ubah Hibah Masuk & Keluar',
+                    'desc' => 'Menginput dan memperbarui dokumen perolehan hibah masuk maupun hibah keluar',
+                    'critical' => false,
+                    'default' => false,
+                ],
+                'cetak' => [
+                    'label' => 'Cetak BAST Hibah',
+                    'desc' => 'Mencetak dokumen Berita Acara Serah Terima Hibah resmi',
+                    'critical' => false,
+                    'default' => true,
+                ],
+                'delete' => [
+                    'label' => 'Hapus Data Hibah',
+                    'desc' => 'Menghapus catatan hibah masuk/keluar atau register hibah keluar',
+                    'critical' => true,
+                    'default' => false,
+                ],
+            ],
+        ],
+        'kemitraan' => [
+            'label' => 'Kemitraan Aset (KSO / BGS / Sewa)',
+            'icon' => '🤝',
+            'color' => 'blue',
+            'description' => 'Pengelolaan aset kemitraan pihak ketiga, perpanjangan konsesi, serah terima RSUD, & PKS',
+            'actions' => [
+                'view' => [
+                    'label' => 'Lihat Daftar Kemitraan',
+                    'desc' => 'Melihat daftar objek pemanfaatan dan aset kemitraan mitra pihak ketiga',
+                    'critical' => false,
+                    'default' => true,
+                ],
+                'create' => [
+                    'label' => 'Catat / Kelola Konsesi Kemitraan',
+                    'desc' => 'Menginput, mengubah data, perpanjang konsesi, unggah dokumen PKS, & serah terima',
+                    'critical' => false,
+                    'default' => false,
+                ],
+                'delete' => [
+                    'label' => 'Hapus Data Kemitraan',
+                    'desc' => 'Menghapus data kontrak/aset kemitraan ke Recycle Bin',
+                    'critical' => true,
+                    'default' => false,
+                ],
+            ],
+        ],
+
+        // ═══════════════════════════════════════════════════════════════════
+        // KELOMPOK 3: LEGALITAS, AUDIT & PELAPORAN BMD
+        // ═══════════════════════════════════════════════════════════════════
         'bast' => [
             'label' => 'Berita Acara (BAST)',
             'icon' => '📜',
             'color' => 'blue',
-            'description' => 'Pembuatan, penandatanganan Berita Acara Serah Terima, dan rekap triwulan',
+            'description' => 'Pembuatan, penandatanganan elektronik BSrE Berita Acara Serah Terima, & rekap triwulan',
             'actions' => [
                 'view' => [
                     'label' => 'Lihat Arsip BAST',
@@ -212,55 +415,41 @@ class User extends Authenticatable
                 ],
             ],
         ],
-        'mutasi' => [
-            'label' => 'Mutasi Aset',
-            'icon' => '🔄',
-            'color' => 'amber',
-            'description' => 'Mutasi internal antar ruangan RSUD dan mutasi eksternal antar-OPD Pemkab',
+        'audit_laporan' => [
+            'label' => 'Audit & Pelaporan BMD',
+            'icon' => '📊',
+            'color' => 'cyan',
+            'description' => 'Rekonsiliasi Belanja Modal (RMB), Audit Koreksi Nilai BMD, & Penyusutan Aset',
             'actions' => [
-                'view' => [
-                    'label' => 'Lihat Riwayat Mutasi',
-                    'desc' => 'Melihat log perpindahan aset internal dan eksternal',
+                'rmb' => [
+                    'label' => 'Rekon Belanja Modal (RMB)',
+                    'desc' => 'Melihat kertas kerja 17 kolom RMB & ekspor laporan rekonsiliasi BPKAD',
                     'critical' => false,
                     'default' => true,
                 ],
-                'internal' => [
-                    'label' => 'Kelola Mutasi Internal',
-                    'desc' => 'Memproses perpindahan aset antar unit/ruangan dalam RSUD',
+                'audit_koreksi' => [
+                    'label' => 'Audit Koreksi Nilai BMD',
+                    'desc' => 'Melihat jejak audit koreksi nilai aset & ekspor laporan koreksi',
                     'critical' => false,
                     'default' => true,
                 ],
-                'eksternal' => [
-                    'label' => 'Kelola Mutasi Eksternal (Antar-OPD)',
-                    'desc' => 'Memproses hibah/mutasi keluar & masuk dengan SKPD luar RSUD',
-                    'critical' => false,
-                    'default' => false,
-                ],
-                'approve' => [
-                    'label' => 'Persetujuan / Validasi Mutasi',
-                    'desc' => 'Menyetujui permohonan mutasi aset sebelum status diperbarui',
-                    'critical' => false,
-                    'default' => false,
-                ],
-                'cetak' => [
-                    'label' => 'Cetak Berita Acara Mutasi',
-                    'desc' => 'Mencetak dokumen resmi BAST Mutasi Internal & Eksternal',
+                'amortisasi_atb' => [
+                    'label' => 'Penyusutan Aset',
+                    'desc' => 'Melihat jadwal penyusutan & amortisasi aset serta mengatur tarif penyusutan',
                     'critical' => false,
                     'default' => true,
-                ],
-                'delete' => [
-                    'label' => 'Hapus / Batalkan Mutasi',
-                    'desc' => 'Membatalkan transaksi mutasi aset',
-                    'critical' => true,
-                    'default' => false,
                 ],
             ],
         ],
+
+        // ═══════════════════════════════════════════════════════════════════
+        // KELOMPOK 4: MASTER DATA & ADMINISTRASI SISTEM
+        // ═══════════════════════════════════════════════════════════════════
         'unit' => [
             'label' => 'Unit & Paviliun',
             'icon' => '🏥',
             'color' => 'indigo',
-            'description' => 'Katalog data unit, ruangan, paviliun, penanggung jawab, dan cetak KIR',
+            'description' => 'Katalog data unit, ruangan, paviliun, penanggung jawab, & cetak KIR',
             'actions' => [
                 'view' => [
                     'label' => 'Lihat Katalog Unit & Ruangan',
@@ -269,8 +458,8 @@ class User extends Authenticatable
                     'default' => true,
                 ],
                 'edit' => [
-                    'label' => 'Ubah Data Unit & Pejabat',
-                    'desc' => 'Memperbarui nama ruangan, NIP, dan kepala unit penanggung jawab',
+                    'label' => 'Tambah / Ubah Data Unit & Pejabat',
+                    'desc' => 'Menambah ruangan atau memperbarui nama, NIP, dan kepala unit penanggung jawab',
                     'critical' => false,
                     'default' => true,
                 ],
@@ -289,16 +478,22 @@ class User extends Authenticatable
             ],
         ],
         'master_data' => [
-            'label' => 'Master SIPD (Pengadaan & Rekening)',
+            'label' => 'Master SIPD (Kode 108, Pengadaan & Rekening)',
             'icon' => '⚙️',
             'color' => 'cyan',
-            'description' => 'Data master Jenis Pengadaan, Rekening Belanja SIPD, dan Kode 108',
+            'description' => 'Data master Jenis ASTAP (Kode 108), Jenis Pengadaan, dan Rekening Belanja SIPD',
             'actions' => [
                 'view' => [
                     'label' => 'Lihat Master Data SIPD',
                     'desc' => 'Melihat daftar pengadaan, rekening belanja, dan kode klasifikasi',
                     'critical' => false,
                     'default' => true,
+                ],
+                'jenis_astap' => [
+                    'label' => 'Kelola Jenis ASTAP & Kode 108',
+                    'desc' => 'Menambah atau memodifikasi tabel mapping Klasifikasi Kode 108',
+                    'critical' => false,
+                    'default' => false,
                 ],
                 'jenis_pengadaan' => [
                     'label' => 'Kelola Jenis Pengadaan',
@@ -311,12 +506,6 @@ class User extends Authenticatable
                     'desc' => 'Menambah, mengubah, atau menghapus kode rekening belanja',
                     'critical' => false,
                     'default' => true,
-                ],
-                'jenis_astap' => [
-                    'label' => 'Kelola Jenis ASTAP & Kode 108',
-                    'desc' => 'Menambah atau memodifikasi tabel mapping Klasifikasi Kode 108',
-                    'critical' => false,
-                    'default' => false,
                 ],
             ],
         ],
@@ -375,32 +564,6 @@ class User extends Authenticatable
                     'desc' => 'Menghapus data secara permanen dari basis data sistem secara mutlak',
                     'critical' => true,
                     'default' => false,
-                ],
-            ],
-        ],
-        'audit_laporan' => [
-            'label' => 'Audit & Pelaporan BMD',
-            'icon' => '📊',
-            'color' => 'cyan',
-            'description' => 'Rekonsiliasi Belanja Modal (RMB), Audit Koreksi Nilai BMD, dan Amortisasi ATB',
-            'actions' => [
-                'rmb' => [
-                    'label' => 'Rekon Belanja Modal (RMB)',
-                    'desc' => 'Melihat kertas kerja 17 kolom RMB & ekspor laporan rekonsiliasi BPKAD',
-                    'critical' => false,
-                    'default' => true,
-                ],
-                'audit_koreksi' => [
-                    'label' => 'Audit Koreksi Nilai BMD',
-                    'desc' => 'Melihat jejak audit koreksi nilai aset & ekspor laporan koreksi',
-                    'critical' => false,
-                    'default' => true,
-                ],
-                'amortisasi_atb' => [
-                    'label' => 'Penyusutan Aset (1.3.7 & 1.5.5)',
-                    'desc' => 'Melihat perhitungan akumulasi penyusutan Aset Tetap (1.3.7) & amortisasi ATB (1.5.5) serta mengatur tarif',
-                    'critical' => false,
-                    'default' => true,
                 ],
             ],
         ],
@@ -468,11 +631,10 @@ class User extends Authenticatable
                     break;
 
                 case 'inventaris':
-                    $isAllowed = in_array($modKey, ['astap', 'distribusi', 'unit']);
+                    $isAllowed = in_array($modKey, ['astap', 'belanja_barang', 'distribusi', 'unit']);
                     $actions = [];
                     if ($isAllowed) {
-                        // Tidak ada delete, reklas, hibah, kemitraan, tte
-                        $actions = array_values(array_filter($defaultActions, fn($a) => !in_array($a, ['delete', 'reklas', 'hibah', 'kemitraan', 'tte'])));
+                        $actions = array_values(array_filter($defaultActions, fn($a) => !in_array($a, ['delete', 'tte'])));
                     }
                     $result[$modKey] = [
                         'enabled' => $isAllowed,
@@ -481,14 +643,22 @@ class User extends Authenticatable
                     break;
 
                 case 'keuangan_legal':
-                    $isAllowed = in_array($modKey, ['astap', 'bast', 'mutasi', 'audit_laporan']);
+                    $isAllowed = in_array($modKey, ['astap', 'mutasi_internal', 'mutasi_eksternal', 'reklas', 'hibah', 'kemitraan', 'bast', 'audit_laporan']);
                     $actions = [];
                     if ($modKey === 'astap') {
-                        $actions = ['view', 'export', 'reklas', 'hibah', 'kemitraan', 'belanja_barang', 'tte'];
+                        $actions = ['view', 'export', 'tte'];
+                    } elseif ($modKey === 'mutasi_internal') {
+                        $actions = ['view', 'create', 'edit', 'approve', 'cetak'];
+                    } elseif ($modKey === 'mutasi_eksternal') {
+                        $actions = ['view', 'create', 'edit', 'approve', 'cetak'];
+                    } elseif ($modKey === 'reklas') {
+                        $actions = ['view', 'create'];
+                    } elseif ($modKey === 'hibah') {
+                        $actions = ['view', 'create', 'cetak'];
+                    } elseif ($modKey === 'kemitraan') {
+                        $actions = ['view', 'create'];
                     } elseif ($modKey === 'bast') {
                         $actions = ['view', 'create', 'tte', 'cetak'];
-                    } elseif ($modKey === 'mutasi') {
-                        $actions = ['view', 'internal', 'eksternal', 'approve', 'cetak'];
                     } elseif ($modKey === 'audit_laporan') {
                         $actions = ['rmb', 'audit_koreksi', 'amortisasi_atb'];
                     }
@@ -499,12 +669,14 @@ class User extends Authenticatable
                     break;
 
                 case 'data_entry':
-                    $isAllowed = in_array($modKey, ['astap', 'distribusi']);
+                    $isAllowed = in_array($modKey, ['astap', 'belanja_barang', 'distribusi']);
                     $actions = [];
                     if ($modKey === 'astap') {
-                        $actions = ['view', 'create', 'edit', 'export', 'qr', 'belanja_barang'];
+                        $actions = ['view', 'create', 'edit', 'export', 'qr'];
+                    } elseif ($modKey === 'belanja_barang') {
+                        $actions = ['view', 'create', 'edit', 'cetak'];
                     } elseif ($modKey === 'distribusi') {
-                        $actions = ['view', 'create', 'konfirmasi', 'cetak'];
+                        $actions = ['view', 'create', 'edit', 'konfirmasi', 'cetak'];
                     }
                     $result[$modKey] = [
                         'enabled' => $isAllowed,
@@ -596,8 +768,14 @@ class User extends Authenticatable
             $actions = [];
 
             if (is_array($modInput)) {
-                $isEnabled = !empty($modInput['enabled']);
-                $rawActions = $modInput['actions'] ?? [];
+                // Dukungan format tuple lama misal [true, ['rmb', ...]]
+                if (array_is_list($modInput) && isset($modInput[0])) {
+                    $isEnabled = !empty($modInput[0]);
+                    $rawActions = is_array($modInput[1] ?? null) ? $modInput[1] : [];
+                } else {
+                    $isEnabled = !empty($modInput['enabled']);
+                    $rawActions = $modInput['actions'] ?? [];
+                }
 
                 if (is_array($rawActions)) {
                     if (in_array('*', $rawActions, true)) {
@@ -610,6 +788,34 @@ class User extends Authenticatable
             } elseif ($modInput === true || $modInput === 1 || $modInput === '1') {
                 $isEnabled = true;
                 $actions = array_keys($modDef['actions']);
+            } elseif (isset($rawPermissions['mutasi']) && in_array($modKey, ['mutasi_internal', 'mutasi_eksternal'], true)) {
+                // Migrasi otomatis format lama 'mutasi' jika belum ada key terpisah
+                $legacyMutasi = $rawPermissions['mutasi'];
+                $legacyEnabled = is_array($legacyMutasi) ? !empty($legacyMutasi['enabled']) : (bool) $legacyMutasi;
+                $legacyActs = is_array($legacyMutasi['actions'] ?? null) ? $legacyMutasi['actions'] : [];
+                if ($legacyEnabled) {
+                    $flag = $modKey === 'mutasi_internal' ? 'internal' : 'eksternal';
+                    if (in_array('*', $legacyActs, true) || in_array($flag, $legacyActs, true) || ($modKey === 'mutasi_internal' && !empty($legacyActs))) {
+                        $isEnabled = true;
+                        $validActions = array_keys($modDef['actions']);
+                        $actions = array_values(array_intersect($legacyActs, $validActions));
+                        if (in_array('create', $validActions, true) && in_array($flag, $legacyActs, true)) {
+                            $actions = array_values(array_unique(array_merge($actions, ['create', 'edit'])));
+                        }
+                    }
+                }
+            } elseif (in_array($modKey, ['belanja_barang', 'reklas', 'hibah', 'kemitraan'], true) && isset($rawPermissions['astap'])) {
+                // Migrasi otomatis sub-fitur lama yang sebelumnya menempel di 'astap'
+                $legacyAstap = $rawPermissions['astap'];
+                $legacyEnabled = is_array($legacyAstap) ? !empty($legacyAstap['enabled']) : (bool) $legacyAstap;
+                $legacyActs = is_array($legacyAstap['actions'] ?? null) ? $legacyAstap['actions'] : [];
+                if ($legacyEnabled && (in_array('*', $legacyActs, true) || in_array($modKey, $legacyActs, true))) {
+                    $isEnabled = true;
+                    $actions = array_values(array_intersect(['view', 'create', 'edit', 'cetak'], array_keys($modDef['actions'])));
+                    if (in_array('delete', $legacyActs, true) && isset($modDef['actions']['delete'])) {
+                        $actions[] = 'delete';
+                    }
+                }
             }
 
             $normalized[$modKey] = [
@@ -646,15 +852,48 @@ class User extends Authenticatable
 
         // Format legacy (flat array)
         if (array_is_list($permissions) || (isset($permissions[0]) && is_string($permissions[0]))) {
-            return in_array($module, $permissions, true);
+            if (in_array($module, $permissions, true)) {
+                return true;
+            }
+            if (in_array($module, ['mutasi_internal', 'mutasi_eksternal'], true) && in_array('mutasi', $permissions, true)) {
+                return true;
+            }
+            return false;
         }
 
         // Format hirarki baru
         if (isset($permissions[$module])) {
             if (is_array($permissions[$module])) {
+                if (array_is_list($permissions[$module]) && isset($permissions[$module][0])) {
+                    return !empty($permissions[$module][0]);
+                }
                 return !empty($permissions[$module]['enabled']);
             }
             return (bool) $permissions[$module];
+        }
+
+        // Kompatibilitas backward jika JSON belum dimigrasi
+        if (in_array($module, ['mutasi_internal', 'mutasi_eksternal'], true) && isset($permissions['mutasi'])) {
+            $m = $permissions['mutasi'];
+            $mEnabled = is_array($m) ? !empty($m['enabled']) : (bool) $m;
+            if (!$mEnabled) {
+                return false;
+            }
+            $mActs = is_array($m['actions'] ?? null) ? $m['actions'] : [];
+            return $module === 'mutasi_internal'
+                ? (in_array('internal', $mActs, true) || in_array('view', $mActs, true) || in_array('*', $mActs, true))
+                : (in_array('eksternal', $mActs, true) || in_array('*', $mActs, true));
+        }
+
+        if ($module === 'mutasi') {
+            return $this->canAccess('mutasi_internal') || $this->canAccess('mutasi_eksternal');
+        }
+
+        if (in_array($module, ['belanja_barang', 'reklas', 'hibah', 'kemitraan'], true) && isset($permissions['astap'])) {
+            $a = $permissions['astap'];
+            $aEnabled = is_array($a) ? !empty($a['enabled']) : (bool) $a;
+            $aActs = is_array($a['actions'] ?? null) ? $a['actions'] : [];
+            return $aEnabled && (in_array($module, $aActs, true) || in_array('*', $aActs, true));
         }
 
         return false;
@@ -674,6 +913,19 @@ class User extends Authenticatable
         // 2. Sub Admin tidak berwenang pada aksi operasional admin pusat
         if ($this->role === 'sub_admin') {
             return false;
+        }
+
+        // Pemetaan backward-compatible jika pemanggil lama masih mengirim key lama
+        if ($module === 'mutasi') {
+            $module = $action === 'eksternal' ? 'mutasi_eksternal' : 'mutasi_internal';
+            if (in_array($action, ['internal', 'eksternal'], true)) {
+                $action = 'view';
+            }
+        } elseif ($module === 'astap' && in_array($action, ['belanja_barang', 'reklas', 'hibah', 'kemitraan'], true)) {
+            $module = $action;
+            $action = 'view';
+        } elseif ($module === 'master_data' && $action === 'rekening_belanja') {
+            $action = 'rekening';
         }
 
         // 3. Pastikan modul induk memiliki izin akses terlebih dahulu
@@ -696,20 +948,57 @@ class User extends Authenticatable
         }
 
         // Format hirarki baru
-        if (!isset($permissions[$module]) || !is_array($permissions[$module])) {
+        if (isset($permissions[$module]) && is_array($permissions[$module])) {
+            if (array_is_list($permissions[$module]) && isset($permissions[$module][0])) {
+                $enabled = !empty($permissions[$module][0]);
+                $actions = is_array($permissions[$module][1] ?? null) ? $permissions[$module][1] : [];
+            } else {
+                $enabled = !empty($permissions[$module]['enabled']);
+                $actions = $permissions[$module]['actions'] ?? [];
+            }
+
+            if (!$enabled || !is_array($actions)) {
+                return false;
+            }
+
+            return in_array('*', $actions, true) || in_array($action, $actions, true);
+        }
+
+        // Kompatibilitas JSON belum dimigrasi: mutasi -> mutasi_internal / mutasi_eksternal
+        if (in_array($module, ['mutasi_internal', 'mutasi_eksternal'], true) && isset($permissions['mutasi']['enabled'])) {
+            if (empty($permissions['mutasi']['enabled'])) {
+                return false;
+            }
+            $mActs = $permissions['mutasi']['actions'] ?? [];
+            if (in_array('*', $mActs, true)) {
+                return true;
+            }
+            if (in_array($action, $mActs, true)) {
+                return true;
+            }
+            if (in_array($action, ['create', 'edit'], true)) {
+                $flag = $module === 'mutasi_internal' ? 'internal' : 'eksternal';
+                return in_array($flag, $mActs, true);
+            }
             return false;
         }
 
-        if (empty($permissions[$module]['enabled'])) {
-            return false;
+        // Kompatibilitas JSON belum dimigrasi: astap sub-fitur -> modul terpisah
+        if (in_array($module, ['belanja_barang', 'reklas', 'hibah', 'kemitraan'], true) && !empty($permissions['astap']['enabled'])) {
+            $aActs = $permissions['astap']['actions'] ?? [];
+            if (in_array('*', $aActs, true)) {
+                return true;
+            }
+            if (!in_array($module, $aActs, true)) {
+                return false;
+            }
+            if ($action === 'delete') {
+                return in_array('delete', $aActs, true);
+            }
+            return in_array($action, ['view', 'create', 'edit', 'cetak'], true);
         }
 
-        $actions = $permissions[$module]['actions'] ?? [];
-        if (!is_array($actions)) {
-            return false;
-        }
-
-        return in_array('*', $actions, true) || in_array($action, $actions, true);
+        return false;
     }
 
     /**

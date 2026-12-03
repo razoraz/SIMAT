@@ -40,7 +40,8 @@
             }
             .atb-search-wrap {
                 min-width: 240px !important;
-                max-width: 26rem !important;
+                max-width: none !important;
+                flex: 1 1 0% !important;
             }
             .atb-filter-pills {
                 width: auto !important;

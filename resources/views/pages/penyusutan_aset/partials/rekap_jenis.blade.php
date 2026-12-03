@@ -1,6 +1,6 @@
 <template x-teleport="body">
     <div x-show="showTarifModal" x-cloak
-         @keydown.escape.window="if (showTarifModal) closeTarifModal()"
+         @keydown.escape.window="if (showTarifModal && !showStandarModal) closeTarifModal()"
          class="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
          style="background-color: rgba(2, 6, 23, 0.85); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);"
          x-transition:enter="transition ease-out duration-200"
@@ -10,7 +10,7 @@
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0">
 
-        <div @click.away="closeTarifModal()" x-show="showTarifModal"
+        <div @click.away="if (!showStandarModal) closeTarifModal()" x-show="showTarifModal"
              class="bg-slate-900 border border-cyan-500/40 rounded-3xl max-w-4xl w-full shadow-2xl relative overflow-hidden my-auto max-h-[92vh] flex flex-col">
             <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-cyan-500 via-indigo-500 to-emerald-500"></div>
 
@@ -90,7 +90,7 @@
                             </button>
                         </div>
 
-                        <button type="button" @click="openStandarModal()"
+                        <button type="button" @click.stop="openStandarModal()"
                                 class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-300 hover:text-white border border-cyan-500/30 text-[11px] font-bold transition-all cursor-pointer active:scale-95 whitespace-nowrap">
                             Reset Tarif Standar
                         </button>
@@ -240,6 +240,23 @@
                                 </tr>
                             </template>
                         </tbody>
+                        <tbody class="divide-y divide-slate-800/70" x-show="filteredRekapModal.length === 0">
+                            <tr>
+                                <td colspan="5" class="px-4 py-10 text-center">
+                                    <div class="flex flex-col items-center justify-center space-y-2">
+                                        <span class="text-2xl">🔍</span>
+                                        <p class="text-xs font-bold text-slate-200">Tidak Ada Kelompok atau Sub-Rincian yang Cocok</p>
+                                        <p class="text-[11px] text-slate-500">
+                                            Pencarian <strong class="text-cyan-300" x-text="tarifSearch ? '&quot;' + tarifSearch + '&quot;' : ''"></strong> tidak ditemukan pada filter yang dipilih.
+                                        </p>
+                                        <button type="button" x-show="tarifSearch" @click="tarifSearch = ''"
+                                                class="mt-1 px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-[11px] font-bold border border-slate-700 cursor-pointer">
+                                            Reset Pencarian
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
                     </table>
                 </div>
             </div>
@@ -257,25 +274,26 @@
                 </button>
             </div>
         </div>
-    </div>
 
-    <!-- Sub-Modal Kecil: Reset & Ubah Tarif Standar -->
-    <div x-show="showStandarModal" x-cloak
-         @keydown.escape.window="if (showStandarModal) showStandarModal = false"
-         class="fixed inset-0 z-[100000] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
-         style="background-color: rgba(2, 6, 23, 0.80); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);"
-         x-transition:enter="transition ease-out duration-150"
-         x-transition:enter-start="opacity-0"
-         x-transition:enter-end="opacity-100">
-        <div @click.away="showStandarModal = false" x-show="showStandarModal"
-             class="bg-slate-900 border border-cyan-500/40 rounded-3xl max-w-md w-full shadow-2xl relative overflow-hidden my-auto">
+        <!-- Sub-Modal Kecil: Reset & Ubah Tarif Standar -->
+        <div x-show="showStandarModal" x-cloak
+             @click.self.stop="showStandarModal = false"
+             @click.stop
+             @keydown.escape.window="if (showStandarModal) showStandarModal = false"
+             class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+             style="background-color: rgba(2, 6, 23, 0.80); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);"
+             x-transition:enter="transition ease-out duration-150"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100">
+            <div x-show="showStandarModal" @click.stop
+                 class="bg-slate-900 border border-cyan-500/40 rounded-3xl max-w-md w-full shadow-2xl relative overflow-hidden my-auto">
             <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-cyan-500 to-emerald-500"></div>
 
             <div class="px-5 py-4 border-b border-slate-800 flex items-start justify-between gap-3">
                 <div>
                     <h4 class="text-sm sm:text-base font-black text-white">⚡ Atur &amp; Reset Tarif Standar</h4>
                     <p class="text-[11px] text-slate-400 mt-0.5">
-                        Sesuaikan persentase standar tiap kategori, lalu klik <strong class="text-emerald-300">Save Standar</strong> untuk langsung menerapkan ke semua sub-rincian terkait.
+                        Sesuaikan persentase standar tiap kategori, lalu klik <strong class="text-emerald-300">Reset &amp; Terapkan Standar</strong>. Nilai standar ini akan diingat dan diterapkan ke seluruh akun terkait.
                     </p>
                 </div>
                 <button type="button" @click="showStandarModal = false"
@@ -348,10 +366,11 @@
                 </button>
                 <button type="button" @click="saveStandarRates()" :disabled="isSavingStandar"
                         class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 font-extrabold text-xs shadow-lg shadow-emerald-500/20 cursor-pointer active:scale-95">
-                    <span x-show="!isSavingStandar">💾 Save Standar</span>
-                    <span x-show="isSavingStandar" x-cloak>Menyimpan...</span>
+                    <span x-show="!isSavingStandar">🔄 Reset &amp; Terapkan Standar</span>
+                    <span x-show="isSavingStandar" x-cloak>Mereset...</span>
                 </button>
             </div>
+        </div>
         </div>
     </div>
 </template>

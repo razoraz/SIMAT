@@ -243,7 +243,7 @@
         </div>
 
         <!-- SECTION 2: MASTER ASET (Unified Cyan Theme) -->
-        @if ($role === 'sub_admin' || $role === 'master_admin' || $user?->canAccess('mutasi') || $user?->canAccess('astap'))
+        @if ($role === 'sub_admin' || $role === 'master_admin' || $user?->canAccess('mutasi_internal') || $user?->canAccess('mutasi_eksternal') || $user?->canAccess('reklas') || $user?->canAccess('hibah') || $user?->canAccess('kemitraan') || $user?->canAccess('belanja_barang'))
             <div class="space-y-1">
                 <button type="button" @click="activeSection = (activeSection === 'master_aset' ? null : 'master_aset')"
                     :aria-expanded="activeSection === 'master_aset'"
@@ -276,7 +276,7 @@
                         <div class="sidebar-accordion-content pl-3.5 pr-1 py-1 space-y-1 border-l-2 border-slate-800/90 ml-4 my-1">
                     
                     <!-- 1. Mutasi Aset (Dropdown Accordion: Internal & Eksternal) -->
-                    @if ($role === 'sub_admin' || $user?->canAccess('mutasi'))
+                    @if ($role === 'sub_admin' || $user?->canAccess('mutasi_internal') || $user?->canAccess('mutasi_eksternal'))
                         @if ($role === 'sub_admin')
                             <a href="{{ route('mutasi.index') }}" @click="if (isMobile) sidebarOpen = false"
                                 class="group flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all hover:translate-x-1 duration-150 {{ $isMutasiInternalActive ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30 shadow-sm' : 'text-slate-400 hover:text-white hover:bg-slate-800/50' }}">
@@ -314,14 +314,16 @@
                                     <div class="sidebar-accordion-inner">
                                         <div class="sidebar-accordion-content pl-3 pr-1 py-1 space-y-1 border-l-2 border-cyan-500/30 ml-2.5 my-1">
                                     <!-- Mutasi Internal -->
-                                    <a href="{{ route('mutasi.index') }}" @click="if (isMobile) sidebarOpen = false"
-                                        class="group flex items-center space-x-2 px-2 py-1 rounded text-[10.5px] font-semibold transition-all hover:translate-x-1 duration-150 {{ $isMutasiInternalActive ? 'bg-cyan-500/25 text-cyan-300 font-bold' : 'text-slate-400 hover:text-white hover:bg-slate-800/40' }}">
-                                        <span class="w-1.5 h-1.5 rounded-full {{ $isMutasiInternalActive ? 'bg-cyan-400 shadow-sm shadow-cyan-400' : 'bg-slate-600' }}"></span>
-                                        <span>Mutasi Internal</span>
-                                    </a>
+                                    @if ($role === 'master_admin' || $user?->canAccess('mutasi_internal'))
+                                        <a href="{{ route('mutasi.index') }}" @click="if (isMobile) sidebarOpen = false"
+                                            class="group flex items-center space-x-2 px-2 py-1 rounded text-[10.5px] font-semibold transition-all hover:translate-x-1 duration-150 {{ $isMutasiInternalActive ? 'bg-cyan-500/25 text-cyan-300 font-bold' : 'text-slate-400 hover:text-white hover:bg-slate-800/40' }}">
+                                            <span class="w-1.5 h-1.5 rounded-full {{ $isMutasiInternalActive ? 'bg-cyan-400 shadow-sm shadow-cyan-400' : 'bg-slate-600' }}"></span>
+                                            <span>Mutasi Internal</span>
+                                        </a>
+                                    @endif
 
                                     <!-- Mutasi Eksternal (Antar-OPD) -->
-                                    @if ($role === 'master_admin' || $user?->canDo('mutasi', 'eksternal'))
+                                    @if ($role === 'master_admin' || $user?->canAccess('mutasi_eksternal'))
                                         <a href="{{ route('mutasi.eksternal') }}" @click="if (isMobile) sidebarOpen = false"
                                             class="group flex items-center space-x-2 px-2 py-1 rounded text-[10.5px] font-semibold transition-all hover:translate-x-1 duration-150 {{ $isMutasiEksternalActive ? 'bg-cyan-500/25 text-cyan-300 font-bold' : 'text-slate-400 hover:text-white hover:bg-slate-800/40' }}">
                                         <span class="w-1.5 h-1.5 rounded-full {{ $isMutasiEksternalActive ? 'bg-cyan-400 shadow-sm shadow-cyan-400' : 'bg-slate-600' }}"></span>
@@ -336,7 +338,7 @@
                     @endif
 
                     <!-- 2. Reklasifikasi Aset -->
-                    @if ($role === 'master_admin' || $user?->canDo('astap', 'reklas'))
+                    @if ($role === 'master_admin' || $user?->canAccess('reklas'))
                         <a href="{{ route('master.reklasifikasi') }}" @click="if (isMobile) sidebarOpen = false"
                             class="group flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all hover:translate-x-1 duration-150 {{ $isReklasActive ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30 shadow-sm' : 'text-slate-400 hover:text-white hover:bg-slate-800/50' }}">
                             <svg class="w-3.5 h-3.5 shrink-0 transition-colors {{ $isReklasActive ? 'text-cyan-400' : 'text-slate-500 group-hover:text-cyan-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -348,7 +350,7 @@
                     @endif
 
                     <!-- 3. Kelola Hibah Aset -->
-                    @if ($role === 'master_admin' || $user?->canDo('astap', 'hibah'))
+                    @if ($role === 'master_admin' || $user?->canAccess('hibah'))
                         <a href="{{ route('master.hibah') }}" @click="if (isMobile) sidebarOpen = false"
                             class="group flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all hover:translate-x-1 duration-150 {{ $isHibahActive ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30 shadow-sm' : 'text-slate-400 hover:text-white hover:bg-slate-800/50' }}">
                             <svg class="w-3.5 h-3.5 shrink-0 transition-colors {{ $isHibahActive ? 'text-cyan-400' : 'text-slate-500 group-hover:text-cyan-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -360,7 +362,7 @@
                     @endif
 
                     <!-- 4. Kelola Kemitraan Aset (KSO / KSP / Sewa Akun 1.5.2) -->
-                    @if ($role === 'master_admin' || $user?->canDo('astap', 'kemitraan'))
+                    @if ($role === 'master_admin' || $user?->canAccess('kemitraan'))
                         <a href="{{ route('master.kemitraan') }}" @click="if (isMobile) sidebarOpen = false"
                             class="group flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all hover:translate-x-1 duration-150 {{ $isKemitraanActive ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30 shadow-sm' : 'text-slate-400 hover:text-white hover:bg-slate-800/50' }}">
                             <svg class="w-3.5 h-3.5 shrink-0 transition-colors {{ $isKemitraanActive ? 'text-cyan-400' : 'text-slate-500 group-hover:text-cyan-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -372,7 +374,7 @@
                     @endif
 
                     <!-- 5. Kelola Belanja Barang (Instalasi Perbekalan / Gudang) -->
-                    @if ($role === 'master_admin' || $user?->canDo('astap', 'belanja_barang'))
+                    @if ($role === 'master_admin' || $user?->canAccess('belanja_barang'))
                         <a href="{{ route('master.belanja_barang') }}" @click="if (isMobile) sidebarOpen = false"
                             class="group flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all hover:translate-x-1 duration-150 {{ $isBelanjaBarangActive ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30 shadow-sm' : 'text-slate-400 hover:text-white hover:bg-slate-800/50' }}">
                             <svg class="w-3.5 h-3.5 shrink-0 transition-colors {{ $isBelanjaBarangActive ? 'text-cyan-400' : 'text-slate-500 group-hover:text-cyan-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">

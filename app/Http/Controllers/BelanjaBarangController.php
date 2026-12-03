@@ -539,7 +539,7 @@ class BelanjaBarangController extends Controller
     {
         // Validasi Otorisasi: Hanya master_admin / admin atau user dengan izin delete yang boleh menghapus
         $user = Auth::user();
-        if (!in_array($user?->role, ['master_admin', 'admin'], true) && !$user?->canDo('astap', 'delete')) {
+        if (!in_array($user?->role, ['master_admin', 'admin'], true) && !$user?->canDo('belanja_barang', 'delete')) {
             $msg = 'Anda tidak memiliki hak otorisasi untuk menghapus data Belanja Barang.';
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json(['success' => false, 'message' => $msg], 403);

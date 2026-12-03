@@ -41,8 +41,14 @@
                                     <strong class="text-cyan-300" x-text="selectedRow.nama_jenis_akum"></strong>
                                     (<span class="font-mono text-slate-200" x-text="selectedRow.kode_akumulasi"></span>) saat ini memiliki tarif <strong class="text-amber-300">0%</strong>.
                                 </p>
-                                <p class="text-slate-400 leading-relaxed">
+                                <p class="text-slate-400 leading-relaxed" x-show="selectedRow.group_kind === 'aset_lain'">
                                     Sesuai standar akuntansi BMD (SAP / Permendagri), aset pada pos <strong>Aset Lain-lain</strong> (seperti <em>Aset Rusak Berat/Usang</em>, <em>Tidak Digunakan Operasional</em>, maupun <em>KDP Dihentikan</em>) memang dihentikan penyusutannya sehingga Nilai Buku tetap utuh sebesar <strong class="text-emerald-300 font-mono" x-text="formatRp(selectedRow.nilai_buku)"></strong> hingga terbit SK Penghapusan.
+                                </p>
+                                <p class="text-slate-400 leading-relaxed" x-show="selectedRow.group_kind === 'atb'">
+                                    Kelompok <strong>Aset Tidak Berwujud (ATB)</strong> ini sedang diatur dengan tarif <strong class="text-amber-300">0%</strong> (misalnya jenis ATB dengan umur manfaat tak terbatas seperti <em>Goodwill</em>), sehingga tidak dibebankan amortisasi tahunan dan Nilai Buku tetap sebesar <strong class="text-emerald-300 font-mono" x-text="formatRp(selectedRow.nilai_buku)"></strong>.
+                                </p>
+                                <p class="text-slate-400 leading-relaxed" x-show="selectedRow.group_kind === 'tetap' || selectedRow.group_kind === 'kemitraan'">
+                                    Kelompok aset ini sedang diset tarif <strong class="text-amber-300">0%</strong> pada pengaturan tarif penyusutan (misalnya untuk aset yang dikecualikan dari penyusutan atau belum ditetapkan tarif masa manfaatnya), sehingga Nilai Buku tetap utuh sebesar <strong class="text-emerald-300 font-mono" x-text="formatRp(selectedRow.nilai_buku)"></strong>.
                                 </p>
                                 <div class="pt-1 text-[11px] text-slate-400 border-t border-amber-500/20">
                                     💡 <strong>Ingin menyusutkan aset ini?</strong> Buka tombol <strong class="text-cyan-300">⚙️ Atur Tarif</strong> di kanan atas, lalu ubah tarif <code class="font-mono text-amber-300">0%</code> pada kelompok akunnya.

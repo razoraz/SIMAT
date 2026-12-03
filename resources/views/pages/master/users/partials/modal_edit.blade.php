@@ -114,9 +114,9 @@
                                                 <span>✓</span>
                                                 <span>Pilih Semua</span>
                                             </button>
-                                            <button type="button" @click="toggleAllPermissions('edit', true, true)" class="px-2.5 py-1 rounded-lg text-[10px] bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold transition-all flex items-center space-x-1 shadow-sm active:scale-95" title="Aktifkan seluruh modul & fitur input/edit/cetak tanpa hak hapus">
-                                                <span>🛡️</span>
-                                                <span>Aksi Aman (Kecualikan Hapus)</span>
+                                            <button type="button" @click="applyRecommendedAdmin('edit')" class="px-2.5 py-1 rounded-lg text-[10px] bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold transition-all flex items-center space-x-1 shadow-sm active:scale-95" title="Terapkan standar fitur Admin Operasional (termasuk soft-delete koreksi input, tanpa Recycle Bin, Manajemen User, TTE, & hapus master ruangan)">
+                                                <span>✨</span>
+                                                <span>Rekomendasi Fitur Admin</span>
                                             </button>
                                             <button type="button" @click="toggleAllPermissions('edit', false, false)" class="px-2.5 py-1 rounded-lg text-[10px] bg-slate-800/80 hover:bg-rose-500/20 text-rose-300 border border-slate-700 hover:border-rose-500/40 font-bold transition-all flex items-center space-x-1 shadow-sm active:scale-95">
                                                 <span>✕</span>

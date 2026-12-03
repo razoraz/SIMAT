@@ -302,21 +302,24 @@ Route::middleware('auth')->group(function () {
     // API: Ambil riwayat komprehensif satu unit register NIBAR (Mutasi Internal, Mutasi Eksternal, Reklasifikasi)
     Route::get('/astap/register-mutasi/{id}', [AstapController::class, 'getRegisterMutasi'])->name('astap.register_mutasi');
 
-    // 4. Mutasi Aset Pages & Forms
-    Route::middleware('module:mutasi')->group(function () {
-        Route::get('/mutasi-aset',                 [MutasiController::class, 'index'])->name('mutasi.index');
-        Route::get('/mutasi-aset/eksternal',        [\App\Http\Controllers\MutasiEksternalController::class, 'index'])->name('mutasi.eksternal')->middleware(['role:master_admin,admin', 'module:mutasi.eksternal']);
-        Route::get('/mutasi-aset/create',          [MutasiController::class, 'create'])->name('mutasi.create');
-        Route::post('/mutasi-aset',                [MutasiController::class, 'store'])->name('mutasi.store');
-        Route::get('/mutasi-aset/{id}/edit',       [MutasiController::class, 'edit'])->name('mutasi.edit');
-        Route::put('/mutasi-aset/{id}',            [MutasiController::class, 'update'])->name('mutasi.update');
-        Route::delete('/mutasi-aset/{id}',         [MutasiController::class, 'destroy'])->name('mutasi.destroy')->middleware('module:mutasi.delete');
-        Route::post('/mutasi-aset/{id}/restore',    [MutasiController::class, 'restore'])->name('mutasi.restore');
+    // 4. Mutasi Aset Pages & Forms (Internal & Eksternal Terpisah)
+    Route::get('/mutasi-aset/eksternal', [\App\Http\Controllers\MutasiEksternalController::class, 'index'])
+        ->name('mutasi.eksternal')
+        ->middleware(['role:master_admin,admin', 'module:mutasi_eksternal']);
+
+    Route::middleware('module:mutasi_internal')->group(function () {
+        Route::get('/mutasi-aset',                        [MutasiController::class, 'index'])->name('mutasi.index');
+        Route::get('/mutasi-aset/create',                 [MutasiController::class, 'create'])->name('mutasi.create')->middleware('module:mutasi_internal.create');
+        Route::post('/mutasi-aset',                       [MutasiController::class, 'store'])->name('mutasi.store')->middleware('module:mutasi_internal.create');
+        Route::get('/mutasi-aset/{id}/edit',              [MutasiController::class, 'edit'])->name('mutasi.edit')->middleware('module:mutasi_internal.edit');
+        Route::put('/mutasi-aset/{id}',                   [MutasiController::class, 'update'])->name('mutasi.update')->middleware('module:mutasi_internal.edit');
+        Route::delete('/mutasi-aset/{id}',                [MutasiController::class, 'destroy'])->name('mutasi.destroy')->middleware('module:mutasi_internal.delete');
+        Route::post('/mutasi-aset/{id}/restore',          [MutasiController::class, 'restore'])->name('mutasi.restore')->middleware('module:mutasi_internal.delete');
         Route::post('/mutasi-aset/{id}/approve-pengirim', [MutasiController::class, 'approvePengirim'])->name('mutasi.approve.pengirim');
         Route::post('/mutasi-aset/{id}/approve-penerima', [MutasiController::class, 'approvePenerima'])->name('mutasi.approve.penerima');
-        Route::post('/mutasi-aset/{id}/approve-admin',    [MutasiController::class, 'approveAdmin'])->name('mutasi.approve.admin')->middleware('module:mutasi.approve');
-        Route::post('/mutasi-aset/{id}/reject',           [MutasiController::class, 'reject'])->name('mutasi.reject');
-        Route::post('/mutasi-aset/{id}/cancel-reject',    [MutasiController::class, 'cancelReject'])->name('mutasi.cancel.reject');
+        Route::post('/mutasi-aset/{id}/approve-admin',    [MutasiController::class, 'approveAdmin'])->name('mutasi.approve.admin')->middleware('module:mutasi_internal.approve');
+        Route::post('/mutasi-aset/{id}/reject',           [MutasiController::class, 'reject'])->name('mutasi.reject')->middleware('module:mutasi_internal.approve');
+        Route::post('/mutasi-aset/{id}/cancel-reject',    [MutasiController::class, 'cancelReject'])->name('mutasi.cancel.reject')->middleware('module:mutasi_internal.approve');
         Route::get('/mutasi-aset/register/{id}',          [MutasiController::class, 'getRegisterData'])->name('mutasi.register.data');
     });
 
@@ -392,100 +395,100 @@ Route::middleware('auth')->group(function () {
             Route::post('/berita-acara/mutasi-eksternal/{id}/sign', [\App\Http\Controllers\BeritaAcaraController::class, 'signMutasiEksternal'])->name('bast.sign_mutasi_eksternal')->middleware('module:bast.tte');
         });
 
-        // Form Tambah, Edit, Simpan, Update & Hapus ASTAP
-        Route::middleware('module:astap')->group(function () {
-            // Helper pengambilan data unik Penyedia & PPK dari riwayat data ASTAP
-            $getDistinctPenyedias = fn() => AstapController::getDistinctPenyedias();
-            $getDistinctPejabats = fn() => AstapController::getDistinctPejabats();
+        // Helper pengambilan data unik Penyedia, PPK, dan Mitra (dibagikan untuk ASTAP, Hibah, Belanja Barang & Kemitraan)
+        $getDistinctPenyedias = fn() => AstapController::getDistinctPenyedias();
+        $getDistinctPejabats = fn() => AstapController::getDistinctPejabats();
 
-            $getDistinctMitras = function() {
-                return \App\Models\AstapKemitraan::whereNotNull('mitra_nama')
-                    ->where('mitra_nama', '!=', '')
-                    ->where('is_deleted', 0)
-                    ->orderBy('id', 'desc')
-                    ->get(['id', 'mitra_nama', 'mitra_pimpinan', 'mitra_alamat', 'created_at'])
-                    ->groupBy(fn($item) => strtolower(trim($item->mitra_nama)))
-                    ->map(function($group) {
-                        $latest = $group->first();
-                        $companyName = trim($latest->mitra_nama);
+        $getDistinctMitras = function() {
+            return \App\Models\AstapKemitraan::whereNotNull('mitra_nama')
+                ->where('mitra_nama', '!=', '')
+                ->where('is_deleted', 0)
+                ->orderBy('id', 'desc')
+                ->get(['id', 'mitra_nama', 'mitra_pimpinan', 'mitra_alamat', 'created_at'])
+                ->groupBy(fn($item) => strtolower(trim($item->mitra_nama)))
+                ->map(function($group) {
+                    $latest = $group->first();
+                    $companyName = trim($latest->mitra_nama);
 
-                        // Ambil seluruh riwayat pejabat/pimpinan unik, paling baru berada di indeks 0
-                        $historyPejabat = $group
-                            ->map(fn($it) => trim($it->mitra_pimpinan ?? ''))
-                            ->filter()
-                            ->unique()
-                            ->values()
-                            ->all();
+                    // Ambil seluruh riwayat pejabat/pimpinan unik, paling baru berada di indeks 0
+                    $historyPejabat = $group
+                        ->map(fn($it) => trim($it->mitra_pimpinan ?? ''))
+                        ->filter()
+                        ->unique()
+                        ->values()
+                        ->all();
 
-                        // Ambil seluruh riwayat alamat domisili kantor unik, paling baru berada di indeks 0
-                        $historyAlamat = $group
-                            ->map(fn($it) => trim($it->mitra_alamat ?? ''))
-                            ->filter()
-                            ->unique()
-                            ->values()
-                            ->all();
+                    // Ambil seluruh riwayat alamat domisili kantor unik, paling baru berada di indeks 0
+                    $historyAlamat = $group
+                        ->map(fn($it) => trim($it->mitra_alamat ?? ''))
+                        ->filter()
+                        ->unique()
+                        ->values()
+                        ->all();
 
-                        return [
-                            'nama'             => $companyName,
-                            'pimpinan'         => $historyPejabat[0] ?? '',
-                            'alamat'           => $historyAlamat[0] ?? '',
-                            'history_pimpinan' => $historyPejabat,
-                            'history_alamat'   => $historyAlamat,
-                        ];
-                    })
-                    ->values();
-            };
+                    return [
+                        'nama'             => $companyName,
+                        'pimpinan'         => $historyPejabat[0] ?? '',
+                        'alamat'           => $historyAlamat[0] ?? '',
+                        'history_pimpinan' => $historyPejabat,
+                        'history_alamat'   => $historyAlamat,
+                    ];
+                })
+                ->values();
+        };
 
-            // ─── Pilih Jenis Input (Belanja Modal / Hibah) ───────────────
-            Route::get('/astap/pilih-jenis', function () {
-                return view('pages.astap.pilih_jenis');
-            })->name('astap.pilih_jenis');
+        // ─── Pilih Jenis Input (Belanja Modal / Hibah) ───────────────
+        Route::get('/astap/pilih-jenis', function () {
+            return view('pages.astap.pilih_jenis');
+        })->name('astap.pilih_jenis')->middleware('module:astap.create,hibah.create');
 
-            // ─── Form Hibah (Create, Store, Edit, Update) ───────────────────
-            Route::get('/astap/create-hibah', [\App\Http\Controllers\HibahController::class, 'create'])->name('astap.create_hibah');
-            Route::post('/astap/store-hibah', [\App\Http\Controllers\HibahController::class, 'store'])->name('astap.store_hibah');
+        // ─── Form Hibah (Create, Store, Edit, Update) ───────────────────
+        Route::middleware('module:hibah.create,astap.edit')->group(function () {
+            Route::get('/astap/create-hibah', [\App\Http\Controllers\HibahController::class, 'create'])->name('astap.create_hibah')->middleware('module:hibah.create');
+            Route::post('/astap/store-hibah', [\App\Http\Controllers\HibahController::class, 'store'])->name('astap.store_hibah')->middleware('module:hibah.create');
             Route::get('/astap/{id}/edit-hibah', [\App\Http\Controllers\HibahController::class, 'edit'])->name('astap.edit_hibah');
             Route::match(['put', 'post'], '/astap/update-hibah/{id}', [\App\Http\Controllers\HibahController::class, 'update'])->name('astap.update_hibah');
+        });
 
+        // ─── Belanja Barang (Akun 5.1.02 / Perbekalan Ruangan) ────────
+        Route::middleware('module:belanja_barang')->group(function () {
+            Route::get('/master-data/belanja-barang', [\App\Http\Controllers\BelanjaBarangController::class, 'index'])->name('master.belanja_barang');
+            Route::get('/master-data/belanja-barang/{id}/cetak', [\App\Http\Controllers\BelanjaBarangController::class, 'cetak'])->name('master.belanja_barang.cetak')->middleware('module:belanja_barang.cetak');
+            Route::delete('/master-data/belanja-barang/{id}', [\App\Http\Controllers\BelanjaBarangController::class, 'destroy'])->name('master.belanja_barang.destroy')->middleware('module:belanja_barang.delete');
+            Route::get('/astap/create-belanja-barang', [\App\Http\Controllers\BelanjaBarangController::class, 'create'])->name('astap.create_belanja_barang')->middleware('module:belanja_barang.create');
+            Route::post('/astap/store-belanja-barang', [\App\Http\Controllers\BelanjaBarangController::class, 'store'])->name('astap.store_belanja_barang')->middleware('module:belanja_barang.create');
 
-            // ─── Belanja Barang (Akun 5.1.02 / Perbekalan Ruangan) ────────
-            Route::middleware('module:astap.belanja_barang')->group(function () {
-                Route::get('/master-data/belanja-barang', [\App\Http\Controllers\BelanjaBarangController::class, 'index'])->name('master.belanja_barang');
-                Route::get('/master-data/belanja-barang/{id}/cetak', [\App\Http\Controllers\BelanjaBarangController::class, 'cetak'])->name('master.belanja_barang.cetak');
-                Route::delete('/master-data/belanja-barang/{id}', [\App\Http\Controllers\BelanjaBarangController::class, 'destroy'])->name('master.belanja_barang.destroy')->middleware('module:astap.delete');
-                Route::get('/astap/create-belanja-barang', [\App\Http\Controllers\BelanjaBarangController::class, 'create'])->name('astap.create_belanja_barang');
-                Route::post('/astap/store-belanja-barang', [\App\Http\Controllers\BelanjaBarangController::class, 'store'])->name('astap.store_belanja_barang');
+            // Backward compatibility aliases
+            Route::post('/astap/store-belanja-barang-alias', [\App\Http\Controllers\BelanjaBarangController::class, 'store'])->name('belanja_barang.store')->middleware('module:belanja_barang.create');
+            Route::get('/astap/create-rekening', fn() => redirect()->route('astap.create_belanja_barang'))->name('astap.create_rekening')->middleware('module:belanja_barang.create');
+            Route::post('/astap/store-rekening', [\App\Http\Controllers\BelanjaBarangController::class, 'store'])->name('astap.store_rekening')->middleware('module:belanja_barang.create');
+        });
 
-                // Backward compatibility aliases
-                Route::post('/astap/store-belanja-barang-alias', [\App\Http\Controllers\BelanjaBarangController::class, 'store'])->name('belanja_barang.store');
-                Route::get('/astap/create-rekening', fn() => redirect()->route('astap.create_belanja_barang'))->name('astap.create_rekening');
-                Route::post('/astap/store-rekening', [\App\Http\Controllers\BelanjaBarangController::class, 'store'])->name('astap.store_rekening');
-            });
-
-            // ─── Mutasi Eksternal (Transfer Antar-OPD / Masuk & Keluar) ───────────────
-            Route::get('/astap/create-mutasi-eksternal', [\App\Http\Controllers\MutasiEksternalController::class, 'create'])->name('astap.create_mutasi_eksternal');
+        // ─── Mutasi Eksternal (Transfer Antar-OPD / Masuk & Keluar) ───────────────
+        Route::middleware('module:mutasi_eksternal')->group(function () {
+            Route::get('/astap/create-mutasi-eksternal', [\App\Http\Controllers\MutasiEksternalController::class, 'create'])->name('astap.create_mutasi_eksternal')->middleware('module:mutasi_eksternal.create');
             Route::get('/astap/create-mutasi-masuk', function () {
                 return redirect()->route('astap.create_mutasi_eksternal', request()->all());
-            })->name('astap.create_mutasi_masuk');
+            })->name('astap.create_mutasi_masuk')->middleware('module:mutasi_eksternal.create');
 
-            Route::get('/astap/{id}/edit-mutasi-eksternal', [\App\Http\Controllers\MutasiEksternalController::class, 'edit'])->name('astap.edit_mutasi_eksternal');
+            Route::get('/astap/{id}/edit-mutasi-eksternal', [\App\Http\Controllers\MutasiEksternalController::class, 'edit'])->name('astap.edit_mutasi_eksternal')->middleware('module:mutasi_eksternal.edit');
             Route::get('/astap/{id}/edit-mutasi-masuk', function ($id) {
                 return redirect()->route('astap.edit_mutasi_eksternal', array_merge(['id' => $id], request()->all()));
-            })->name('astap.edit_mutasi_masuk');
+            })->name('astap.edit_mutasi_masuk')->middleware('module:mutasi_eksternal.edit');
 
-            Route::post('/astap/store-mutasi-eksternal', [\App\Http\Controllers\MutasiEksternalController::class, 'store'])->name('astap.store_mutasi_eksternal');
+            Route::post('/astap/store-mutasi-eksternal', [\App\Http\Controllers\MutasiEksternalController::class, 'store'])->name('astap.store_mutasi_eksternal')->middleware('module:mutasi_eksternal.create');
+            Route::match(['put', 'post'], '/astap/update-mutasi-eksternal/{id}', [\App\Http\Controllers\MutasiEksternalController::class, 'update'])->name('astap.update_mutasi_eksternal')->middleware('module:mutasi_eksternal.edit');
 
-            Route::match(['put', 'post'], '/astap/update-mutasi-eksternal/{id}', [\App\Http\Controllers\MutasiEksternalController::class, 'update'])->name('astap.update_mutasi_eksternal');
-
-            Route::delete('/mutasi-eksternal/{id}', [\App\Http\Controllers\MutasiEksternalController::class, 'destroy'])->name('mutasi.eksternal.destroy');
-            Route::post('/mutasi-eksternal/{id}/batalkan', [\App\Http\Controllers\MutasiEksternalController::class, 'batalkan'])->name('mutasi.eksternal.batalkan');
-            Route::post('/mutasi-eksternal/{id}/sahkan', [\App\Http\Controllers\MutasiEksternalController::class, 'sahkan'])->name('mutasi.eksternal.sahkan');
-            Route::post('/mutasi-eksternal/{id}/update-keluar', [\App\Http\Controllers\MutasiEksternalController::class, 'updateKeluar'])->name('mutasi.eksternal.update_keluar');
+            Route::delete('/mutasi-eksternal/{id}', [\App\Http\Controllers\MutasiEksternalController::class, 'destroy'])->name('mutasi.eksternal.destroy')->middleware('module:mutasi_eksternal.delete');
+            Route::post('/mutasi-eksternal/{id}/batalkan', [\App\Http\Controllers\MutasiEksternalController::class, 'batalkan'])->name('mutasi.eksternal.batalkan')->middleware('module:mutasi_eksternal.approve');
+            Route::post('/mutasi-eksternal/{id}/sahkan', [\App\Http\Controllers\MutasiEksternalController::class, 'sahkan'])->name('mutasi.eksternal.sahkan')->middleware('module:mutasi_eksternal.approve');
+            Route::post('/mutasi-eksternal/{id}/update-keluar', [\App\Http\Controllers\MutasiEksternalController::class, 'updateKeluar'])->name('mutasi.eksternal.update_keluar')->middleware('module:mutasi_eksternal.approve');
             Route::get('/mutasi-eksternal/{id}', [\App\Http\Controllers\MutasiEksternalController::class, 'show'])->name('mutasi.eksternal.show');
-            Route::get('/mutasi-eksternal/{id}/cetak', [\App\Http\Controllers\MutasiEksternalController::class, 'cetak'])->name('mutasi.eksternal.cetak');
+            Route::get('/mutasi-eksternal/{id}/cetak', [\App\Http\Controllers\MutasiEksternalController::class, 'cetak'])->name('mutasi.eksternal.cetak')->middleware('module:mutasi_eksternal.cetak');
+        });
 
-
-            // ─── Form Kemitraan Pihak Ketiga / KSO (Create & Store) ────────
+        // ─── Form Kemitraan Pihak Ketiga / KSO (Create, Store, Edit, Update) ────
+        Route::middleware('module:kemitraan.create,astap.edit')->group(function () use ($getDistinctPenyedias, $getDistinctPejabats, $getDistinctMitras) {
             $getObjekAsetKemitraans = function() {
                 // 1. Ambil data Kemitraan yang terdaftar sebagai Objek Pemanfaatan BMD (Tabel 1 Master Kemitraan)
                 $kemitraans = \App\Models\AstapKemitraan::with([
@@ -2415,21 +2418,23 @@ Route::middleware('auth')->group(function () {
                 return redirect()->to($targetRoute)
                     ->with('success', $succMessage);
             })->name('astap.update_kemitraan');
+        });
 
         // Belanja Modal ASTAP CRUD & Register Management (Controller-based)
-        Route::get('/astap/create', [AstapController::class, 'create'])->name('astap.create');
-        Route::get('/astap/{id}/edit', [AstapController::class, 'edit'])->name('astap.edit');
-        Route::post('/astap', [AstapController::class, 'store'])->name('astap.store');
-        Route::post('/astap/check-subrincian-anggaran', [AstapController::class, 'checkSubRincianAnggaran'])->name('astap.checkSubRincianAnggaran');
-        Route::post('/astap/check-duplicate', [AstapController::class, 'checkDuplicate'])->name('astap.checkDuplicate');
-        Route::put('/astap/{id}', [AstapController::class, 'update'])->name('astap.update');
-        Route::delete('/astap/{id}', [AstapController::class, 'destroy'])->name('astap.destroy');
-        Route::post('/astap/sk-penghapusan', [AstapController::class, 'storeSkPenghapusan'])->name('astap.sk_penghapusan')->middleware('module:astap.delete');
-        Route::post('/astap/{id}/restore', [AstapController::class, 'restore'])->name('astap.restore');
-        Route::put('/astap-register/{id}', [AstapController::class, 'updateRegister'])->name('astap_register.update');
-        Route::delete('/astap-register/{id}', [AstapController::class, 'destroyRegister'])->name('astap_register.destroy');
-        Route::post('/astap/resequence-nibar', [AstapController::class, 'resequenceNibar'])->name('astap.resequence_nibar');
-    });
+        Route::middleware('module:astap')->group(function () {
+            Route::get('/astap/create', [AstapController::class, 'create'])->name('astap.create')->middleware('module:astap.create');
+            Route::get('/astap/{id}/edit', [AstapController::class, 'edit'])->name('astap.edit')->middleware('module:astap.edit');
+            Route::post('/astap', [AstapController::class, 'store'])->name('astap.store')->middleware('module:astap.create');
+            Route::post('/astap/check-subrincian-anggaran', [AstapController::class, 'checkSubRincianAnggaran'])->name('astap.checkSubRincianAnggaran');
+            Route::post('/astap/check-duplicate', [AstapController::class, 'checkDuplicate'])->name('astap.checkDuplicate');
+            Route::put('/astap/{id}', [AstapController::class, 'update'])->name('astap.update')->middleware('module:astap.edit');
+            Route::delete('/astap/{id}', [AstapController::class, 'destroy'])->name('astap.destroy')->middleware('module:astap.delete');
+            Route::post('/astap/sk-penghapusan', [AstapController::class, 'storeSkPenghapusan'])->name('astap.sk_penghapusan')->middleware('module:astap.delete');
+            Route::post('/astap/{id}/restore', [AstapController::class, 'restore'])->name('astap.restore')->middleware('module:astap.delete');
+            Route::put('/astap-register/{id}', [AstapController::class, 'updateRegister'])->name('astap_register.update')->middleware('module:astap.edit');
+            Route::delete('/astap-register/{id}', [AstapController::class, 'destroyRegister'])->name('astap_register.destroy')->middleware('module:astap.delete');
+            Route::post('/astap/resequence-nibar', [AstapController::class, 'resequenceNibar'])->name('astap.resequence_nibar');
+        });
 
     // Form Tambah, Simpan, Edit, Update & Hapus Unit / Paviliun
     Route::middleware('module:unit')->group(function () {
@@ -2462,14 +2467,14 @@ Route::middleware('auth')->group(function () {
     });
 
     // Master Data SIPD (Jenis Pengadaan & Rekening Belanja)
-    Route::middleware('module:master_data.jenis_pengadaan,master_data')->group(function () {
+    Route::middleware('module:master_data.jenis_pengadaan')->group(function () {
         Route::get('/master-data/jenis-pengadaan', [JenisPengadaanController::class, 'index'])->name('master.jenis_pengadaan');
         Route::post('/master-data/jenis-pengadaan', [JenisPengadaanController::class, 'store'])->name('master.jenis_pengadaan.store');
         Route::put('/master-data/jenis-pengadaan/{id}', [JenisPengadaanController::class, 'update'])->name('master.jenis_pengadaan.update');
         Route::delete('/master-data/jenis-pengadaan/{id}', [JenisPengadaanController::class, 'destroy'])->name('master.jenis_pengadaan.destroy');
     });
 
-    Route::middleware('module:master_data.rekening_belanja,master_data')->group(function () {
+    Route::middleware('module:master_data.rekening')->group(function () {
         Route::get('/master-data/rekening-belanja', [RekeningBelanjaController::class, 'index'])->name('master.rekening_belanja');
         Route::post('/master-data/rekening-belanja', [RekeningBelanjaController::class, 'store'])->name('master.rekening_belanja.store');
         Route::put('/master-data/rekening-belanja/{id}', [RekeningBelanjaController::class, 'update'])->name('master.rekening_belanja.update');
@@ -2477,35 +2482,35 @@ Route::middleware('auth')->group(function () {
     });
 
     // Master Reklasifikasi Aset (PMDN 108)
-    Route::middleware('module:astap.reklas')->group(function () {
+    Route::middleware('module:reklas')->group(function () {
         Route::get('/master-data/reklasifikasi', [\App\Http\Controllers\ReklasifikasiController::class, 'index'])->name('master.reklasifikasi');
-        Route::get('/master-data/reklasifikasi/create', [\App\Http\Controllers\ReklasifikasiController::class, 'create'])->name('master.reklasifikasi.create');
-        Route::post('/master-data/reklasifikasi', [\App\Http\Controllers\ReklasifikasiController::class, 'store'])->name('master.reklasifikasi.store');
-        Route::delete('/master-data/reklasifikasi/{id}', [\App\Http\Controllers\ReklasifikasiController::class, 'destroy'])->name('master.reklasifikasi.destroy');
+        Route::get('/master-data/reklasifikasi/create', [\App\Http\Controllers\ReklasifikasiController::class, 'create'])->name('master.reklasifikasi.create')->middleware('module:reklas.create');
+        Route::post('/master-data/reklasifikasi', [\App\Http\Controllers\ReklasifikasiController::class, 'store'])->name('master.reklasifikasi.store')->middleware('module:reklas.create');
+        Route::delete('/master-data/reklasifikasi/{id}', [\App\Http\Controllers\ReklasifikasiController::class, 'destroy'])->name('master.reklasifikasi.destroy')->middleware('module:reklas.delete');
     });
 
     // Master Hibah Aset (Hibah Masuk & Hibah Keluar)
-    Route::middleware('module:astap.hibah')->group(function () {
+    Route::middleware('module:hibah')->group(function () {
         Route::get('/master-data/hibah', [\App\Http\Controllers\HibahController::class, 'index'])->name('master.hibah');
-        Route::get('/master-data/hibah/{id}/cetak', [\App\Http\Controllers\HibahController::class, 'cetak'])->name('master.hibah.cetak');
-        Route::post('/master-data/hibah/keluar', [\App\Http\Controllers\HibahController::class, 'storeHibahKeluar'])->name('master.hibah.keluar');
-        Route::delete('/master-data/hibah/{id}', [\App\Http\Controllers\HibahController::class, 'destroy'])->name('master.hibah.destroy');
-        Route::delete('/master-data/hibah/{id}/register/{regId}', [\App\Http\Controllers\HibahController::class, 'destroyRegisterKeluar'])->name('master.hibah.destroy_register_keluar');
+        Route::get('/master-data/hibah/{id}/cetak', [\App\Http\Controllers\HibahController::class, 'cetak'])->name('master.hibah.cetak')->middleware('module:hibah.cetak');
+        Route::post('/master-data/hibah/keluar', [\App\Http\Controllers\HibahController::class, 'storeHibahKeluar'])->name('master.hibah.keluar')->middleware('module:hibah.create');
+        Route::delete('/master-data/hibah/{id}', [\App\Http\Controllers\HibahController::class, 'destroy'])->name('master.hibah.destroy')->middleware('module:hibah.delete');
+        Route::delete('/master-data/hibah/{id}/register/{regId}', [\App\Http\Controllers\HibahController::class, 'destroyRegisterKeluar'])->name('master.hibah.destroy_register_keluar')->middleware('module:hibah.delete');
     });
 
     // Master Kemitraan Aset (KSO, BGS, Sewa Akun 1.5.2)
-    Route::middleware('module:astap.kemitraan')->group(function () {
+    Route::middleware('module:kemitraan')->group(function () {
         Route::get('/master-data/kemitraan', [\App\Http\Controllers\KemitraanController::class, 'index'])->name('master.kemitraan');
-        Route::put('/master-data/kemitraan/{id}/status', [\App\Http\Controllers\KemitraanController::class, 'updateStatus'])->name('master.kemitraan.status');
-        Route::post('/master-data/kemitraan/{id}/extend', [\App\Http\Controllers\KemitraanController::class, 'extendKonsesi'])->name('master.kemitraan.extend');
-        Route::post('/master-data/kemitraan/extend-mitra-batch', [\App\Http\Controllers\KemitraanController::class, 'extendMitraBatch'])->name('master.kemitraan.extend_mitra_batch');
-        Route::patch('/master-data/kemitraan/{id}', [\App\Http\Controllers\KemitraanController::class, 'update'])->name('master.kemitraan.update');
-        Route::post('/master-data/kemitraan/{id}/kembalikan-ke-mitra', [\App\Http\Controllers\KemitraanController::class, 'kembalikanKeMitra'])->name('master.kemitraan.kembalikan');
-        Route::post('/master-data/kemitraan/{id}/batal-kembalikan', [\App\Http\Controllers\KemitraanController::class, 'batalKembalikanKeMitra'])->name('master.kemitraan.batal_kembalikan');
-        Route::post('/master-data/kemitraan/{id}/batalkan', [\App\Http\Controllers\KemitraanController::class, 'batalkanKemitraan'])->name('master.kemitraan.batalkan');
-        Route::post('/master-data/kemitraan/{id}/batal-pembatalan', [\App\Http\Controllers\KemitraanController::class, 'batalPembatalanKemitraan'])->name('master.kemitraan.batal_pembatalan');
-        Route::post('/master-data/kemitraan/{id}/serah-terima-rsud', [\App\Http\Controllers\KemitraanController::class, 'serahTerimaRsud'])->name('master.kemitraan.serah_terima');
-        Route::delete('/master-data/kemitraan/{id}', [\App\Http\Controllers\KemitraanController::class, 'destroy'])->name('master.kemitraan.destroy');
+        Route::put('/master-data/kemitraan/{id}/status', [\App\Http\Controllers\KemitraanController::class, 'updateStatus'])->name('master.kemitraan.status')->middleware('module:kemitraan.create');
+        Route::post('/master-data/kemitraan/{id}/extend', [\App\Http\Controllers\KemitraanController::class, 'extendKonsesi'])->name('master.kemitraan.extend')->middleware('module:kemitraan.create');
+        Route::post('/master-data/kemitraan/extend-mitra-batch', [\App\Http\Controllers\KemitraanController::class, 'extendMitraBatch'])->name('master.kemitraan.extend_mitra_batch')->middleware('module:kemitraan.create');
+        Route::patch('/master-data/kemitraan/{id}', [\App\Http\Controllers\KemitraanController::class, 'update'])->name('master.kemitraan.update')->middleware('module:kemitraan.create');
+        Route::post('/master-data/kemitraan/{id}/kembalikan-ke-mitra', [\App\Http\Controllers\KemitraanController::class, 'kembalikanKeMitra'])->name('master.kemitraan.kembalikan')->middleware('module:kemitraan.create');
+        Route::post('/master-data/kemitraan/{id}/batal-kembalikan', [\App\Http\Controllers\KemitraanController::class, 'batalKembalikanKeMitra'])->name('master.kemitraan.batal_kembalikan')->middleware('module:kemitraan.create');
+        Route::post('/master-data/kemitraan/{id}/batalkan', [\App\Http\Controllers\KemitraanController::class, 'batalkanKemitraan'])->name('master.kemitraan.batalkan')->middleware('module:kemitraan.create');
+        Route::post('/master-data/kemitraan/{id}/batal-pembatalan', [\App\Http\Controllers\KemitraanController::class, 'batalPembatalanKemitraan'])->name('master.kemitraan.batal_pembatalan')->middleware('module:kemitraan.create');
+        Route::post('/master-data/kemitraan/{id}/serah-terima-rsud', [\App\Http\Controllers\KemitraanController::class, 'serahTerimaRsud'])->name('master.kemitraan.serah_terima')->middleware('module:kemitraan.create');
+        Route::delete('/master-data/kemitraan/{id}', [\App\Http\Controllers\KemitraanController::class, 'destroy'])->name('master.kemitraan.destroy')->middleware('module:kemitraan.delete');
     });
 
 });

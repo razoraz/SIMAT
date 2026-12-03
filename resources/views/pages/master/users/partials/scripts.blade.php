@@ -80,9 +80,13 @@
                             enabled = rawPermissions.includes(modKey);
                             actions = enabled ? [...allActionKeys] : [];
                         } else {
-                            // Format Hirarki Baru (Object)
+                            // Format Hirarki Baru (Object / dukungan tuple lama [true, [...]])
                             const modConfig = rawPermissions[modKey];
-                            if (modConfig && modConfig.enabled) {
+                            if (Array.isArray(modConfig) && modConfig.length > 0) {
+                                enabled = !!modConfig[0];
+                                const rawActs = Array.isArray(modConfig[1]) ? modConfig[1] : [];
+                                actions = rawActs.includes('*') ? [...allActionKeys] : rawActs.filter(a => allActionKeys.includes(a));
+                            } else if (modConfig && modConfig.enabled) {
                                 enabled = true;
                                 if (Array.isArray(modConfig.actions)) {
                                     if (modConfig.actions.includes('*')) {
@@ -212,12 +216,28 @@
 
                 toggleExpandModule(formType, modKey) {
                     if (!this.expandedModules[formType]) this.expandedModules[formType] = {};
-                    this.expandedModules[formType][modKey] = !this.expandedModules[formType][modKey];
+                    const willOpen = !this.expandedModules[formType][modKey];
+                    // Single-accordion: tutup semua dropdown lain saat membuka salah satu modul
+                    const nextState = {};
+                    Object.keys(this.availablePermissions || {}).forEach(k => {
+                        nextState[k] = false;
+                    });
+                    nextState[modKey] = willOpen;
+                    this.expandedModules[formType] = nextState;
                 },
 
                 setModuleExpanded(formType, modKey, state) {
                     if (!this.expandedModules[formType]) this.expandedModules[formType] = {};
-                    this.expandedModules[formType][modKey] = state;
+                    if (state) {
+                        const nextState = {};
+                        Object.keys(this.availablePermissions || {}).forEach(k => {
+                            nextState[k] = false;
+                        });
+                        nextState[modKey] = true;
+                        this.expandedModules[formType] = nextState;
+                    } else {
+                        this.expandedModules[formType][modKey] = false;
+                    }
                 },
 
                 // Hitung jumlah aksi kritis yang aktif di 1 modul
@@ -293,35 +313,51 @@
                                 break;
 
                             case 'inventaris':
-                                enabled = ['astap', 'distribusi', 'unit'].includes(modKey);
+                                enabled = ['astap', 'belanja_barang', 'distribusi', 'unit'].includes(modKey);
                                 if (enabled) {
-                                    actions = defaultActions.filter(a => !['delete', 'reklas', 'hibah', 'kemitraan', 'tte'].includes(a));
+                                    actions = defaultActions.filter(a => !['delete', 'tte'].includes(a));
                                 }
                                 break;
 
                             case 'keuangan_legal':
-                                enabled = ['astap', 'bast', 'mutasi'].includes(modKey);
+                                enabled = ['astap', 'mutasi_internal', 'mutasi_eksternal', 'reklas', 'hibah', 'kemitraan', 'bast', 'audit_laporan'].includes(modKey);
                                 if (modKey === 'astap') {
-                                    actions = ['view', 'export', 'reklas', 'hibah', 'kemitraan', 'tte'];
+                                    actions = ['view', 'export', 'tte'];
+                                } else if (modKey === 'mutasi_internal') {
+                                    actions = ['view', 'create', 'edit', 'approve', 'cetak'];
+                                } else if (modKey === 'mutasi_eksternal') {
+                                    actions = ['view', 'create', 'edit', 'approve', 'cetak'];
+                                } else if (modKey === 'reklas') {
+                                    actions = ['view', 'create'];
+                                } else if (modKey === 'hibah') {
+                                    actions = ['view', 'create', 'cetak'];
+                                } else if (modKey === 'kemitraan') {
+                                    actions = ['view', 'create'];
                                 } else if (modKey === 'bast') {
                                     actions = ['view', 'create', 'tte', 'cetak'];
-                                } else if (modKey === 'mutasi') {
-                                    actions = ['view', 'internal', 'eksternal', 'approve', 'cetak'];
+                                } else if (modKey === 'audit_laporan') {
+                                    actions = ['rmb', 'audit_koreksi', 'amortisasi_atb'];
                                 }
                                 break;
 
                             case 'data_entry':
-                                enabled = ['astap', 'distribusi'].includes(modKey);
+                                enabled = ['astap', 'belanja_barang', 'distribusi'].includes(modKey);
                                 if (modKey === 'astap') {
                                     actions = ['view', 'create', 'edit', 'export', 'qr'];
+                                } else if (modKey === 'belanja_barang') {
+                                    actions = ['view', 'create', 'edit', 'cetak'];
                                 } else if (modKey === 'distribusi') {
-                                    actions = ['view', 'create', 'konfirmasi', 'cetak'];
+                                    actions = ['view', 'create', 'edit', 'konfirmasi', 'cetak'];
                                 }
                                 break;
 
                             case 'auditor':
                                 enabled = true;
-                                actions = allActionKeys.filter(a => a === 'view' || a === 'export');
+                                if (modKey === 'audit_laporan') {
+                                    actions = ['rmb', 'audit_koreksi', 'amortisasi_atb'];
+                                } else {
+                                    actions = allActionKeys.filter(a => a === 'view' || a === 'export');
+                                }
                                 break;
 
                             default:
@@ -374,6 +410,42 @@
                     }
                 },
 
+                // Terapkan Rekomendasi Fitur Admin Operasional (Operasional + Soft-Delete koreksi, tanpa Recycle Bin, Users, TTE, & Hapus Master Unit)
+                applyRecommendedAdmin(formType) {
+                    const form = formType === 'new' ? this.newFormData : this.editFormData;
+                    if (!form.permissions) form.permissions = {};
+
+                    const recommendedMap = {
+                        astap: ['view', 'create', 'edit', 'export', 'qr', 'delete'],
+                        belanja_barang: ['view', 'create', 'edit', 'cetak', 'delete'],
+                        distribusi: ['view', 'create', 'edit', 'konfirmasi', 'cetak', 'delete'],
+                        mutasi_internal: ['view', 'create', 'edit', 'approve', 'cetak', 'delete'],
+                        mutasi_eksternal: ['view', 'create', 'edit', 'cetak', 'delete'],
+                        reklas: ['view', 'create', 'delete'],
+                        hibah: ['view', 'create', 'cetak', 'delete'],
+                        kemitraan: ['view', 'create', 'delete'],
+                        bast: ['view', 'create', 'cetak', 'delete'],
+                        audit_laporan: ['rmb', 'audit_koreksi', 'amortisasi_atb'],
+                        unit: ['view', 'edit', 'kir'],
+                        master_data: ['view', 'jenis_pengadaan', 'rekening'],
+                        users: [],
+                        recycle_bin: [],
+                    };
+
+                    Object.keys(this.availablePermissions || {}).forEach(modKey => {
+                        const modDef = this.availablePermissions[modKey];
+                        const validActions = Object.keys(modDef.actions || {});
+                        const targetActions = (recommendedMap[modKey] || []).filter(a => validActions.includes(a));
+                        form.permissions[modKey] = {
+                            enabled: targetActions.length > 0,
+                            actions: targetActions
+                        };
+                    });
+
+                    this.expandedModules[formType] = {};
+                    this.showToast('✨ Rekomendasi Fitur Admin diterapkan (operasional & soft-delete aktif, Recycle Bin & Manajemen User tetap nonaktif).', 'info');
+                },
+
                 // Helper Tampilan Hak Akses di Modal Detail
                 isDetailModEnabled(modKey) {
                     if (!this.selectedUser) return false;
@@ -381,7 +453,9 @@
                     const p = this.selectedUser.permissions;
                     if (!p) return true;
                     if (Array.isArray(p)) return p.includes(modKey);
-                    return !!(p[modKey] && p[modKey].enabled);
+                    const mod = p[modKey];
+                    if (Array.isArray(mod)) return !!mod[0];
+                    return !!(mod && mod.enabled);
                 },
 
                 getDetailModActions(modKey) {
@@ -398,6 +472,11 @@
                     }
 
                     const mod = p[modKey];
+                    if (Array.isArray(mod)) {
+                        if (!mod[0]) return [];
+                        const acts = Array.isArray(mod[1]) ? mod[1] : [];
+                        return acts.includes('*') ? allActionKeys : acts;
+                    }
                     if (!mod || !mod.enabled) return [];
                     if (Array.isArray(mod.actions)) {
                         return mod.actions.includes('*') ? allActionKeys : mod.actions;
@@ -428,7 +507,11 @@
 
                     if (typeof perms === 'object') {
                         const activeKeys = Object.entries(perms)
-                            .filter(([k, v]) => v && (v === true || v.enabled === true))
+                            .filter(([k, v]) => {
+                                if (!v) return false;
+                                if (Array.isArray(v)) return !!v[0];
+                                return v === true || v.enabled === true;
+                            })
                             .map(([k]) => k);
 
                         if (activeKeys.length >= totalModules) {

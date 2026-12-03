@@ -262,7 +262,7 @@
                                         </button>
 
                                         <!-- 2. Tombol Reklas -->
-                                        @if(Auth::user()?->role === 'master_admin' || Auth::user()?->canDo('astap', 'reklas'))
+                                        @if(Auth::user()?->role === 'master_admin' || Auth::user()?->canDo('reklas', 'create'))
                                         <button type="button" 
                                             @click="if (isKemitraanReturned(item)) { showKemitraanReturnedWarning(item, 'reklas'); } else if (isMutasiKeluarFull(item)) { showMutasiKeluarLockedWarning(item, 'reklas'); } else if (isHibahKeluar(item)) { showHibahKeluarLockedWarning(item, 'reklas'); } else if (!isItemLocked(item)) { showBelumTutupBukuReklasWarning(item); } else { openReklas(item); }"
                                             :title="isKemitraanReturned(item) ? 'Terkunci (Aset Telah Dikembalikan ke Rekanan Mitra)' : (isMutasiKeluarFull(item) ? 'Terkunci (Aset Telah Dimutasi Keluar Penuh ke OPD Lain)' : (isHibahKeluar(item) ? 'Terkunci (Aset Telah Dihibahkan Keluar dari RSUD)' : (!isItemLocked(item) ? 'Terkunci (Aset Belum Ditutup Buku)' : 'Reklasifikasi Aset (Pindah KIB / Ekstrakom / Koreksi)')))"

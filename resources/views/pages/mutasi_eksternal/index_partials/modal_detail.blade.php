@@ -747,7 +747,7 @@
                                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                                 </button>
 
-                                                @if(Auth::user()?->role === 'master_admin' || Auth::user()?->canDo('astap', 'edit') || Auth::user()?->canDo('mutasi', 'edit'))
+                                                @if(Auth::user()?->role === 'master_admin' || Auth::user()?->canDo('astap', 'edit') || Auth::user()?->canDo('mutasi_eksternal', 'edit'))
                                                 <!-- 2. Tombol Ubah Kondisi Barang (Modal Khusus) -->
                                                 <button type="button" @click.stop="openEditKondisiModal(reg)" title="Ubah Kondisi Aset Ini"
                                                         class="p-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-400 hover:text-amber-300 transition-all cursor-pointer shadow-sm active:scale-95">
@@ -755,7 +755,7 @@
                                                 </button>
                                                 @endif
 
-                                                @if(Auth::user()?->role === 'master_admin' || Auth::user()?->canDo('astap', 'delete') || Auth::user()?->canDo('mutasi', 'delete'))
+                                                @if(Auth::user()?->role === 'master_admin' || Auth::user()?->canDo('astap', 'delete') || Auth::user()?->canDo('mutasi_eksternal', 'delete'))
                                                 <!-- 3. Tombol Hapus Register -->
                                                 <button type="button" @click.stop="deleteRegister(reg)" title="Hapus Aset Register Ini"
                                                         class="p-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 hover:text-rose-300 transition-all cursor-pointer shadow-sm active:scale-95">

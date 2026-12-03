@@ -46,14 +46,21 @@ class CheckModulePermission
             }
 
             $moduleLabels = [
-                'astap'       => 'Data ASTAP & Kode 108',
-                'distribusi'  => 'Distribusi ASTAP',
-                'bast'        => 'Berita Acara (BAST)',
-                'mutasi'      => 'Mutasi Aset',
-                'unit'        => 'Unit & Paviliun',
-                'master_data' => 'Master Data SIPD',
-                'users'       => 'Manajemen Pengguna',
-                'recycle_bin' => 'Pusat Data Terhapus (Recycle Bin)',
+                'astap'            => 'Data ASTAP (KIB A–F & ATB)',
+                'belanja_barang'   => 'Belanja Barang',
+                'distribusi'       => 'Distribusi ASTAP',
+                'mutasi_internal'  => 'Mutasi Internal (Antar-Unit)',
+                'mutasi_eksternal' => 'Mutasi Eksternal (Antar-OPD)',
+                'mutasi'           => 'Mutasi Aset',
+                'reklas'           => 'Reklasifikasi Aset',
+                'hibah'            => 'Hibah Aset (Masuk & Keluar)',
+                'kemitraan'        => 'Kemitraan Aset (KSO / BGS / Sewa)',
+                'bast'             => 'Berita Acara (BAST)',
+                'audit_laporan'    => 'Audit & Pelaporan BMD',
+                'unit'             => 'Unit & Paviliun',
+                'master_data'      => 'Master Data SIPD',
+                'users'            => 'Manajemen Pengguna',
+                'recycle_bin'      => 'Pusat Data Terhapus (Recycle Bin)',
             ];
             $firstMod = explode('.', $moduleList[0])[0];
             $modName = $moduleLabels[$firstMod] ?? strtoupper($firstMod);
@@ -68,10 +75,11 @@ class CheckModulePermission
             abort(403, "Akses Ditolak: Akun Anda tidak memiliki wewenang untuk mengakses fitur / aksi {$modName}. Silakan hubungi Master Admin untuk mendapatkan hak akses.");
         }
 
-        // 3. Sub Admin: hanya modul tertentu yang diizinkan untuk ruangan (misal: kir, pengajuan distribusi, mutasi ruangan)
+        // 3. Sub Admin: hanya modul tertentu yang diizinkan untuk ruangan (misal: astap katalog, kir, pengajuan distribusi, mutasi internal)
         $isRestricted = true;
         foreach ($moduleList as $mod) {
-            if (!in_array($mod, ['unit', 'master_data', 'users', 'bast'])) {
+            $baseMod = explode('.', $mod)[0];
+            if (!in_array($baseMod, ['unit', 'master_data', 'users', 'bast', 'mutasi_eksternal', 'reklas', 'hibah', 'kemitraan', 'belanja_barang', 'recycle_bin', 'audit_laporan'], true)) {
                 $isRestricted = false;
                 break;
             }
