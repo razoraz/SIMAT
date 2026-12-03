@@ -624,10 +624,31 @@ class BeritaAcaraController extends Controller
             $bulanStr = $bulanIndo[(int)$tgl->format('m')] ?? 'September';
             $tahunStr = $tgl->format('Y');
 
-            $nomorBamb = $m->nomor_bamb ?: ($astap?->bast_dokumen_nomor ?: ('BAST-EXT-' . str_pad($m->id, 4, '0', STR_PAD_LEFT) . '/430.10.7/' . $tahunStr));
+            $nomorBamb = $m->nomor_bamb ?: ($astap?->bast_dokumen_nomor ?: ('000.2.3.2/PLP-' . str_pad($m->id, 3, '0', STR_PAD_LEFT) . '/430.10.7/' . $tahunStr));
             $ruangRSUD = $m->unit?->nama ?: ($m->ruangan_tujuan ?: ($astap?->alamat_barang ?: 'Gudang/Ruangan RSUD'));
-            $opdAsal = $isKeluar ? ($m->opd_asal ?: 'RSUD dr. H. Koesnandi') : ($m->opd_asal ?: ($astap?->mutasi_asal ?: 'SKPD / Instansi Luar'));
-            $opdTujuan = $isKeluar ? ($m->opd_tujuan ?: 'SKPD / Instansi Luar') : ($m->opd_tujuan ?: ('RSUD dr. H. Koesnandi (' . $ruangRSUD . ')'));
+            $opdAsal = $isKeluar ? 'RSUD dr. H. Koesnandi Kabupaten Bondowoso' : ($m->opd_asal ?: ($astap?->mutasi_asal ?: 'SKPD / Instansi Luar'));
+            $opdTujuan = $isKeluar ? ($m->opd_tujuan ?: 'SKPD / Instansi Penerima') : 'RSUD dr. H. Koesnandi Kabupaten Bondowoso';
+            $alamatInstansi = $isKeluar
+                ? 'Jl. Kapten Piere Tendean No. 3, Bondowoso'
+                : ($m->alamat_instansi ?: ($astap?->spesifikasi_json['alamat_instansi'] ?? ''));
+
+            $pjAsalNama = $isKeluar
+                ? ((empty($m->pj_asal_nama) || str_contains(strtolower($m->pj_asal_nama), 'yus')) ? 'BUDI HARTONO, S.Sos' : $m->pj_asal_nama)
+                : ($m->pj_asal_nama ?: 'Pejabat Penyerah SKPD Pengirim');
+            $pjAsalNip = $isKeluar
+                ? ((empty($m->pj_asal_nip) || $m->pj_asal_nip === '-' || str_contains($m->pj_asal_nip, '19690412') || str_contains($m->pj_asal_nip, '19771002')) ? '19760229 200801 1 010' : $m->pj_asal_nip)
+                : ($m->pj_asal_nip ?: '-');
+            $pjAsalJabatan = $isKeluar
+                ? ((empty($m->pj_asal_jabatan) || str_contains(strtolower($m->pj_asal_jabatan), 'direktur')) ? 'Pengurus Barang Pengguna RSUD Dr. H. Koesnandi' : $m->pj_asal_jabatan)
+                : ($m->pj_asal_jabatan ?: 'Pengurus Barang / PPK Asal');
+
+            $pjTujuanNama = $isKeluar
+                ? ($m->pj_tujuan_nama ?: 'Pejabat Penerima OPD')
+                : ((empty($m->pj_tujuan_nama) || str_contains(strtolower($m->pj_tujuan_nama), 'yus')) ? 'BUDI HARTONO, S.Sos' : $m->pj_tujuan_nama);
+            $pjTujuanNip = $isKeluar
+                ? ($m->pj_tujuan_nip ?: '-')
+                : ((empty($m->pj_tujuan_nip) || $m->pj_tujuan_nip === '-' || str_contains($m->pj_tujuan_nip, '19690412') || str_contains($m->pj_tujuan_nip, '19771002')) ? '19760229 200801 1 010' : $m->pj_tujuan_nip);
+            $pjTujuanJabatan = $m->pj_tujuan_jabatan ?: ($isKeluar ? 'Pengurus Barang / Pejabat Penerima OPD' : 'Pengurus Barang Pengguna RSUD Dr. H. Koesnandi');
 
             $kode108 = $astap?->kode_108 ?: ($astap?->jenisAstap?->sub_sub_rincian_objek ?: ($astap?->jenisAstap?->jenis ?: '1.3.2.00.00.00'));
 
@@ -653,6 +674,7 @@ class BeritaAcaraController extends Controller
                         'volume'       => 1,
                         'harga_satuan' => $uHarga,
                         'nilai_aset'   => $uHarga,
+                        'nilai_total'  => $uHarga,
                     ];
                 }
             } elseif ($registers->isNotEmpty()) {
@@ -667,6 +689,7 @@ class BeritaAcaraController extends Controller
                         'volume'       => 1,
                         'harga_satuan' => (float) $hargaSatuan,
                         'nilai_aset'   => (float) $hargaSatuan,
+                        'nilai_total'  => (float) $hargaSatuan,
                     ];
                 }
             } else {
@@ -680,15 +703,16 @@ class BeritaAcaraController extends Controller
                     'volume'       => $volTotal,
                     'harga_satuan' => (float) $hargaSatuan,
                     'nilai_aset'   => (float) $nilaiTotal,
+                    'nilai_total'  => (float) $nilaiTotal,
                 ];
             }
 
-            $firstItemNama = $astap?->nama_barang ?: 'Aset Mutasi Masuk OPD';
+            $firstItemNama = $astap?->nama_barang ?: ($isKeluar ? 'Aset Mutasi Keluar OPD' : 'Aset Mutasi Masuk OPD');
             $itemCount = count($itemsData);
             $namaLabel = $firstItemNama . ($itemCount > 1 ? " (+{$itemCount} unit)" : '');
 
             $isSigned = (bool) $m->signed;
-            $qrHash = $m->qr_hash ?: ('BSRE-KOESNANDI-EXT-' . $m->id . '-' . $tahunStr);
+            $qrHash = $m->qr_hash ?: ('BSRE-KOESNANDI-PLP-' . $m->id . '-' . $tahunStr);
 
             $mutasiEksternalList[] = [
                 'id'                     => $m->id,
@@ -699,43 +723,48 @@ class BeritaAcaraController extends Controller
                 'nomor_bamb'             => $nomorBamb,
                 'tgl_bast'               => $hariStr . ', ' . $tglAngka . ' ' . $bulanStr . ' ' . $tahunStr,
                 'hari'                   => $hariStr,
+                'tgl_angka'              => $tglAngka,
                 'tanggal_angka'          => $tglAngka,
                 'bulan'                  => $bulanStr,
                 'tahun'                  => $tahunStr,
                 'tahun_anggaran'         => $tahunStr,
                 'tanggal_mutasi'         => $tgl->format('Y-m-d'),
-                'jenis_mutasi'           => $m->jenis_mutasi ?: 'Transfer Antar-OPD',
+                'jenis_mutasi'           => $m->jenis_mutasi ?: ($isKeluar ? 'Transfer Keluar ke OPD' : 'Transfer Antar-OPD'),
                 'tipe'                   => $m->tipe ?: 'masuk',
-                'tipe_label'             => $m->tipe === 'keluar' ? 'Mutasi Keluar OPD' : 'Mutasi Masuk OPD',
+                'tipe_label'             => $isKeluar ? 'Mutasi Keluar OPD' : 'Mutasi Masuk OPD',
                 'nama'                   => $namaLabel,
                 'nama_barang'            => $firstItemNama,
                 'kode_barang'            => $kode108,
                 'kode_108'               => $kode108,
                 'nibar'                  => $itemsData[0]['nibar'] ?? '-',
-                'spesifikasi'            => $astap?->keterangan_tambahan ?: ($astap?->satuan . ' Mutasi Masuk ' . $tahunStr),
+                'spesifikasi'            => $astap?->keterangan_tambahan ?: ($astap?->satuan . ' Mutasi ' . ($isKeluar ? 'Keluar ' : 'Masuk ') . $tahunStr),
                 'qty'                    => $volTotal,
                 'vol'                    => $volTotal,
+                'jumlah_volume'          => $volTotal,
                 'satuan'                 => $m->satuan ?: ($astap?->satuan ?: 'Unit'),
                 'kondisi'                => $m->kondisi ?: ($itemsData[0]['kondisi'] ?? 'Baik'),
                 'nilai_perolehan'        => $nilaiTotal,
+                'total_realisasi_num'    => $nilaiTotal,
                 'nilai_perolehan_format' => 'Rp ' . number_format($nilaiTotal, 0, ',', '.'),
                 'harga_satuan'           => $hargaSatuan,
                 'opd_asal'               => $opdAsal,
-                'alamat_instansi'        => $m->alamat_instansi ?: ($astap?->spesifikasi_json['alamat_instansi'] ?? ''),
-                'ruangan_asal'           => $opdAsal,
-                'pj_asal_nama'           => $m->pj_asal_nama ?: 'Pejabat Penyerah OPD Pengirim',
-                'pj_asal_nip'            => $m->pj_asal_nip ?: '-',
-                'pj_asal_jabatan'        => $m->pj_asal_jabatan ?: 'Pengurus Barang / PPK Asal',
+                'alamat_instansi'        => $alamatInstansi,
+                'ruangan_asal'           => $isKeluar ? $ruangRSUD : $opdAsal,
+                'pj_asal_nama'           => $pjAsalNama,
+                'pj_asal_nip'            => $pjAsalNip,
+                'pj_asal_jabatan'        => $pjAsalJabatan,
                 'opd_tujuan'             => $opdTujuan,
-                'ruangan_tujuan'         => $ruangRSUD,
-                'pj_tujuan_nama'         => $m->pj_tujuan_nama ?: 'BUDI HARTONO, S.Sos',
-                'pj_tujuan_nip'          => $m->pj_tujuan_nip ?: '19760229 200801 1 010',
-                'pj_tujuan_jabatan'      => $m->pj_tujuan_jabatan ?: 'Pengurus Barang / PPK RSUD Dr. H. Koesnandi',
+                'ruangan_tujuan'         => $isKeluar ? $opdTujuan : $ruangRSUD,
+                'pj_tujuan_nama'         => $pjTujuanNama,
+                'pj_tujuan_nip'          => $pjTujuanNip,
+                'pj_tujuan_jabatan'      => $pjTujuanJabatan,
                 'direktur_nama'          => 'dr. DIAN ARISANDI, M.Kes',
                 'direktur_nip'           => '19730514 200212 2 003',
                 'nomor_sk_dasar'         => $m->nomor_sk_dasar ?: ('SK-BUPATI-BONDOWOSO/' . $tahunStr),
-                'alasan_mutasi'          => $m->alasan_mutasi ?: 'Mutasi masuk aset barang milik daerah dari OPD luar ke RSUD dr. H. Koesnandi.',
-                'status'                 => $isSigned ? 'Telah Ditandatangani BSrE' : ($m->status ?: 'Draft'),
+                'alasan_mutasi'          => $m->alasan_mutasi ?: ($isKeluar
+                    ? 'Pemindahtanganan / transfer aset barang milik daerah dari RSUD dr. H. Koesnandi ke instansi/OPD tujuan.'
+                    : 'Mutasi masuk aset barang milik daerah dari OPD luar ke RSUD dr. H. Koesnandi Kabupaten Bondowoso.'),
+                'status'                 => $isSigned ? 'Telah Ditandatangani BSrE' : ($m->status ?: 'Disahkan (Selesai)'),
                 'signed'                 => $isSigned,
                 'tgl_signed'             => $m->tgl_signed ?: ($isSigned ? ($m->updated_at ? $m->updated_at->format('d/m/Y H:i') . ' WIB' : $tgl->format('d/m/Y H:i') . ' WIB') : '-'),
                 'qr_hash'                => $qrHash,
@@ -763,102 +792,131 @@ class BeritaAcaraController extends Controller
             $tglAngka = $tglCarbon->format('d');
             $blnNama = $bulanIndo[(int)$tglCarbon->format('m')] ?? '';
 
-            $volTotal = (int) ($h->jumlah_volume ?: ($astap?->jumlah_volume ?: 1));
+            $volTotal = max(1, (int) ($h->jumlah_volume ?: ($astap?->jumlah_volume ?: 1)));
             $nilaiTotal = (float) ($h->nilai_aset ?: ($astap?->total_realisasi ?: 0));
             $hargaSatuan = $volTotal > 0 ? ($nilaiTotal / $volTotal) : $nilaiTotal;
             $kode108 = $astap?->kode_108 ?: ($astap?->jenisAstap?->sub_sub_rincian_objek ?: '1.3.2.00.00.00');
+            $namaBarang = $astap?->nama_barang ?: 'Barang Hibah Aset Daerah';
+            $satuanStr = $h->satuan ?: ($astap?->satuan ?: 'Unit');
 
-            // Susun item rincian register
+            // Susun item rincian register selaras dengan format BAST Hibah
             $itemsData = [];
             if ($h->register) {
                 $itemsData[] = [
-                    'no' => 1,
-                    'nama_barang' => $astap?->nama_barang ?: 'Barang Hibah',
-                    'kode_108' => $kode108,
-                    'nibar' => $h->register->nibar ?: ($h->register->no_register ?: '-'),
-                    'kondisi' => $h->register->kondisi ?: 'Baik',
-                    'satuan' => $h->satuan ?: ($astap?->satuan ?: 'Unit'),
-                    'volume' => 1,
+                    'no'           => 1,
+                    'nama'         => $namaBarang,
+                    'nama_barang'  => $namaBarang,
+                    'kode_108'     => $kode108,
+                    'nibar'        => $h->register->nibar ?: ($h->register->no_register ?: '-'),
+                    'kondisi'      => $h->register->kondisi ?: 'Baik',
+                    'satuan'       => $satuanStr,
+                    'volume'       => 1,
                     'harga_satuan' => (float)$hargaSatuan,
-                    'nilai_total' => (float)$hargaSatuan,
+                    'nilai_total'  => (float)$hargaSatuan,
                 ];
             } elseif ($astap && $astap->registers && $astap->registers->isNotEmpty()) {
                 $selRegs = $astap->registers->take($volTotal);
                 foreach ($selRegs as $idx => $r) {
                     $itemsData[] = [
-                        'no' => $idx + 1,
-                        'nama_barang' => $astap->nama_barang,
-                        'kode_108' => $kode108,
-                        'nibar' => $r->nibar ?: ($r->no_register ?: '-'),
-                        'kondisi' => $r->kondisi ?: 'Baik',
-                        'satuan' => $h->satuan ?: ($astap->satuan ?: 'Unit'),
-                        'volume' => 1,
+                        'no'           => $idx + 1,
+                        'nama'         => $namaBarang,
+                        'nama_barang'  => $namaBarang,
+                        'kode_108'     => $kode108,
+                        'nibar'        => $r->nibar ?: ($r->no_register ?: '-'),
+                        'kondisi'      => $r->kondisi ?: 'Baik',
+                        'satuan'       => $satuanStr,
+                        'volume'       => 1,
                         'harga_satuan' => (float)$hargaSatuan,
-                        'nilai_total' => (float)$hargaSatuan,
+                        'nilai_total'  => (float)$hargaSatuan,
                     ];
                 }
             } else {
                 $itemsData[] = [
-                    'no' => 1,
-                    'nama_barang' => $astap?->nama_barang ?: 'Barang Hibah Aset Daerah',
-                    'kode_108' => $kode108,
-                    'nibar' => '-',
-                    'kondisi' => 'Baik',
-                    'satuan' => $h->satuan ?: ($astap?->satuan ?: 'Unit'),
-                    'volume' => $volTotal,
+                    'no'           => 1,
+                    'nama'         => $namaBarang,
+                    'nama_barang'  => $namaBarang,
+                    'kode_108'     => $kode108,
+                    'nibar'        => '-',
+                    'kondisi'      => 'Baik',
+                    'satuan'       => $satuanStr,
+                    'volume'       => $volTotal,
                     'harga_satuan' => (float)$hargaSatuan,
-                    'nilai_total' => (float)$nilaiTotal,
+                    'nilai_total'  => (float)$nilaiTotal,
                 ];
             }
 
             $isKeluar = ($h->tipe_hibah === 'keluar');
+            $isMasuk = !$isKeluar;
             $specHibah = is_array($astap?->spesifikasi_json) ? $astap->spesifikasi_json : (json_decode($astap?->spesifikasi_json ?? '[]', true) ?: []);
             $hibahInfo = $specHibah['hibah_info'] ?? [];
-            $pihakLuarNama = $h->pihak_hibah ?: ($astap?->hibah_pemberi ?: ($isKeluar ? 'Instansi Penerima Luar' : 'Pemberi Hibah / Kementerian'));
-            $pimpinanLuar = $specHibah['hibah_pimpinan'] ?? ($specHibah['pimpinan_pemberi'] ?? null);
-            $alamatLuar = $h->alamat_penerima ?: ($specHibah['hibah_alamat_pemberi'] ?? ($specHibah['alamat_pemberi'] ?? 'Kabupaten Bondowoso'));
+
+            $rsudNama = 'BUDI HARTONO, S.Sos';
+            $rsudNip = '19760229 200801 1 010';
+            $rsudJabatan = 'Pengurus Barang Pengguna Aset';
+            $rsudInstansi = 'RSUD dr. H. Koesnandi Kabupaten Bondowoso';
+
+            $pihakLuarInstansi = $h->pihak_hibah ?: ($astap?->hibah_pemberi ?: ($isKeluar ? 'Instansi Penerima Luar' : 'Pemberi Hibah / Kementerian'));
+            $pihakLuarNama = $isMasuk
+                ? ($specHibah['hibah_pimpinan'] ?? ($specHibah['pimpinan_pemberi'] ?? $pihakLuarInstansi))
+                : ($h->nama_penerima ?: ($hibahInfo['nama_penerima'] ?? $pihakLuarInstansi));
+            $pihakLuarNip = $isKeluar ? ($h->nip_penerima ?: ($hibahInfo['nip_penerima'] ?? '-')) : '-';
+            $pihakLuarJabatan = $isKeluar
+                ? ($h->jabatan_penerima ?: ($hibahInfo['jabatan_penerima'] ?? 'Penerima Hibah'))
+                : ($specHibah['hibah_jabatan'] ?? 'Pemberi Hibah');
+
+            $nomorBastDefault = $h->nomor_bast ?: ('000.2.3.2/BAST-HB-' . str_pad($h->id, 3, '0', STR_PAD_LEFT) . '/430.10.7/' . $tahunStr);
 
             $hibahList[] = [
                 'id'                   => $h->id,
-                'kode'                 => $h->nomor_bast ?: ('HIBAH-' . str_pad($h->id, 4, '0', STR_PAD_LEFT)),
-                'nomor_bast'           => $h->nomor_bast ?: ('BAST-HIB/' . str_pad($h->id, 4, '0', STR_PAD_LEFT) . '/430.10.7/' . $tahunStr),
-                'tipe_hibah'           => $h->tipe_hibah ?: 'masuk',
+                'astap_id'             => $h->astap_id,
+                'kode'                 => $nomorBastDefault,
+                'nomor_bast'           => $nomorBastDefault,
+                'tipe_hibah'           => $isKeluar ? 'keluar' : 'masuk',
                 'tipe_label'           => $isKeluar ? 'Hibah Keluar RSUD' : 'Hibah Masuk ke RSUD',
                 'tanggal_bast'         => $tglCarbon->format('Y-m-d'),
                 'tgl_bast_format'      => $hariStr . ', ' . $tglAngka . ' ' . $blnNama . ' ' . $tahunStr,
                 'hari'                 => $hariStr,
                 'tanggal_angka'        => $tglAngka,
+                'tgl_angka'            => $tglAngka,
                 'bulan'                => $blnNama,
                 'tahun'                => $tahunStr,
-                'pemberi'              => $isKeluar ? 'RSUD dr. H. Koesnandi Kabupaten Bondowoso' : $pihakLuarNama,
-                'pemberi_nama'         => $isKeluar ? 'BUDI HARTONO, S.Sos' : ($pimpinanLuar ?: $pihakLuarNama),
-                'pemberi_nip'          => $isKeluar ? '19760229 200801 1 010' : '-',
-                'pemberi_jabatan'      => $isKeluar ? 'Pengurus Barang Pengguna Aset RSUD' : 'Pemberi Hibah',
-                'pemberi_alamat'       => $isKeluar ? 'Jl. Kapten Piere Tendean No. 3, Bondowoso' : $alamatLuar,
-                'penerima_instansi'    => $isKeluar ? $pihakLuarNama : 'RSUD dr. H. Koesnandi Kabupaten Bondowoso',
-                'penerima_nama'        => $isKeluar ? ($h->nama_penerima ?: ($hibahInfo['nama_penerima'] ?? $pihakLuarNama)) : ($h->nama_penerima ?: 'BUDI HARTONO, S.Sos'),
-                'penerima_nip'         => $isKeluar ? ($h->nip_penerima ?: ($hibahInfo['nip_penerima'] ?? '-')) : ($h->nip_penerima ?: '19760229 200801 1 010'),
-                'penerima_jabatan'     => $isKeluar ? ($h->jabatan_penerima ?: ($hibahInfo['jabatan_penerima'] ?? 'Penerima Hibah')) : ($h->jabatan_penerima ?: 'Pengurus Barang Aset RSUD'),
+                'pemberi'              => $isKeluar ? $rsudInstansi : $pihakLuarInstansi,
+                'pemberi_nama'         => $isKeluar ? $rsudNama : $pihakLuarNama,
+                'pemberi_nip'          => $isKeluar ? $rsudNip : $pihakLuarNip,
+                'pemberi_jabatan'      => $isKeluar ? $rsudJabatan : $pihakLuarJabatan,
+                'penerima_instansi'    => $isKeluar ? $pihakLuarInstansi : $rsudInstansi,
+                'penerima_nama'        => $isKeluar ? $pihakLuarNama : $rsudNama,
+                'penerima_nip'         => $isKeluar ? $pihakLuarNip : $rsudNip,
+                'penerima_jabatan'     => $isKeluar ? $pihakLuarJabatan : $rsudJabatan,
+                // Alias pihak_1 & pihak_2 untuk format cetak BAST Hibah resmi
+                'pihak_1_nama'         => $isMasuk ? $pihakLuarNama : $rsudNama,
+                'pihak_1_nip'          => $isMasuk ? $pihakLuarNip : $rsudNip,
+                'pihak_1_jabatan'      => $isMasuk ? $pihakLuarJabatan : $rsudJabatan,
+                'pihak_1_instansi'     => $isMasuk ? $pihakLuarInstansi : $rsudInstansi,
+                'pihak_2_nama'         => $isMasuk ? $rsudNama : $pihakLuarNama,
+                'pihak_2_nip'          => $isMasuk ? $rsudNip : $pihakLuarNip,
+                'pihak_2_jabatan'      => $isMasuk ? $rsudJabatan : $pihakLuarJabatan,
+                'pihak_2_instansi'     => $isMasuk ? $rsudInstansi : $pihakLuarInstansi,
                 'direktur_nama'        => 'dr. DIAN ARISANDI, M.Kes',
                 'direktur_nip'         => '19730514 200212 2 003',
-                'nama_barang'          => $astap?->nama_barang ?: 'Barang Hibah BMD',
+                'nama_barang'          => $namaBarang,
                 'jumlah_volume'        => $volTotal,
-                'satuan'               => $h->satuan ?: ($astap?->satuan ?: 'Unit'),
+                'satuan'               => $satuanStr,
                 'nilai_aset'           => (float)$nilaiTotal,
                 'nilai_aset_format'    => 'Rp ' . number_format($nilaiTotal, 0, ',', '.'),
-                'keterangan'           => $h->keterangan ?: ($astap?->hibah_keterangan ?: 'Naskah Hibah Barang Milik Daerah'),
+                'keterangan'           => $h->keterangan ?: ($astap?->hibah_keterangan ?: ''),
                 'dokumen_path'         => $h->dokumen_path ? asset('storage/' . $h->dokumen_path) : null,
                 'signed'               => true,
                 'tgl_signed'           => $tglCarbon->format('d/m/Y') . ' WIB',
-                'qr_hash'              => 'BSRE-KOESNANDI-HIB-' . $h->id . '-' . $tahunStr,
+                'qr_hash'              => 'BSRE-KOESNANDI-HIBAH-' . $h->id . '-' . $tahunStr,
                 'items'                => $itemsData,
             ];
         }
 
         // =========================================================================
-        // 6. DATA TAB 5: BAST PEMANFAATAN KEMITRAAN (AKUN 1.5.2)
+        // 6. DATA TAB 5: BAST PEMANFAATAN & PENAMBAHAN KEMITRAAN (AKUN 1.5.2)
         // =========================================================================
-        $kemitraans = AstapKemitraan::with(['astap.jenisAstap', 'objekAstap', 'objekRegister'])
+        $kemitraans = AstapKemitraan::with(['astap.jenisAstap', 'astap.registers', 'astap.reklas', 'objekAstap', 'objekRegister'])
             ->where('is_deleted', 0)
             ->where(function ($q) {
                 $q->whereNull('status_konsesi')
@@ -875,65 +933,128 @@ class BeritaAcaraController extends Controller
             $astap = $k->astap;
             $objek = $k->objekAstap;
             $specKmt = is_array($astap?->spesifikasi_json) ? $astap->spesifikasi_json : (json_decode($astap?->spesifikasi_json ?? '[]', true) ?: []);
-            $tglPks = $k->tanggal_pks ?: ($astap?->created_at ?: now());
+
+            $isDimanfaatkan = ($k->tipe_kemitraan ?: 'dimanfaatkan') !== 'ditambahkan';
+            $isTerminasi = !empty($k->jenis_terminasi);
+            $formatTipe = $isTerminasi
+                ? ($k->jenis_terminasi === 'serah_terima_rsud' ? 'serah_terima_rsud' : 'pengembalian')
+                : ($isDimanfaatkan ? 'dimanfaatkan' : 'ditambahkan');
+
+            $tglPks = ($isTerminasi && !empty($k->tanggal_terminasi))
+                ? $k->tanggal_terminasi
+                : ($k->tanggal_pks ?: ($astap?->bast_dokumen_tanggal ?: ($astap?->created_at ?: now())));
             $tglCarbon = Carbon::parse($tglPks);
             $tahunStr = $tglCarbon->format('Y');
             $hariStr = $hariIndo[$tglCarbon->format('l')] ?? 'Senin';
             $tglAngka = $tglCarbon->format('d');
+            $tglInt = (int) $tglCarbon->format('d');
             $blnNama = $bulanIndo[(int)$tglCarbon->format('m')] ?? '';
+
+            $tglPksAsli = Carbon::parse($k->tanggal_pks ?: ($astap?->created_at ?: now()));
+            $tglPksIndo = (int)$tglPksAsli->format('d') . ' ' . ($bulanIndo[(int)$tglPksAsli->format('m')] ?? '') . ' ' . $tglPksAsli->format('Y');
 
             $nilaiTotal = (float) ($k->nilai_aset ?: ($astap?->total_realisasi ?: 0));
 
+            // Resolusi nama fisik barang selaras dengan halaman Kemitraan
             $objekNama = $objek?->nama_barang ?: ($astap?->nama_barang ?: 'Objek BMD Kemitraan');
-            $objekKode = $objek?->kode_108 ?: ($astap?->kode_108 ?: '1.5.2.01.01');
-            $luasVal = $specKmt['luas_m2'] ?? ($specKmt['tanah_luas_m2'] ?? null);
-            $skemaVal = $k->skema_kemitraan ?: ($specKmt['skema_kemitraan'] ?? 'Sewa BMD');
+            if ($isDimanfaatkan) {
+                if ($astap?->reklas && $astap->reklas->isNotEmpty()) {
+                    $lastReklas = $astap->reklas->last();
+                    if (!empty($lastReklas?->asal_nama)) {
+                        $objekNama = $lastReklas->asal_nama;
+                    }
+                } elseif (!empty($specKmt['mesin_items'][0]['mesin_nama_barang'])) {
+                    $objekNama = $specKmt['mesin_items'][0]['mesin_nama_barang'];
+                } elseif (!empty($specKmt['tanah_items'][0]['tanah_nama_barang'])) {
+                    $objekNama = $specKmt['tanah_items'][0]['tanah_nama_barang'];
+                }
+            } else {
+                $objekNama = $astap?->nama_barang ?: $objekNama;
+            }
 
-            $nomorPks = $k->nomor_pks ?: ('PKS-KMT/' . str_pad($k->id, 4, '0', STR_PAD_LEFT) . '/430.10.7/' . $tahunStr);
-            $isTerminasi = !empty($k->jenis_terminasi);
+            $objekKode = $astap?->kode_108 ?: ($objek?->kode_108 ?: ($isDimanfaatkan ? '1.5.2.01.01.02.001' : '1.5.2.01.01.02.002'));
+            $luasVal = $specKmt['luas_m2'] ?? ($specKmt['tanah_luas_m2'] ?? null);
+            $skemaVal = $k->skema_kemitraan ?: ($specKmt['skema_kemitraan'] ?? ($isDimanfaatkan ? 'Sewa BMD' : 'Kerja Sama Operasional (KSO)'));
+
+            $nomorPks = $k->nomor_pks ?: ($specKmt['nomor_pks'] ?? ($astap?->bast_dokumen_nomor ?: ('000.2.3.2/PKS-KMT/' . $k->id . '/' . $tahunStr)));
             $prefixKmt = $isTerminasi
                 ? ($k->jenis_terminasi === 'serah_terima_rsud' ? 'BAST-KMT-MILIK' : 'BAST-KMT-KEMBALI')
-                : ($k->tipe_kemitraan === 'ditambahkan' ? 'BAST-KMT-PENGADAAN' : 'BAST-KMT-MANFAAT');
+                : ($formatTipe === 'ditambahkan' ? 'BAST-KMT-PENGADAAN' : 'BAST-KMT-MANFAAT');
             $nomorBast = ($isTerminasi && !empty($k->nomor_ba_terminasi))
                 ? $k->nomor_ba_terminasi
-                : ('000.2.3.2/' . $prefixKmt . '/' . str_pad($k->id, 4, '0', STR_PAD_LEFT) . '/430.10.7/' . $tahunStr);
+                : ('000.2.3.2/' . $prefixKmt . '/' . $k->id . '/430.10.7/' . $tahunStr);
+
+            $nibarVal = $k->objek_nibar
+                ?: ($k->objekRegister?->nibar
+                ?: ($astap?->registers?->first()?->nibar
+                ?: ($specKmt['objek_nibar'] ?? ($specKmt['nibar'] ?? ($isDimanfaatkan ? '-' : 'BARU-KMT-' . $k->id)))));
+
+            $volStr = $luasVal
+                ? ($luasVal . ' m²')
+                : (max(1, (int)($k->jumlah_volume ?: ($astap?->jumlah_volume ?: 1))) . ' ' . ($k->satuan ?: ($astap?->satuan ?: 'Unit')));
+
+            $kondisiStr = $astap?->registers?->first()?->kondisi
+                ?: ($specKmt['kondisi'] ?? ($isDimanfaatkan ? 'Baik' : 'Baik (100% Baru)'));
+
+            $tglMulaiStr = $k->tanggal_mulai ? Carbon::parse($k->tanggal_mulai)->format('d/m/Y') : '-';
+            $tglSelesaiStr = $k->tanggal_selesai ? Carbon::parse($k->tanggal_selesai)->format('d/m/Y') : '-';
+            $masaKonsesi = ($k->tanggal_mulai && $k->tanggal_selesai)
+                ? ($tglMulaiStr . ' s.d. ' . $tglSelesaiStr)
+                : ($specKmt['jangka_waktu'] ?? '5 (Lima) Tahun');
 
             $kemitraanList[] = [
                 'id'                   => $k->id,
+                'astap_id'             => $k->astap_id,
                 'kode'                 => $nomorPks,
                 'nomor_pks'            => $nomorPks,
                 'nomor_bast'           => $nomorBast,
-                'mitra_nama'           => $k->mitra_nama ?: 'Mitra Pihak Ketiga RSUD',
-                'mitra_pimpinan'       => $k->mitra_pimpinan ?: 'Pimpinan / Direktur Rekanan',
-                'mitra_alamat'         => $k->mitra_alamat ?: 'Kabupaten Bondowoso',
+                'format_tipe'          => $formatTipe,
+                'mitra_nama'           => $k->mitra_nama ?: ($specKmt['mitra_nama'] ?? 'Mitra Kerja Sama'),
+                'mitra_pimpinan'       => $k->mitra_pimpinan ?: ($specKmt['mitra_pimpinan'] ?? 'Pimpinan / Direktur Rekanan'),
+                'mitra_jabatan'        => 'Pimpinan / Kuasa Direksi',
+                'mitra_alamat'         => $k->mitra_alamat ?: ($specKmt['mitra_alamat'] ?? 'Kabupaten Bondowoso'),
                 'skema_kemitraan'      => $skemaVal,
-                'tipe_kemitraan'       => $k->tipe_kemitraan ?: 'dimanfaatkan',
+                'tipe_kemitraan'       => $isDimanfaatkan ? 'dimanfaatkan' : 'ditambahkan',
                 'tipe_label'           => strtoupper($skemaVal),
-                'alur_label'           => $k->tipe_kemitraan === 'ditambahkan' ? 'Aset Mitra ➔ RSUD' : 'Aset RSUD ➔ Mitra',
+                'alur_label'           => $isDimanfaatkan ? 'Aset RSUD ➔ Mitra' : 'Aset Mitra ➔ RSUD',
                 'jenis_terminasi'      => $k->jenis_terminasi,
                 'nomor_ba_terminasi'   => $k->nomor_ba_terminasi,
                 'tanggal_ba_terminasi' => $k->tanggal_ba_terminasi ? Carbon::parse($k->tanggal_ba_terminasi)->format('d/m/Y') : null,
                 'tanggal_pks'          => $tglCarbon->format('Y-m-d'),
+                'tanggal_pks_indo'     => $tglPksIndo,
                 'tgl_bast_format'      => $hariStr . ', ' . $tglAngka . ' ' . $blnNama . ' ' . $tahunStr,
+                'hari_tanggal'         => $hariStr . ' tanggal ' . $tglInt . ' ' . $blnNama . ' ' . $tahunStr,
                 'hari'                 => $hariStr,
                 'tanggal_angka'        => $tglAngka,
                 'bulan'                => $blnNama,
                 'tahun'                => $tahunStr,
-                'tanggal_mulai'        => $k->tanggal_mulai ? Carbon::parse($k->tanggal_mulai)->format('d/m/Y') : '-',
-                'tanggal_selesai'      => $k->tanggal_selesai ? Carbon::parse($k->tanggal_selesai)->format('d/m/Y') : '-',
+                'tanggal_mulai'        => $tglMulaiStr,
+                'tanggal_selesai'      => $tglSelesaiStr,
+                'masa_konsesi'         => $masaKonsesi,
                 'objek_nama'           => $objekNama,
+                'objek_merk'           => $specKmt['merk'] ?? ($specKmt['mesin_merk'] ?? ''),
+                'objek_type'           => $specKmt['type'] ?? ($specKmt['mesin_type'] ?? ''),
+                'objek_no_pabrik'      => $specKmt['no_pabrik'] ?? ($specKmt['mesin_no_pabrik'] ?? ''),
                 'objek_kode'           => $objekKode,
+                'objek_nibar'          => $nibarVal,
+                'objek_volume'         => $volStr,
+                'objek_kondisi'        => $kondisiStr,
                 'objek_luas'           => $luasVal ? ($luasVal . ' m²') : '-',
-                'objek_lokasi'         => $astap?->alamat_barang ?: 'Area RSUD dr. H. Koesnandi',
+                'objek_lokasi'         => $astap?->alamat_barang ?: 'Kompleks RSUD Dr. H. Koesnandi Bondowoso',
                 'nilai_aset'           => (float)$nilaiTotal,
+                'nilai_aset_angka'     => number_format($nilaiTotal, 0, ',', '.'),
                 'nilai_aset_format'    => 'Rp ' . number_format($nilaiTotal, 0, ',', '.'),
                 'direktur_nama'        => 'dr. YUS PRIYATNA ADRYANTO, Sp.P, FISR',
                 'direktur_nip'         => '19771002 200604 1 006',
+                'direktur_pangkat'     => 'Pembina Tingkat I (IV/b)',
+                'direktur_jabatan'     => 'Direktur RSUD dr. H. Koesnandi Bondowoso',
+                'pb_nama'              => 'BUDI HARTONO, S.Sos',
+                'pb_nip'               => '19760229 200801 1 010',
                 'status'               => $k->status_konsesi ?: 'Aktif',
                 'status_pks'           => $k->status_konsesi ?: 'Aktif',
                 'signed'               => true,
                 'tgl_signed'           => $tglCarbon->format('d/m/Y') . ' WIB',
-                'qr_hash'              => 'BSRE-KOESNANDI-KMT-' . $k->id . '-' . $tahunStr,
+                'qr_hash'              => preg_replace('/[^a-zA-Z0-9]/', '-', $nomorBast) ?: ('BSRE-KOESNANDI-KMT-' . $k->id . '-' . $tahunStr),
                 'dokumen_pks_path'     => $k->dokumen_path ? asset('storage/' . $k->dokumen_path) : null,
                 'berkas_terminasi_url' => $k->berkas_ba_terminasi ? asset('storage/' . $k->berkas_ba_terminasi) : null,
             ];

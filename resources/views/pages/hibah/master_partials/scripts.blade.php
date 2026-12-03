@@ -1635,201 +1635,22 @@
             },
 
             // =========================================================================
-            // CETAK BAST HIBAH ASET (RESMI)
+            // CETAK BAST HIBAH ASET (DIRECT REDIRECT KE HALAMAN BERITA ACARA)
             // =========================================================================
             openPrintBast(item) {
                 if (!item) return;
 
-                const hariMap = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-                const bulanMap = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+                const scope = item.tipe_hibah === 'keluar' ? 'keluar' : 'masuk';
+                const targetId = item.id || item.hibah_id || item.astap_id || '';
+                this.showDetailModal = false;
 
-                let dateObj = new Date();
-                if (item.tanggal_bast) {
-                    const parsed = new Date(item.tanggal_bast);
-                    if (!isNaN(parsed.getTime())) dateObj = parsed;
-                }
-
-                const hari = hariMap[dateObj.getDay()] || 'Selasa';
-                const tglAngka = String(dateObj.getDate()).padStart(2, '0');
-                const bulan = bulanMap[dateObj.getMonth() + 1] || 'September';
-                const tahun = dateObj.getFullYear() || item.tahun || 2026;
-
-                const id = item.id || 1;
-                const nomorBast = item.nomor_bast || `000.2.3.2/BAST-HB-${String(id).padStart(3, '0')}/430.10.7/${tahun}`;
-
-                const namaBarang = item.astap ? item.astap.nama_barang : (item.nama_barang || 'Barang Hibah Aset Daerah');
-                const kode108 = item.astap?.kode_108 || item.kode_108 || (item.astap?.jenis_astap?.sub_sub_rincian_objek || '1.3.2.00.00.00');
-                const satuan = item.satuan || item.astap?.satuan || 'Unit';
-                const vol = parseInt(item.jumlah_volume || 1);
-                const nilaiTotal = parseFloat(item.nilai_aset || 0);
-                const hargaSat = vol > 0 ? (nilaiTotal / vol) : nilaiTotal;
-
-                let itemsList = [];
-                const allRegs = this.getRegistersList(item);
-                if (allRegs && allRegs.length > 0) {
-                    const regsToTake = vol > 0 ? allRegs.slice(0, vol) : allRegs;
-                    regsToTake.forEach((r) => {
-                        itemsList.push({
-                            nama: namaBarang,
-                            kode_108: kode108,
-                            nibar: r.nibar || r.no_register || '-',
-                            volume: 1,
-                            satuan: satuan,
-                            kondisi: r.kondisi || 'Baik',
-                            harga_satuan: hargaSat,
-                            nilai_total: hargaSat,
-                        });
-                    });
-                } else if (item.register) {
-                    itemsList.push({
-                        nama: namaBarang,
-                        kode_108: kode108,
-                        nibar: item.register.nibar || item.register.no_register || '-',
-                        volume: 1,
-                        satuan: satuan,
-                        kondisi: item.register.kondisi || 'Baik',
-                        harga_satuan: hargaSat,
-                        nilai_total: hargaSat,
-                    });
-                }
-
-                if (itemsList.length === 0) {
-                    itemsList.push({
-                        nama: namaBarang,
-                        kode_108: kode108,
-                        nibar: '-',
-                        volume: vol,
-                        satuan: satuan,
-                        kondisi: 'Baik',
-                        harga_satuan: hargaSat,
-                        nilai_total: nilaiTotal,
-                    });
-                }
-
-                const isMasuk = item.tipe_hibah === 'masuk';
-                const rsudNama = item.nama_ppk || 'BUDI HARTONO, S.Sos';
-                const rsudNip = item.nip_ppk || '19760229 200801 1 010';
-                const rsudJabatan = 'Pengurus Barang Pengguna Aset';
-                const rsudInstansi = 'RSUD dr. H. Koesnadi Kabupaten Bondowoso';
-
-                const pihakLuarNama = isMasuk 
-                    ? (item.pihak_hibah || item.nama_penerima || 'Pemberi Hibah')
-                    : (item.nama_penerima || item.penerima_hibah || item.pihak_hibah || 'Penerima Hibah');
-                const pihakLuarNip = (!isMasuk && item.nip_penerima) ? item.nip_penerima : '-';
-                const pihakLuarJabatan = (!isMasuk && item.jabatan_penerima) ? item.jabatan_penerima : (isMasuk ? 'Pemberi Hibah' : 'Penerima Hibah');
-                const pihakLuarInstansi = (!isMasuk && item.alamat_penerima) ? (item.penerima_hibah || item.pihak_hibah || '-') : (item.pihak_hibah || item.penerima_hibah || '-');
-
-                this.printBastDoc = {
-                    id: item.id,
-                    tipe_hibah: item.tipe_hibah || 'masuk',
-                    nomor_bast: nomorBast,
-                    hari: hari,
-                    tgl_angka: tglAngka,
-                    bulan: bulan,
-                    tahun: tahun,
-                    jumlah_volume: vol,
-                    satuan: satuan,
-                    nilai_aset: nilaiTotal,
-                    keterangan: item.keterangan || '',
-
-                    // Pihak 1 (Yang Menyerahkan)
-                    pihak_1_nama: isMasuk ? pihakLuarNama : rsudNama,
-                    pihak_1_nip: isMasuk ? pihakLuarNip : rsudNip,
-                    pihak_1_jabatan: isMasuk ? pihakLuarJabatan : rsudJabatan,
-                    pihak_1_instansi: isMasuk ? pihakLuarInstansi : rsudInstansi,
-
-                    // Pihak 2 (Yang Menerima)
-                    pihak_2_nama: isMasuk ? rsudNama : pihakLuarNama,
-                    pihak_2_nip: isMasuk ? rsudNip : pihakLuarNip,
-                    pihak_2_jabatan: isMasuk ? rsudJabatan : pihakLuarJabatan,
-                    pihak_2_instansi: isMasuk ? rsudInstansi : pihakLuarInstansi,
-
-                    // Mengetahui Direktur
-                    direktur_nama: 'dr. DIAN ARISANDI, M.Kes',
-                    direktur_nip: '19730514 200212 2 003',
-                    direktur_jabatan: 'Direktur RSUD dr. H. Koesnadi',
-
-                    signed: true,
-                    qr_hash: `BSRE-KOESNANDI-HIBAH-${id}-${tahun}`,
-                    items: itemsList,
-                };
-
-                this.showModalPrintBast = true;
-                this.showEditBastForm = false;
-            },
-
-            toggleSignBast() {
-                if (!this.printBastDoc) return;
-                this.printBastDoc.signed = !this.printBastDoc.signed;
-                if (this.printBastDoc.signed) {
-                    if (typeof window.showSimatToast === 'function') {
-                        window.showSimatToast('✍️ BAST Hibah berhasil disahkan secara elektronik (BSrE Aktif)!', 'success');
-                    }
-                } else {
-                    if (typeof window.showSimatToast === 'function') {
-                        window.showSimatToast('↩️ Tanda tangan elektronik BSrE dinonaktifkan.', 'info');
-                    }
-                }
-            },
-
-            printCurrentBast() {
-                const el = document.getElementById('print-area-bast-hibah');
-                if (!el) {
-                    window.print();
-                    return;
-                }
-
-                let iframe = document.getElementById('simat-hibah-print-frame');
-                if (iframe) {
-                    iframe.remove();
-                }
-
-                iframe = document.createElement('iframe');
-                iframe.id = 'simat-hibah-print-frame';
-                iframe.style.position = 'fixed';
-                iframe.style.right = '0';
-                iframe.style.bottom = '0';
-                iframe.style.width = '0';
-                iframe.style.height = '0';
-                iframe.style.border = '0';
-                document.body.appendChild(iframe);
-
-                const headStyles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
-                    .map(elem => elem.outerHTML)
-                    .join('\n');
-
-                const doc = iframe.contentWindow.document;
-                doc.open();
-                doc.write(`<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <title>BAST Hibah Aset - ${this.printBastDoc?.nomor_bast || 'RSUD Dr. H. Koesnadi'}</title>
-    ${headStyles}
-    <style>
-        @page {
-            size: A4 portrait;
-            margin: 12mm 15mm 12mm 15mm;
-        }
-        body {
-            background: #ffffff !important;
-            color: #000000 !important;
-            padding: 0 !important;
-            margin: 0 !important;
-        }
-        .no-print { display: none !important; }
-    </style>
-</head>
-<body style="background:#ffffff; color:#000000;">
-    ${el.outerHTML}
-</body>
-</html>`);
-                doc.close();
-
-                setTimeout(() => {
-                    iframe.contentWindow.focus();
-                    iframe.contentWindow.print();
-                }, 400);
+                const params = new URLSearchParams({
+                    tab: 'hibah',
+                    scope: scope,
+                    hibah_id: String(targetId),
+                    returnTo: '/master-data/hibah',
+                });
+                window.location.href = '/berita-acara?' + params.toString();
             },
 
             // =========================================================================

@@ -35,9 +35,6 @@
         <!-- MODAL PILIH TAHUN, TRIWULAN & SKEMA EKSPOR EXCEL KEMITRAAN -->
         @include('pages.kemitraan.master_partials.modal_export_excel')
 
-        <!-- MODAL CETAK RESMI BAST PEMANFAATAN KEMITRAAN -->
-        @include('pages.kemitraan.master_partials.modal_print_bast')
-
         <!-- MODAL EXTEND / PERPANJANG MASA KONSESI (ADENDUM PKS) -->
         @include('pages.kemitraan.master_partials.modal_extend_kemitraan')
 

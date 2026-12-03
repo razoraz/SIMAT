@@ -1284,315 +1284,53 @@
                 }
             },
 
-            // ─── Fitur Modal Cetak BAST Pemanfaatan / Penambahan Aset Kemitraan (Format Modal SIMAT) ───
+            // ─── Redirect Cetak BAST Kemitraan ke Halaman Pusat Berita Acara (/berita-acara) ───
             openPrintBast(item, isDim = null) {
                 if (!item) return;
 
-                // Tutup modal detail jika sedang terbuka agar pratinjau BAST tampil bersih & mulus
+                // Tutup modal detail / terminasi sebelum berpindah ke halaman Berita Acara
                 this.showDetailModal = false;
 
-                try {
-                    let astap = item.astap || (item.nama_barang ? item : null);
-                    let kemitraan = item.astap ? item : (item.kemitraan || null);
-                    let spec = astap?.spesifikasi_json || item.spesifikasi_json || {};
-                    if (typeof spec === 'string') {
-                        try { spec = JSON.parse(spec); } catch(e) { spec = {}; }
-                    }
+                const astap = item.astap || (item.nama_barang ? item : null);
+                const kemitraan = item.astap ? item : (item.kemitraan || null);
 
-                    // Tentukan apakah tipe 'dimanfaatkan', 'ditambahkan', 'pengembalian', atau 'serah_terima_rsud'
-                    let formatTipe = 'ditambahkan';
-                    let isDimanfaatkan = false;
+                let formatTipe = 'ditambahkan';
+                let isDimanfaatkan = false;
 
-                    if (isDim === 'pengembalian' || isDim === 'serah_terima_rsud') {
-                        formatTipe = isDim;
-                        isDimanfaatkan = (item.is_dimanfaatkan !== undefined) ? !!item.is_dimanfaatkan : false;
-                    } else if (isDim === true || isDim === 'dimanfaatkan') {
-                        formatTipe = 'dimanfaatkan';
-                        isDimanfaatkan = true;
-                    } else if (isDim === false || isDim === 'ditambahkan') {
-                        formatTipe = 'ditambahkan';
-                        isDimanfaatkan = false;
-                    } else {
-                        if (item.is_dimanfaatkan !== undefined) {
-                            isDimanfaatkan = !!item.is_dimanfaatkan;
-                        } else if (astap && (astap.is_reklas || (astap.reklas && astap.reklas.length > 0))) {
-                            isDimanfaatkan = true;
-                        } else if (item.objek_nibar || item.objek_register_id || item.objek_astap_id || spec.objek_nibar || spec.objek_register_id || spec.objek_astap_id || item.is_reklas_pending) {
-                            isDimanfaatkan = true;
-                        } else {
-                            isDimanfaatkan = false;
-                        }
-                        formatTipe = isDimanfaatkan ? 'dimanfaatkan' : 'ditambahkan';
-                    }
-
-                    let targetId = kemitraan?.id || item.kemitraan_id || astap?.id || item.id || 'draft';
-                    this.currentBastTargetId = targetId;
-                    this.currentBastItem = item;
-                    this.currentBastIsDim = isDimanfaatkan;
-                    this.currentBastStorageKey = `bast_kemitraan_modal_${formatTipe}_${targetId}`;
-
-                    // Resolusi Nama Fisik Asli
-                    let namaFisik = astap?.nama_barang || item.nama_barang || (isDimanfaatkan ? 'Objek Aset BMD RSUD' : 'Peralatan / Objek Aset Mitra');
-                    if (isDimanfaatkan) {
-                        if (astap?.reklas && Array.isArray(astap.reklas) && astap.reklas.length > 0) {
-                            let lastReklas = astap.reklas[astap.reklas.length - 1];
-                            if (lastReklas?.asal_nama) namaFisik = lastReklas.asal_nama;
-                        } else if (item.objekAstap?.nama_barang) {
-                            namaFisik = item.objekAstap.nama_barang;
-                        } else if (spec?.mesin_items?.[0]?.mesin_nama_barang) {
-                            namaFisik = spec.mesin_items[0].mesin_nama_barang;
-                        } else if (spec?.tanah_items?.[0]?.tanah_nama_barang) {
-                            namaFisik = spec.tanah_items[0].tanah_nama_barang;
-                        }
-                    } else {
-                        if (item.nama_barang) {
-                            namaFisik = item.nama_barang;
-                        } else if (astap?.nama_barang) {
-                            namaFisik = astap.nama_barang;
-                        }
-                    }
-
-                    // Tanggal PKS & Tanggal BAST
-                    let rawTglPks = (formatTipe === 'pengembalian' || formatTipe === 'serah_terima_rsud') 
-                        ? (kemitraan?.tanggal_terminasi || kemitraan?.tanggal_selesai || item.tanggal_terminasi || new Date().toISOString().slice(0, 10))
-                        : (kemitraan?.tanggal_pks || item.tanggal_pks || spec?.tanggal_pks || astap?.bast_dokumen_tanggal || new Date().toISOString().slice(0, 10));
-                    let dPks = new Date(rawTglPks);
-                    if (isNaN(dPks.getTime())) dPks = new Date();
-
-                    const namaHari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][dPks.getDay()];
-                    const namaBulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][dPks.getMonth()];
-                    let tglPksStr = `${dPks.getDate()} ${namaBulan} ${dPks.getFullYear()}`;
-                    let hariTglStr = `${namaHari} tanggal ${tglPksStr}`;
-
-                    let thnPks = dPks.getFullYear();
-                    let prefixNoBast = isDimanfaatkan ? 'BAST-KMT-MANFAAT' : 'BAST-KMT-PENGADAAN';
-                    if (formatTipe === 'pengembalian') prefixNoBast = 'BAST-KMT-KEMBALI';
-                    if (formatTipe === 'serah_terima_rsud') prefixNoBast = 'BAST-KMT-MILIK';
-
-                    let noBastDefault = ((formatTipe === 'pengembalian' || formatTipe === 'serah_terima_rsud') && kemitraan?.nomor_ba_terminasi) 
-                        ? kemitraan.nomor_ba_terminasi 
-                        : `000.2.3.2/${prefixNoBast}/${targetId}/430.10.7/${thnPks}`;
-                    let noPksDefault = kemitraan?.nomor_pks || item.nomor_pks || spec?.nomor_pks || astap?.bast_dokumen_nomor || `000.2.3.2/PKS-KMT/${targetId}/${thnPks}`;
-
-                    // Masa Konsesi
-                    let masaKonsesi = '';
-                    let tglMulai = kemitraan?.tanggal_mulai || item.tanggal_mulai || spec?.tanggal_mulai;
-                    let tglSelesai = kemitraan?.tanggal_selesai || item.tanggal_selesai || spec?.tanggal_selesai;
-                    if (tglMulai && tglSelesai) {
-                        masaKonsesi = `${this.formatDateIndo(tglMulai)} s.d. ${this.formatDateIndo(tglSelesai)}`;
-                    } else {
-                        masaKonsesi = kemitraan?.jangka_waktu || item.jangka_waktu || spec?.jangka_waktu || '5 (Lima) Tahun';
-                    }
-
-                    // Nilai Aset
-                    let nilaiNum = parseFloat(kemitraan?.nilai_aset || item.nilai_aset || astap?.total_realisasi || item.total_realisasi || 0);
-                    let nilaiFormatted = (nilaiNum || 0).toLocaleString('id-ID');
-
-                    // NIBAR & Identitas Barang
-                    let nibar = item.objek_nibar || item.nibar || astap?.registers?.[0]?.nibar || spec?.objek_nibar || spec?.nibar || (isDimanfaatkan ? '-' : 'BARU-KMT-' + targetId);
-                    let volStr = `${kemitraan?.jumlah_volume || item.jumlah_volume || astap?.jumlah_volume || 1} ${kemitraan?.satuan || item.satuan || astap?.satuan || 'Unit'}`;
-                    if (spec?.luas_m2 || spec?.tanah_luas_m2) {
-                        volStr = `${spec.luas_m2 || spec.tanah_luas_m2} m²`;
-                    }
-
-                    // Merk & Spesifikasi untuk Aset Ditambahkan Mitra
-                    let merkSpec = spec?.merk || spec?.mesin_merk || '';
-                    let typeSpec = spec?.type || spec?.mesin_type || '';
-                    let noPabrikSpec = spec?.no_pabrik || spec?.mesin_no_pabrik || '';
-
-                    let defaultDoc = {
-                        format_tipe: formatTipe, // 'dimanfaatkan' | 'ditambahkan'
-                        nomor_bast: noBastDefault,
-                        hari_tanggal: hariTglStr,
-                        lokasi: 'RSUD Dr. H. Koesnandi Kabupaten Bondowoso',
-                        nomor_pks: noPksDefault,
-                        tanggal_pks: tglPksStr,
-                        skema_kemitraan: kemitraan?.skema_kemitraan || item.skema_kemitraan || spec?.skema_kemitraan || (isDimanfaatkan ? 'Sewa Barang Milik Daerah' : 'Kerja Sama Operasional (KSO)'),
-                        
-                        // Pihak Kesatu (RSUD)
-                        p1_nama: 'dr. YUS PRIYATNA ADRYANTO, Sp.P, FISR',
-                        p1_nip: '19771002 200604 1 006',
-                        p1_pangkat: 'Pembina Tingkat I (IV/b)',
-                        p1_jabatan: 'Direktur RSUD dr. H. Koesnandi Bondowoso',
-                        p1_instansi: 'RSUD dr. H. Koesnandi Kabupaten Bondowoso',
-                        
-                        // Pihak Kedua (Mitra)
-                        p2_perusahaan: kemitraan?.mitra_nama || item.mitra_nama || item.penyedia_nama || spec?.mitra_nama || 'Mitra Kerja Sama',
-                        p2_pimpinan: kemitraan?.mitra_pimpinan || item.mitra_pimpinan || item.penyedia_pemilik || spec?.mitra_pimpinan || 'Pimpinan / Direktur Rekanan',
-                        p2_jabatan: 'Pimpinan / Kuasa Direksi',
-                        p2_alamat: kemitraan?.mitra_alamat || item.mitra_alamat || item.penyedia_alamat || spec?.mitra_alamat || 'Jl. Kapten Piere Tendean, Bondowoso',
-                        
-                        // Objek Barang
-                        aset_nama: namaFisik,
-                        aset_merk: merkSpec,
-                        aset_type: typeSpec,
-                        aset_no_pabrik: noPabrikSpec,
-                        aset_lokasi: astap?.alamat_barang || item.alamat_barang || 'Kompleks RSUD Dr. H. Koesnandi Bondowoso',
-                        aset_kode108: astap?.kode_108 || item.kode_108 || (isDimanfaatkan ? '1.5.2.01.01.02.001' : '1.5.2.01.01.02.002'),
-                        aset_nibar: nibar,
-                        aset_volume: volStr,
-                        aset_kondisi: item.kondisi || astap?.kondisi_barang || (isDimanfaatkan ? 'Baik' : 'Baik (100% Baru)'),
-                        aset_keterangan: masaKonsesi,
-                        aset_nilai: nilaiFormatted,
-                        
-                        // Pengurus Barang & TTE BSrE
-                        pb_nama: 'BUDI HARTONO, S.Sos',
-                        pb_nip: '19760229 200801 1 010',
-                        qr_hash: noBastDefault ? noBastDefault.replace(/[^a-zA-Z0-9]/g, '-') : 'BSRE-KEMITRAAN-PENGURUS'
-                    };
-
-                    this.defaultBastDoc = Object.assign({}, defaultDoc);
-
-                    // Muat data dari localStorage jika pernah diedit
-                    this.isBastModified = false;
-                    try {
-                        let saved = localStorage.getItem(this.currentBastStorageKey);
-                        if (saved) {
-                            let parsed = JSON.parse(saved);
-                            this.bastDoc = Object.assign({}, defaultDoc, parsed);
-                            if (!this.bastDoc.format_tipe) {
-                                this.bastDoc.format_tipe = formatTipe;
-                            }
-                            if (!this.bastDoc.qr_hash) {
-                                this.bastDoc.qr_hash = defaultDoc.qr_hash;
-                            }
-                            this.isBastModified = true;
-                        } else {
-                            this.bastDoc = Object.assign({}, defaultDoc);
-                        }
-                    } catch(e) {
-                        this.bastDoc = Object.assign({}, defaultDoc);
-                    }
-                } catch(e) {
-                    console.error('Error generating BAST document:', e);
+                if (isDim === 'pengembalian' || isDim === 'serah_terima_rsud') {
+                    formatTipe = isDim;
+                    isDimanfaatkan = (item.is_dimanfaatkan !== undefined)
+                        ? !!item.is_dimanfaatkan
+                        : ((kemitraan?.tipe_kemitraan || item.tipe_kemitraan) === 'dimanfaatkan');
+                } else if (isDim === true || isDim === 'dimanfaatkan') {
+                    formatTipe = 'dimanfaatkan';
+                    isDimanfaatkan = true;
+                } else if (isDim === false || isDim === 'ditambahkan') {
+                    formatTipe = 'ditambahkan';
+                    isDimanfaatkan = false;
+                } else {
+                    isDimanfaatkan = !!(
+                        item.is_dimanfaatkan
+                        || (kemitraan?.tipe_kemitraan === 'dimanfaatkan')
+                        || (astap && (astap.is_reklas || (astap.reklas && astap.reklas.length > 0)))
+                        || item.objek_nibar || item.objek_register_id || item.objek_astap_id
+                    );
+                    formatTipe = isDimanfaatkan ? 'dimanfaatkan' : 'ditambahkan';
                 }
 
-                this.showEditBastForm = false;
-                this.showModalPrintBast = true;
-            },
-
-            // Beralih Template Format BAST secara Live di Modal
-            switchBastFormat(newType) {
-                if (!this.bastDoc || this.bastDoc.format_tipe === newType) return;
-                this.bastDoc.format_tipe = newType;
-                
-                // Update storage key
-                let targetId = this.currentBastTargetId || 'draft';
-                this.currentBastStorageKey = `bast_kemitraan_modal_${newType}_${targetId}`;
-
-                // Update nomor surat jika masih memakai format standar
-                if (this.bastDoc.nomor_bast) {
-                    if (newType === 'ditambahkan' && this.bastDoc.nomor_bast.includes('BAST-KMT-MANFAAT')) {
-                        this.bastDoc.nomor_bast = this.bastDoc.nomor_bast.replace('BAST-KMT-MANFAAT', 'BAST-KMT-PENGADAAN');
-                    } else if (newType === 'dimanfaatkan' && this.bastDoc.nomor_bast.includes('BAST-KMT-PENGADAAN')) {
-                        this.bastDoc.nomor_bast = this.bastDoc.nomor_bast.replace('BAST-KMT-PENGADAAN', 'BAST-KMT-MANFAAT');
-                    } else if (this.bastDoc.nomor_bast.includes('/BAST-KMT/')) {
-                        let prefixNoBast = newType === 'dimanfaatkan' ? 'BAST-KMT-MANFAAT' : 'BAST-KMT-PENGADAAN';
-                        this.bastDoc.nomor_bast = this.bastDoc.nomor_bast.replace('/BAST-KMT/', `/${prefixNoBast}/`);
-                    }
+                const scopeParam = isDimanfaatkan ? 'dimanfaatkan' : 'ditambahkan';
+                const targetId = item.kemitraan_id || kemitraan?.id || (item.astap ? item.id : null) || item.id || astap?.id || '';
+                const params = new URLSearchParams({
+                    tab: 'kemitraan',
+                    scope: scopeParam,
+                    format: formatTipe,
+                    returnTo: '/master-data/kemitraan',
+                });
+                if (targetId) {
+                    params.set('kemitraan_id', String(targetId));
                 }
 
-                // Cek apakah ada saved draft untuk tipe yang dipilih
-                try {
-                    let saved = localStorage.getItem(this.currentBastStorageKey);
-                    if (saved) {
-                        let parsed = JSON.parse(saved);
-                        this.bastDoc = Object.assign({}, this.bastDoc, parsed, { format_tipe: newType });
-                        this.isBastModified = true;
-                    }
-                } catch(e) {}
-            },
-
-            // Cetak Dokumen BAST Langsung via iFrame Tanpa Ganti Halaman
-            printCurrentBast() {
-                const el = document.getElementById('print-area-bast-kemitraan');
-                if (!el) {
-                    window.print();
-                    return;
-                }
-
-                let iframe = document.getElementById('simat-kemitraan-print-frame');
-                if (iframe) iframe.remove();
-
-                iframe = document.createElement('iframe');
-                iframe.id = 'simat-kemitraan-print-frame';
-                iframe.style.position = 'fixed';
-                iframe.style.right = '0';
-                iframe.style.bottom = '0';
-                iframe.style.width = '0';
-                iframe.style.height = '0';
-                iframe.style.border = '0';
-                document.body.appendChild(iframe);
-
-                const doc = iframe.contentWindow.document;
-                doc.open();
-                doc.write(`<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <title>BAST Kemitraan - ${this.bastDoc?.nomor_bast || 'RSUD Dr. H. Koesnandi'}</title>
-    <style>
-        @page {
-            size: A4 portrait;
-            margin: 12mm 15mm 12mm 15mm;
-        }
-        body {
-            background: #ffffff !important;
-            color: #000000 !important;
-            padding: 0 !important;
-            margin: 0 !important;
-            font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;
-            font-size: 9.5pt;
-            line-height: 1.4;
-        }
-        table {
-            border-collapse: collapse;
-            width: 100%;
-            table-layout: fixed;
-        }
-        .no-print { display: none !important; }
-    </style>
-</head>
-<body style="background:#ffffff; color:#000000;">
-    ${el.innerHTML}
-</body>
-</html>`);
-                doc.close();
-
-                setTimeout(() => {
-                    try {
-                        iframe.contentWindow.focus();
-                        iframe.contentWindow.print();
-                    } catch(e) {
-                        window.print();
-                    }
-                }, 400);
-            },
-
-            // Simpan Perubahan Data BAST ke localStorage
-            saveBastData() {
-                if (!this.bastDoc || !this.currentBastStorageKey) return;
-                try {
-                    localStorage.setItem(this.currentBastStorageKey, JSON.stringify(this.bastDoc));
-                    this.isBastModified = true;
-                    this.showToast('Data BAST berhasil disimpan!');
-                } catch(e) {
-                    console.error('Error saving BAST data:', e);
-                }
-            },
-
-            // Reset Data BAST ke Standar Awal
-            resetBastData() {
-                if (confirm('Apakah Anda yakin ingin membatalkan semua perubahan dan mengembalikan BAST ke data asli sistem?')) {
-                    try {
-                        localStorage.removeItem(this.currentBastStorageKey);
-                    } catch(e) {}
-                    this.isBastModified = false;
-                    if (this.defaultBastDoc) {
-                        this.bastDoc = Object.assign({}, this.defaultBastDoc);
-                    }
-                    this.showToast('Data BAST berhasil dikembalikan ke standar awal.');
-                }
+                window.location.href = '/berita-acara?' + params.toString();
             },
 
             // ─── Fitur Dokumen BAST & Berkas Kerjasama (Modal Detail) ───────────

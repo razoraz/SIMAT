@@ -33,7 +33,7 @@
                                 <div class="hidden sm:block border-l border-slate-800 h-8"></div>
                                 <div class="hidden sm:block">
                                     <span class="text-[10px] text-slate-400 font-semibold block uppercase">Tipe Mutasi:</span>
-                                    <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold"
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap"
                                           :class="selectedDetailMutasiEksternal.tipe === 'keluar' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'"
                                           x-text="selectedDetailMutasiEksternal.tipe === 'keluar' ? '📤 Mutasi Keluar OPD' : '📥 Mutasi Masuk OPD'"></span>
                                 </div>
@@ -137,11 +137,10 @@
                                 class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition-all">
                                 Tutup
                             </button>
-                            <a :href="'/mutasi-eksternal/' + (selectedDetailMutasiEksternal.mutasi_id || selectedDetailMutasiEksternal.id) + '/cetak?returnTo=' + encodeURIComponent('/berita-acara?tab=mutasi&scope=eksternal')"
-                                target="_blank"
+                            <button type="button" @click="showDetailMutasiEksternalModal = false; openPrintMutasiEksternal(selectedDetailMutasiEksternal)"
                                 class="px-4 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 text-slate-950 font-extrabold transition-all flex items-center space-x-1.5 shadow-lg shadow-purple-500/20 active:scale-95 cursor-pointer">
                                 <span>🖨️ Cetak Lembar BAST</span>
-                            </a>
+                            </button>
                         </div>
 
                     </div>

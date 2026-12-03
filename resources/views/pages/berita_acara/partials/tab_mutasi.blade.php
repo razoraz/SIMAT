@@ -57,6 +57,36 @@
                 </div>
             </div>
 
+            <!-- Sub-nav Switcher Arah Mutasi Eksternal: Masuk vs Keluar -->
+            <div x-show="mutasiScope === 'eksternal'" class="no-print bg-slate-900/90 border border-slate-800 rounded-3xl p-3 shadow-xl ba-subbar flex flex-col lg:flex-row items-center justify-between gap-4">
+                <div class="ba-subbar-pills flex items-center gap-2 bg-slate-950/80 p-1.5 rounded-2xl border border-slate-800/80 w-full lg:w-auto">
+                    <!-- Arah 1: Mutasi Masuk -->
+                    <button type="button" @click="mutasiEksternalScope = 'masuk'"
+                        class="flex-1 sm:flex-initial py-2.5 px-4 sm:px-6 rounded-xl text-xs font-bold transition-all flex items-center justify-center space-x-2 cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
+                        :class="mutasiEksternalScope === 'masuk' ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/30' : 'text-slate-400 hover:text-white'">
+                        <span class="whitespace-nowrap">📥 Mutasi Masuk (OPD Luar ➔ RSUD)</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0"
+                            :class="mutasiEksternalScope === 'masuk' ? 'bg-slate-950 text-cyan-300' : 'bg-slate-800 text-slate-300'"
+                            x-text="mutasiEksternalMasukList.length"></span>
+                    </button>
+
+                    <!-- Arah 2: Mutasi Keluar -->
+                    <button type="button" @click="mutasiEksternalScope = 'keluar'"
+                        class="flex-1 sm:flex-initial py-2.5 px-4 sm:px-6 rounded-xl text-xs font-bold transition-all flex items-center justify-center space-x-2 cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
+                        :class="mutasiEksternalScope === 'keluar' ? 'bg-rose-500 text-slate-950 shadow-md shadow-rose-500/30' : 'text-slate-400 hover:text-white'">
+                        <span class="whitespace-nowrap">📤 Mutasi Keluar (RSUD ➔ OPD Luar)</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0"
+                            :class="mutasiEksternalScope === 'keluar' ? 'bg-slate-950 text-rose-300' : 'bg-slate-800 text-slate-300'"
+                            x-text="mutasiEksternalKeluarList.length"></span>
+                    </button>
+                </div>
+
+                <div class="ba-subbar-info text-xs text-slate-400 flex items-center space-x-2 w-full lg:w-auto justify-end">
+                    <span class="inline-block w-2 h-2 rounded-full" :class="mutasiEksternalScope === 'masuk' ? 'bg-cyan-400 animate-pulse' : 'bg-rose-400 animate-pulse'"></span>
+                    <span class="text-[11px] font-medium" x-text="mutasiEksternalScope === 'masuk' ? 'Pelimpahan Masuk Aset BMD dari OPD / SKPD Luar ke RSUD' : 'Pemindahtanganan / Pelimpahan Keluar Aset BMD dari RSUD ke OPD Luar'"></span>
+                </div>
+            </div>
+
             <!-- Toolbar & Filter Mutasi Eksternal -->
             <div x-show="mutasiScope === 'eksternal'" class="no-print bg-slate-900/90 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl">
                 <div class="ba-toolbar-wrap flex flex-col lg:flex-row items-center justify-between gap-4">
@@ -67,23 +97,17 @@
                             <svg class="w-4 h-4 text-cyan-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                         </div>
 
-                        <!-- Filter Tipe Masuk / Keluar -->
-                        <select x-model="mutasiEksternalTipeFilter" class="bg-slate-950 border border-slate-800 rounded-2xl px-3 py-2.5 text-xs text-cyan-300 font-bold focus:outline-none focus:border-cyan-500">
-                            <option value="all">🌐 Semua Tipe Transfer</option>
-                            <option value="masuk">📥 Mutasi Masuk OPD (Dari Luar)</option>
-                            <option value="keluar">📤 Mutasi Keluar OPD (Ke Luar)</option>
-                        </select>
-
                         <!-- Filter Status TTD Mutasi Eksternal -->
-                        <select x-model="mutasiEksternalStatusFilter" class="bg-slate-950 border border-slate-800 rounded-2xl px-3 py-2.5 text-xs text-cyan-300 font-bold focus:outline-none focus:border-cyan-500">
+                        <select x-model="mutasiEksternalStatusFilter" class="bg-slate-950 border border-slate-800 rounded-2xl px-3 py-2.5 text-xs text-cyan-300 font-bold focus:outline-none focus:border-cyan-500 cursor-pointer">
                             <option value="all">🔍 Semua Status TTD BSrE</option>
                             <option value="signed">✍️ Telah Ditandatangani BSrE</option>
                             <option value="unsigned">⏳ Belum Ditandatangani</option>
                         </select>
                     </div>
 
-                    <div class="text-[11px] text-slate-400 font-mono text-center lg:text-right">
-                        Menampilkan <span class="text-cyan-400 font-bold" x-text="filteredMutasiEksternalList.length"></span> dari <span x-text="mutasiEksternalList.length"></span> BAST Eksternal
+                    <div class="text-xs text-slate-400 font-medium text-center lg:text-right">
+                        Menampilkan: <span class="font-bold text-cyan-400 font-mono" x-text="filteredMutasiEksternalList.length"></span>
+                        <span x-text="mutasiEksternalScope === 'keluar' ? 'Dokumen BAST Mutasi Keluar OPD' : 'Dokumen BAST Mutasi Masuk OPD'"></span>
                     </div>
                 </div>
             </div>
@@ -185,9 +209,9 @@
                                 <th class="px-4 py-3.5 text-center w-12">No</th>
                                 <th class="px-4 py-3.5 text-left">Nomor BAST Mutasi Antar-OPD</th>
                                 <th class="px-4 py-3.5 text-left">Nama Barang & Nilai Perolehan</th>
-                                <th class="px-4 py-3.5 text-left">Pihak 1 (Yang Menyerahkan)</th>
-                                <th class="px-4 py-3.5 text-left">Pihak 2 (Yang Menerima)</th>
-                                <th class="px-4 py-3.5 text-center">Tipe</th>
+                                <th class="px-4 py-3.5 text-left" x-text="mutasiEksternalScope === 'keluar' ? 'Penyerah RSUD (Pihak I)' : 'OPD Pengirim (Pihak I)'"></th>
+                                <th class="px-4 py-3.5 text-left" x-text="mutasiEksternalScope === 'keluar' ? 'OPD Penerima (Pihak II)' : 'Penerima RSUD (Pihak II)'"></th>
+                                <th class="px-4 py-3.5 text-center">Alur Mutasi</th>
                                 <th class="px-4 py-3.5 text-center">Status TTE</th>
                                 <th class="px-4 py-3.5 text-center whitespace-nowrap">Aksi BAST</th>
                             </tr>
@@ -224,10 +248,13 @@
 
                                     <!-- Tipe Mutasi (Masuk vs Keluar) -->
                                     <td class="px-4 py-4 text-center whitespace-nowrap">
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-xl text-[10px] font-bold border"
-                                              :class="item.tipe === 'keluar' ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'"
-                                              x-text="item.tipe === 'keluar' ? '📤 Keluar' : '📥 Masuk'">
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[10px] font-extrabold uppercase tracking-wide whitespace-nowrap border shadow-sm"
+                                              :class="item.tipe === 'keluar' ? 'bg-rose-500/15 text-rose-300 border-rose-500/30' : 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'">
+                                            <span class="shrink-0" x-text="item.tipe === 'keluar' ? '📤' : '📥'"></span>
+                                            <span x-text="item.tipe === 'keluar' ? 'Mutasi Keluar' : 'Mutasi Masuk'"></span>
                                         </span>
+                                        <span class="text-[9.5px] text-slate-400 block mt-1 whitespace-nowrap"
+                                            x-text="item.tipe === 'keluar' ? 'RSUD ➔ OPD Luar' : 'OPD Luar ➔ RSUD'"></span>
                                     </td>
 
                                     <!-- Status TTE BSrE -->
@@ -262,19 +289,19 @@
                                             <span>👁️ Rincian</span>
                                         </button>
 
-                                        <!-- Cetak BAST via Jalur Fitur Mutasi Eksternal -->
-                                        <a :href="'/mutasi-eksternal/' + (item.mutasi_id || item.id) + '/cetak?returnTo=' + encodeURIComponent('/berita-acara?tab=mutasi&scope=eksternal')"
-                                            target="_blank"
-                                            class="px-2.5 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 font-bold text-xs transition-all inline-flex items-center space-x-1 shadow-sm active:scale-95 cursor-pointer"
-                                            title="Cetak Berita Acara Serah Terima (BAST) Mutasi Masuk BMD">
-                                            <span>🖨️ Cetak</span>
-                                        </a>
+                                        <!-- Cetak BAST Terpadu (Live Edit & QR BSrE) -->
+                                        <button type="button" @click="openPrintMutasiEksternal(item)"
+                                            class="px-3 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 font-bold text-xs transition-all inline-flex items-center space-x-1 shadow-sm active:scale-95 cursor-pointer"
+                                            title="Cetak & Edit Berita Acara Serah Terima (BAST) Mutasi Eksternal">
+                                            <span>🖨️ Cetak BAST</span>
+                                        </button>
                                     </td>
                                 </tr>
                             </template>
                             <tr x-show="filteredMutasiEksternalList.length === 0">
-                                <td colspan="8" class="py-8 text-center text-slate-500">
-                                    Tidak ada data Berita Acara Mutasi Eksternal yang cocok dengan filter pencarian.
+                                <td colspan="8" class="py-10 text-center text-slate-500 text-xs">
+                                    <div class="text-2xl mb-1.5" x-text="mutasiEksternalScope === 'keluar' ? '📤' : '📥'"></div>
+                                    <span x-text="mutasiEksternalScope === 'keluar' ? 'Tidak ada data Berita Acara Mutasi Keluar OPD sesuai filter.' : 'Tidak ada data Berita Acara Mutasi Masuk OPD sesuai filter.'"></span>
                                 </td>
                             </tr>
                         </tbody>

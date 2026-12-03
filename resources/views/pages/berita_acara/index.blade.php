@@ -24,6 +24,7 @@
         @include('pages.berita_acara.partials.modal_print_triwulan')
         @include('pages.berita_acara.partials.modal_print_distribusi')
         @include('pages.berita_acara.partials.modal_print_mutasi')
+        @include('pages.berita_acara.partials.modal_print_mutasi_eksternal')
         @include('pages.berita_acara.partials.modal_print_hibah')
         @include('pages.berita_acara.partials.modal_print_kemitraan')
     </div>

@@ -14,11 +14,21 @@
 
                 // Sub-scope Mutasi: 'internal' atau 'eksternal'
                 mutasiScope: 'internal',
+
+                // Sub-arah Mutasi Eksternal: 'masuk' atau 'keluar'
+                mutasiEksternalScope: 'masuk',
+
+                // Sub-scope Kemitraan: 'dimanfaatkan' atau 'ditambahkan'
+                kemitraanScope: 'dimanfaatkan',
+
+                // Sub-scope Hibah: 'masuk' atau 'keluar'
+                hibahScope: 'masuk',
                 
                 // Modal Live Edit Toggle
                 showEditTriwulanForm: false,
                 showEditDistribusiForm: false,
                 showEditMutasiForm: false,
+                showEditMutasiEksternalForm: false,
                 showEditHibahForm: false,
                 showEditKemitraanForm: false,
 
@@ -26,6 +36,7 @@
                     const urlParams = new URLSearchParams(window.location.search);
                     const tabParam = urlParams.get('tab');
                     const scopeParam = urlParams.get('scope');
+                    const arahParam = urlParams.get('arah');
                     const idParam = urlParams.get('id') || urlParams.get('distribusi_id') || urlParams.get('mutasi_id') || urlParams.get('eksternal_id') || urlParams.get('hibah_id') || urlParams.get('kemitraan_id');
                     const returnTo = urlParams.get('returnTo');
 
@@ -45,23 +56,60 @@
                     if (scopeParam && ['internal', 'eksternal'].includes(scopeParam)) {
                         this.mutasiScope = scopeParam;
                     }
+                    if (scopeParam && ['dimanfaatkan', 'ditambahkan'].includes(scopeParam)) {
+                        this.kemitraanScope = scopeParam;
+                    }
+                    if (scopeParam && ['masuk', 'keluar'].includes(scopeParam)) {
+                        if (this.activeTab === 'hibah') {
+                            this.hibahScope = scopeParam;
+                        } else if (this.activeTab === 'mutasi') {
+                            this.mutasiScope = 'eksternal';
+                            this.mutasiEksternalScope = scopeParam;
+                        }
+                    }
+                    if (arahParam && ['masuk', 'keluar'].includes(arahParam)) {
+                        this.mutasiEksternalScope = arahParam;
+                    }
 
                     if (idParam && this.activeTab === 'hibah') {
-                        const targetHibah = this.hibahList.find(h => String(h.id) === String(idParam) || String(h.kode) === String(idParam));
+                        const targetHibah = this.hibahList.find(h =>
+                            String(h.id) === String(idParam)
+                            || String(h.astap_id) === String(idParam)
+                            || String(h.kode) === String(idParam)
+                        );
                         if (targetHibah) {
+                            if (!scopeParam && targetHibah.tipe_hibah) {
+                                this.hibahScope = targetHibah.tipe_hibah;
+                            }
                             this.$nextTick(() => { this.openPrintHibah(targetHibah); });
                         }
                     } else if (idParam && this.activeTab === 'kemitraan') {
-                        const targetKmt = this.kemitraanList.find(k => String(k.id) === String(idParam) || String(k.kode) === String(idParam));
+                        const targetKmt = this.kemitraanList.find(k =>
+                            String(k.id) === String(idParam)
+                            || String(k.astap_id) === String(idParam)
+                            || String(k.kode) === String(idParam)
+                        );
                         if (targetKmt) {
-                            this.$nextTick(() => { this.openPrintKemitraan(targetKmt); });
+                            if (!scopeParam && targetKmt.tipe_kemitraan) {
+                                this.kemitraanScope = targetKmt.tipe_kemitraan;
+                            }
+                            const formatParam = urlParams.get('format');
+                            this.$nextTick(() => { this.openPrintKemitraan(targetKmt, formatParam); });
                         }
                     } else if (idParam && this.activeTab === 'mutasi') {
                         if (this.mutasiScope === 'eksternal') {
-                            const targetExt = this.mutasiEksternalList.find(m => String(m.id) === String(idParam) || String(m.mutasi_id) === String(idParam) || String(m.kode) === String(idParam));
+                            const targetExt = this.mutasiEksternalList.find(m =>
+                                String(m.id) === String(idParam)
+                                || String(m.mutasi_id) === String(idParam)
+                                || String(m.astap_id) === String(idParam)
+                                || String(m.kode) === String(idParam)
+                            );
                             if (targetExt) {
+                                if (!arahParam && targetExt.tipe) {
+                                    this.mutasiEksternalScope = targetExt.tipe;
+                                }
                                 this.$nextTick(() => {
-                                    this.openDetailMutasiEksternal(targetExt);
+                                    this.openPrintMutasiEksternal(targetExt);
                                 });
                             }
                         } else {
@@ -215,12 +263,23 @@
                 mutasiEksternalTipeFilter: 'all',
                 showDetailMutasiEksternalModal: false,
                 selectedDetailMutasiEksternal: null,
+                showPrintMutasiEksternalModal: false,
+                selectedMutasiEksternal: null,
 
                 mutasiEksternalList: window.__simatMutasiEksternalList || [],
 
+                get mutasiEksternalMasukList() {
+                    return this.mutasiEksternalList.filter(m => (m.tipe || 'masuk') === 'masuk');
+                },
+
+                get mutasiEksternalKeluarList() {
+                    return this.mutasiEksternalList.filter(m => m.tipe === 'keluar');
+                },
+
                 get filteredMutasiEksternalList() {
                     const query = (this.mutasiEksternalSearch || '').toLowerCase().trim();
-                    return this.mutasiEksternalList.filter(m => {
+                    const baseList = this.mutasiEksternalScope === 'keluar' ? this.mutasiEksternalKeluarList : this.mutasiEksternalMasukList;
+                    return baseList.filter(m => {
                         const matchQuery = !query ||
                                            (m.nomor_bast || '').toLowerCase().includes(query) ||
                                            (m.nama || '').toLowerCase().includes(query) ||
@@ -239,20 +298,40 @@
                             matchStatus = m.signed === false;
                         }
 
-                        let matchTipe = true;
-                        if (this.mutasiEksternalTipeFilter === 'masuk') {
-                            matchTipe = m.tipe === 'masuk';
-                        } else if (this.mutasiEksternalTipeFilter === 'keluar') {
-                            matchTipe = m.tipe === 'keluar';
-                        }
-
-                        return matchQuery && matchStatus && matchTipe;
+                        return matchQuery && matchStatus;
                     });
                 },
 
                 openDetailMutasiEksternal(item) {
                     this.selectedDetailMutasiEksternal = item;
                     this.showDetailMutasiEksternalModal = true;
+                },
+
+                openPrintMutasiEksternal(item) {
+                    const source = item || this.filteredMutasiEksternalList[0] || this.mutasiEksternalList[0];
+                    if (!source) {
+                        this.selectedMutasiEksternal = null;
+                        this.showPrintMutasiEksternalModal = false;
+                        return;
+                    }
+                    this.selectedMutasiEksternal = JSON.parse(JSON.stringify(source));
+                    this.showEditMutasiEksternalForm = false;
+                    this.showPrintMutasiEksternalModal = true;
+                },
+
+                closeMutasiEksternalModal() {
+                    this.showPrintMutasiEksternalModal = false;
+                    if (this.returnToUrl) {
+                        window.location.href = this.returnToUrl;
+                    }
+                },
+
+                resetMutasiEksternalBast() {
+                    if (!this.selectedMutasiEksternal) return;
+                    const orig = this.mutasiEksternalList.find(m => String(m.id) === String(this.selectedMutasiEksternal.id));
+                    if (orig) {
+                        this.selectedMutasiEksternal = JSON.parse(JSON.stringify(orig));
+                    }
                 },
 
                 async toggleSignMutasiEksternal(item) {
@@ -563,27 +642,54 @@
                 showPrintHibahModal: false,
                 selectedHibah: null,
 
+                get hibahMasukList() {
+                    return this.hibahList.filter(item => (item.tipe_hibah || 'masuk') === 'masuk');
+                },
+
+                get hibahKeluarList() {
+                    return this.hibahList.filter(item => item.tipe_hibah === 'keluar');
+                },
+
                 get filteredHibahList() {
                     const q = (this.hibahSearch || '').toLowerCase().trim();
-                    return this.hibahList.filter(item => {
+                    const baseList = this.hibahScope === 'keluar' ? this.hibahKeluarList : this.hibahMasukList;
+                    return baseList.filter(item => {
                         const matchSearch = !q
                             || (item.nomor_bast && item.nomor_bast.toLowerCase().includes(q))
                             || (item.pemberi && item.pemberi.toLowerCase().includes(q))
                             || (item.penerima_nama && item.penerima_nama.toLowerCase().includes(q))
+                            || (item.pihak_1_nama && item.pihak_1_nama.toLowerCase().includes(q))
+                            || (item.pihak_1_instansi && item.pihak_1_instansi.toLowerCase().includes(q))
+                            || (item.pihak_2_nama && item.pihak_2_nama.toLowerCase().includes(q))
+                            || (item.pihak_2_instansi && item.pihak_2_instansi.toLowerCase().includes(q))
                             || (item.nama_barang && item.nama_barang.toLowerCase().includes(q));
 
-                        const matchTipe = this.hibahTipeFilter === 'all' || item.tipe_hibah === this.hibahTipeFilter;
                         const matchStatus = this.hibahStatusFilter === 'all'
                             || (this.hibahStatusFilter === 'signed' && item.signed)
                             || (this.hibahStatusFilter === 'unsigned' && !item.signed);
 
-                        return matchSearch && matchTipe && matchStatus;
+                        return matchSearch && matchStatus;
                     });
                 },
 
                 openPrintHibah(item) {
-                    this.selectedHibah = item ? { ...item } : (this.hibahList[0] ? { ...this.hibahList[0] } : null);
+                    const source = item || this.filteredHibahList[0] || this.hibahList[0];
+                    if (!source) {
+                        this.selectedHibah = null;
+                        this.showPrintHibahModal = false;
+                        return;
+                    }
+                    this.selectedHibah = JSON.parse(JSON.stringify(source));
+                    this.showEditHibahForm = false;
                     this.showPrintHibahModal = true;
+                },
+
+                resetHibahBast() {
+                    if (!this.selectedHibah) return;
+                    const orig = this.hibahList.find(h => String(h.id) === String(this.selectedHibah.id));
+                    if (orig) {
+                        this.selectedHibah = JSON.parse(JSON.stringify(orig));
+                    }
                 },
 
                 closeHibahModal() {
@@ -628,19 +734,43 @@
                 kemitraanStatusFilter: 'all',
                 showPrintKemitraanModal: false,
                 selectedKemitraan: null,
+                bastKemitraanDoc: null,
+                defaultBastKemitraanDoc: null,
+                currentKemitraanStorageKey: '',
+                isKemitraanBastModified: false,
+
+                get kemitraanDimanfaatkanList() {
+                    return (this.kemitraanList || []).filter(item => (item.tipe_kemitraan || 'dimanfaatkan') === 'dimanfaatkan');
+                },
+
+                get kemitraanDitambahkanList() {
+                    return (this.kemitraanList || []).filter(item => item.tipe_kemitraan === 'ditambahkan');
+                },
+
+                matchSkemaKemitraan4(skemaRaw, filterVal) {
+                    if (!filterVal || filterVal === 'all') return true;
+                    const s = String(skemaRaw || '').toUpperCase();
+                    if (filterVal === 'Sewa') return s.includes('SEWA');
+                    if (filterVal === 'KSP') return s.includes('KSP') || s.includes('KSO');
+                    if (filterVal === 'BGS/BSG') return s.includes('BGS') || s.includes('BSG');
+                    if (filterVal === 'KSPI') return s.includes('KSPI');
+                    return s.includes(filterVal.toUpperCase());
+                },
 
                 get filteredKemitraanList() {
                     const q = (this.kemitraanSearch || '').toLowerCase().trim();
-                    return this.kemitraanList.filter(item => {
+                    return (this.kemitraanList || []).filter(item => {
+                        const itemScope = item.tipe_kemitraan === 'ditambahkan' ? 'ditambahkan' : 'dimanfaatkan';
+                        if (itemScope !== this.kemitraanScope) return false;
+
                         const matchSearch = !q
                             || (item.nomor_pks && item.nomor_pks.toLowerCase().includes(q))
                             || (item.nomor_bast && item.nomor_bast.toLowerCase().includes(q))
                             || (item.mitra_nama && item.mitra_nama.toLowerCase().includes(q))
-                            || (item.objek_nama && item.objek_nama.toLowerCase().includes(q));
+                            || (item.objek_nama && item.objek_nama.toLowerCase().includes(q))
+                            || (item.objek_nibar && item.objek_nibar.toLowerCase().includes(q));
 
-                        const matchTipe = this.kemitraanTipeFilter === 'all'
-                            || (item.skema_kemitraan && item.skema_kemitraan.toLowerCase().includes(this.kemitraanTipeFilter.toLowerCase()))
-                            || (item.tipe_kemitraan && item.tipe_kemitraan.toLowerCase() === this.kemitraanTipeFilter.toLowerCase());
+                        const matchTipe = this.matchSkemaKemitraan4(item.skema_kemitraan, this.kemitraanTipeFilter);
 
                         const matchStatus = this.kemitraanStatusFilter === 'all'
                             || (this.kemitraanStatusFilter === 'signed' && item.signed)
@@ -650,9 +780,129 @@
                     });
                 },
 
-                openPrintKemitraan(item) {
-                    this.selectedKemitraan = item ? { ...item } : (this.kemitraanList[0] ? { ...this.kemitraanList[0] } : null);
+                openPrintKemitraan(item, forceFormat = null) {
+                    const baseItem = item ? { ...item } : (this.kemitraanList[0] ? { ...this.kemitraanList[0] } : null);
+                    if (!baseItem) return;
+                    this.selectedKemitraan = baseItem;
+
+                    let formatTipe = forceFormat && ['dimanfaatkan', 'ditambahkan', 'pengembalian', 'serah_terima_rsud'].includes(forceFormat)
+                        ? forceFormat
+                        : (baseItem.format_tipe || (baseItem.tipe_kemitraan === 'ditambahkan' ? 'ditambahkan' : 'dimanfaatkan'));
+
+                    let targetId = baseItem.id || baseItem.astap_id || 'draft';
+                    this.currentKemitraanStorageKey = `bast_kemitraan_modal_${formatTipe}_${targetId}`;
+
+                    let prefixNoBast = formatTipe === 'ditambahkan' ? 'BAST-KMT-PENGADAAN' : 'BAST-KMT-MANFAAT';
+                    if (formatTipe === 'pengembalian') prefixNoBast = 'BAST-KMT-KEMBALI';
+                    if (formatTipe === 'serah_terima_rsud') prefixNoBast = 'BAST-KMT-MILIK';
+
+                    let noBastDefault = baseItem.nomor_bast || `000.2.3.2/${prefixNoBast}/${targetId}/430.10.7/${baseItem.tahun || new Date().getFullYear()}`;
+                    if (forceFormat && noBastDefault.includes('/BAST-KMT-')) {
+                        noBastDefault = noBastDefault.replace(/\/BAST-KMT-[A-Z]+\//, `/${prefixNoBast}/`);
+                    }
+
+                    const defaultDoc = {
+                        format_tipe: formatTipe,
+                        nomor_bast: noBastDefault,
+                        hari_tanggal: baseItem.hari_tanggal || `${baseItem.hari || 'Senin'} tanggal ${baseItem.tanggal_angka || '1'} ${baseItem.bulan || ''} ${baseItem.tahun || ''}`,
+                        lokasi: 'RSUD Dr. H. Koesnandi Kabupaten Bondowoso',
+                        nomor_pks: baseItem.nomor_pks || '-',
+                        tanggal_pks: baseItem.tanggal_pks_indo || baseItem.tanggal_pks || '-',
+                        skema_kemitraan: baseItem.skema_kemitraan || (formatTipe === 'dimanfaatkan' ? 'Sewa Barang Milik Daerah' : 'Kerja Sama Operasional (KSO)'),
+
+                        p1_nama: baseItem.direktur_nama || 'dr. YUS PRIYATNA ADRYANTO, Sp.P, FISR',
+                        p1_nip: baseItem.direktur_nip || '19771002 200604 1 006',
+                        p1_pangkat: baseItem.direktur_pangkat || 'Pembina Tingkat I (IV/b)',
+                        p1_jabatan: baseItem.direktur_jabatan || 'Direktur RSUD dr. H. Koesnandi Bondowoso',
+
+                        p2_perusahaan: baseItem.mitra_nama || 'Mitra Kerja Sama',
+                        p2_pimpinan: baseItem.mitra_pimpinan || 'Pimpinan / Direktur Rekanan',
+                        p2_jabatan: baseItem.mitra_jabatan || 'Pimpinan / Kuasa Direksi',
+                        p2_alamat: baseItem.mitra_alamat || 'Kabupaten Bondowoso',
+
+                        aset_nama: baseItem.objek_nama || 'Objek Kemitraan',
+                        aset_merk: baseItem.objek_merk || '',
+                        aset_type: baseItem.objek_type || '',
+                        aset_no_pabrik: baseItem.objek_no_pabrik || '',
+                        aset_lokasi: baseItem.objek_lokasi || 'Kompleks RSUD Dr. H. Koesnandi Bondowoso',
+                        aset_kode108: baseItem.objek_kode || '1.5.2.01.01.02.001',
+                        aset_nibar: baseItem.objek_nibar || '-',
+                        aset_volume: baseItem.objek_volume || '1 Unit',
+                        aset_kondisi: baseItem.objek_kondisi || (formatTipe === 'ditambahkan' ? 'Baik (100% Baru)' : 'Baik'),
+                        aset_keterangan: baseItem.masa_konsesi || (baseItem.tanggal_mulai + ' s.d. ' + baseItem.tanggal_selesai),
+                        aset_nilai: baseItem.nilai_aset_angka || '0',
+
+                        pb_nama: baseItem.pb_nama || 'BUDI HARTONO, S.Sos',
+                        pb_nip: baseItem.pb_nip || '19760229 200801 1 010',
+                        qr_hash: baseItem.qr_hash || (noBastDefault ? noBastDefault.replace(/[^a-zA-Z0-9]/g, '-') : 'BSRE-KEMITRAAN-PENGURUS'),
+                    };
+
+                    this.defaultBastKemitraanDoc = Object.assign({}, defaultDoc);
+                    this.isKemitraanBastModified = false;
+                    try {
+                        const saved = localStorage.getItem(this.currentKemitraanStorageKey);
+                        if (saved) {
+                            const parsed = JSON.parse(saved);
+                            this.bastKemitraanDoc = Object.assign({}, defaultDoc, parsed);
+                            if (!this.bastKemitraanDoc.format_tipe) this.bastKemitraanDoc.format_tipe = formatTipe;
+                            if (!this.bastKemitraanDoc.qr_hash) this.bastKemitraanDoc.qr_hash = defaultDoc.qr_hash;
+                            this.isKemitraanBastModified = true;
+                        } else {
+                            this.bastKemitraanDoc = Object.assign({}, defaultDoc);
+                        }
+                    } catch (e) {
+                        this.bastKemitraanDoc = Object.assign({}, defaultDoc);
+                    }
+
+                    this.showEditKemitraanForm = false;
                     this.showPrintKemitraanModal = true;
+                },
+
+                switchKemitraanBastFormat(newType) {
+                    if (!this.bastKemitraanDoc || this.bastKemitraanDoc.format_tipe === newType) return;
+                    this.bastKemitraanDoc.format_tipe = newType;
+
+                    const targetId = this.selectedKemitraan?.id || this.selectedKemitraan?.astap_id || 'draft';
+                    this.currentKemitraanStorageKey = `bast_kemitraan_modal_${newType}_${targetId}`;
+
+                    if (this.bastKemitraanDoc.nomor_bast) {
+                        if (newType === 'ditambahkan' && this.bastKemitraanDoc.nomor_bast.includes('BAST-KMT-MANFAAT')) {
+                            this.bastKemitraanDoc.nomor_bast = this.bastKemitraanDoc.nomor_bast.replace('BAST-KMT-MANFAAT', 'BAST-KMT-PENGADAAN');
+                        } else if (newType === 'dimanfaatkan' && this.bastKemitraanDoc.nomor_bast.includes('BAST-KMT-PENGADAAN')) {
+                            this.bastKemitraanDoc.nomor_bast = this.bastKemitraanDoc.nomor_bast.replace('BAST-KMT-PENGADAAN', 'BAST-KMT-MANFAAT');
+                        }
+                    }
+
+                    try {
+                        const saved = localStorage.getItem(this.currentKemitraanStorageKey);
+                        if (saved) {
+                            const parsed = JSON.parse(saved);
+                            this.bastKemitraanDoc = Object.assign({}, this.bastKemitraanDoc, parsed, { format_tipe: newType });
+                            this.isKemitraanBastModified = true;
+                        }
+                    } catch (e) {}
+                },
+
+                saveKemitraanBastData() {
+                    if (!this.bastKemitraanDoc || !this.currentKemitraanStorageKey) return;
+                    try {
+                        localStorage.setItem(this.currentKemitraanStorageKey, JSON.stringify(this.bastKemitraanDoc));
+                        this.isKemitraanBastModified = true;
+                        alert('💾 Perubahan BAST Kemitraan berhasil disimpan ke browser!');
+                    } catch (e) {
+                        console.error('Error saving BAST Kemitraan:', e);
+                    }
+                },
+
+                resetKemitraanBastData() {
+                    if (!confirm('Apakah Anda yakin ingin membatalkan semua perubahan dan mengembalikan BAST ke data asli sistem?')) return;
+                    try {
+                        localStorage.removeItem(this.currentKemitraanStorageKey);
+                    } catch (e) {}
+                    this.isKemitraanBastModified = false;
+                    if (this.defaultBastKemitraanDoc) {
+                        this.bastKemitraanDoc = Object.assign({}, this.defaultBastKemitraanDoc);
+                    }
                 },
 
                 closeKemitraanModal() {
@@ -695,6 +945,8 @@
                         el = document.getElementById('print-area-distribusi');
                     } else if (this.showPrintMutasiModal) {
                         el = document.getElementById('print-area-mutasi');
+                    } else if (this.showPrintMutasiEksternalModal) {
+                        el = document.getElementById('print-area-mutasi-eksternal');
                     } else if (this.showPrintHibahModal) {
                         el = document.getElementById('print-area-hibah');
                     } else if (this.showPrintKemitraanModal) {
