@@ -15,28 +15,16 @@
         width: 100%;
         max-width: 100%;
     }
-    .audit-tabs-caption {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        max-width: 100%;
-    }
     @media (min-width: 1024px) {
         .audit-tabs-wrap {
             flex-direction: row;
             align-items: center;
-            justify-content: space-between;
-            gap: 1rem;
+            justify-content: flex-start;
         }
         .audit-tabs-box {
             justify-content: flex-start;
             width: auto;
             gap: 0.25rem;
-        }
-        .audit-tabs-caption {
-            justify-content: flex-end;
-            text-align: left;
         }
     }
 </style>
@@ -45,7 +33,7 @@
     <div class="audit-tabs-box p-1.5 rounded-2xl bg-slate-950/90 border border-slate-800/90 backdrop-blur-sm shadow-inner">
         {{-- Tab 1: Semua Koreksi --}}
         <button type="button" @click="activeTab = 'semua'"
-                class="flex items-center space-x-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer active:scale-95"
+                class="flex items-center space-x-1.5 px-2.5 xl:px-3 py-2 rounded-xl text-[11px] xl:text-xs font-bold transition-all whitespace-nowrap cursor-pointer active:scale-95"
                 :class="activeTab === 'semua' 
                     ? 'bg-slate-800 text-white border border-slate-700 shadow-md' 
                     : 'text-slate-400 hover:text-white hover:bg-slate-900/60'">
@@ -61,7 +49,7 @@
 
         {{-- Tab 2: Koreksi Biasa --}}
         <button type="button" @click="activeTab = 'biasa'"
-                class="flex items-center space-x-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer active:scale-95"
+                class="flex items-center space-x-1.5 px-2.5 xl:px-3 py-2 rounded-xl text-[11px] xl:text-xs font-bold transition-all whitespace-nowrap cursor-pointer active:scale-95"
                 :class="activeTab === 'biasa' 
                     ? 'bg-indigo-600/30 text-indigo-200 border border-indigo-500/50 shadow-md shadow-indigo-950/40' 
                     : 'text-slate-400 hover:text-indigo-300 hover:bg-slate-900/60'">
@@ -77,7 +65,7 @@
 
         {{-- Tab 3: Koreksi LKD --}}
         <button type="button" @click="activeTab = 'lkd'"
-                class="flex items-center space-x-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer active:scale-95"
+                class="flex items-center space-x-1.5 px-2.5 xl:px-3 py-2 rounded-xl text-[11px] xl:text-xs font-bold transition-all whitespace-nowrap cursor-pointer active:scale-95"
                 :class="activeTab === 'lkd' 
                     ? 'bg-cyan-600/30 text-cyan-200 border border-cyan-500/50 shadow-md shadow-cyan-950/40' 
                     : 'text-slate-400 hover:text-cyan-300 hover:bg-slate-900/60'">
@@ -93,7 +81,7 @@
 
         {{-- Tab 4: Koreksi Manset --}}
         <button type="button" @click="activeTab = 'manset'"
-                class="flex items-center space-x-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer active:scale-95"
+                class="flex items-center space-x-1.5 px-2.5 xl:px-3 py-2 rounded-xl text-[11px] xl:text-xs font-bold transition-all whitespace-nowrap cursor-pointer active:scale-95"
                 :class="activeTab === 'manset' 
                     ? 'bg-emerald-600/30 text-emerald-200 border border-emerald-500/50 shadow-md shadow-emerald-950/40' 
                     : 'text-slate-400 hover:text-emerald-300 hover:bg-slate-900/60'">
@@ -106,14 +94,5 @@
                 {{ $mansetKoreksi->count() }}
             </span>
         </button>
-    </div>
-
-    {{-- Keterangan Aktif --}}
-    <div class="audit-tabs-caption gap-2 text-[11px] sm:text-xs text-slate-400 px-3 py-1.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-        <span x-show="activeTab === 'semua'">Menampilkan seluruh riwayat audit penyesuaian nilai buku</span>
-        <span x-show="activeTab === 'biasa'">Fokus selisih rekonsiliasi kas internal &amp; pembukuan (Kolom 5 &amp; 15)</span>
-        <span x-show="activeTab === 'lkd'">Fokus temuan audit LHP BPK RI &amp; neraca LKPD (Kolom 6 &amp; 16)</span>
-        <span x-show="activeTab === 'manset'">Fokus sinkronisasi aplikasi E-Manset / SIMDA BMD BPKAD (Kolom 7 &amp; 17)</span>
     </div>
 </div>

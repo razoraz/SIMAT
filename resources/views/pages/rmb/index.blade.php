@@ -65,11 +65,6 @@
                         class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-[11px] font-semibold text-slate-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer">
                     <span x-text="allExpanded ? '🔼 Ciutkan Semua' : '🔽 Bentangkan Semua KIB'"></span>
                 </button>
-                <button type="button" @click="exportToExcel()"
-                        class="px-3.5 py-1.5 rounded-xl bg-emerald-600/20 border border-emerald-500/40 hover:bg-emerald-600/30 text-[11px] font-bold text-emerald-300 hover:text-emerald-200 transition-all flex items-center gap-1.5 shadow-sm cursor-pointer">
-                    <span>📥</span>
-                    <span>Ekspor Excel Resmi RMB</span>
-                </button>
             </div>
         </div>
 

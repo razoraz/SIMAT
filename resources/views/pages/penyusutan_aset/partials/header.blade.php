@@ -68,7 +68,7 @@
                     <span class="truncate sm:whitespace-normal">Penyusutan &amp; Amortisasi Aset</span>
                 </span>
                 <span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-slate-800/80 text-slate-300 border border-slate-700">
-                    KIB B–E (1.3.7) • ATB (1.5.5)
+                    Aset Tetap • ATB • Kemitraan • Aset Lain-lain
                 </span>
                 <span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
                     Tarif Garis Lurus per Kelompok
@@ -77,10 +77,10 @@
 
             <h1 class="atb-title text-xl sm:text-2xl font-black text-white tracking-tight flex flex-wrap items-center gap-2.5 break-words">
                 <span>📉</span>
-                <span>Penyusutan Aset (1.3.7 &amp; 1.5.5)</span>
+                <span>Penyusutan Aset</span>
             </h1>
             <p class="atb-desc text-xs text-slate-400 max-w-3xl leading-relaxed break-words">
-                Perhitungan akumulasi penyusutan Aset Tetap <code class="text-cyan-300 font-mono">1.3.7</code> (KIB B–E) dan amortisasi ATB <code class="text-indigo-300 font-mono">1.5.5</code> (<code class="text-cyan-300 font-mono">Nilai Perolehan × Tarif %</code>), beban tahun berjalan, serta nilai buku bersih tanpa mengubah NIBAR aset (<code class="text-slate-300 font-mono">1.3.2–1.3.5</code> &amp; <code class="text-slate-300 font-mono">1.5.3</code>).
+                Perhitungan akumulasi penyusutan dan amortisasi untuk <strong class="text-slate-200">Aset Tetap</strong>, <strong class="text-slate-200">ATB</strong>, <strong class="text-slate-200">Kemitraan</strong>, dan <strong class="text-slate-200">Aset Lain-lain</strong> (<code class="text-cyan-300 font-mono">Nilai Perolehan × Tarif %</code>), beban tahun berjalan, serta nilai buku bersih tanpa mengubah NIBAR aset.
             </p>
         </div>
 

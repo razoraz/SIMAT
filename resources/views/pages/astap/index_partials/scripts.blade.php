@@ -11808,13 +11808,13 @@
                             this.reklasTujuanKib = 'ASET LAIN';
                             this.initReklasSpekBaru();
                             let kdpStopItem = {
-                                kode: '1.5.4.01.01.02.006',
-                                nama: 'Aset Konstruksi Dalam Pengerjaan yang tidak digunakan dalam Operasional Pemerintah'
+                                kode: '1.5.4.01.01.03.022',
+                                nama: 'KDP Dihentikan'
                             };
                             if (window.dbMasterJenisAstap108) {
                                 for (const j of window.dbMasterJenisAstap108) {
                                     for (const sr of (j.subRincian || [])) {
-                                        const found = (sr.subSubRincian || []).find(ss => ss.kode === '1.5.4.01.01.02.006');
+                                        const found = (sr.subSubRincian || []).find(ss => ss.kode === '1.5.4.01.01.03.022');
                                         if (found) { kdpStopItem = found; break; }
                                     }
                                 }

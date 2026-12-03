@@ -48,7 +48,7 @@
             Rp {{ number_format($totals['nilai_perolehan'], 0, ',', '.') }}
         </div>
         <p class="text-[11px] text-slate-400 mt-1 truncate">
-            Total <strong class="text-cyan-300" x-text="rows.length">{{ count($rows) }}</strong> aset disusutkan (1.3.7 &amp; 1.5.5)
+            Total <strong class="text-cyan-300" x-text="rows.length">{{ count($rows) }}</strong> aset tercatat dalam penyusutan
         </p>
     </div>
 
@@ -62,7 +62,7 @@
             Rp {{ number_format($totals['beban_tahun_ini'], 0, ',', '.') }}
         </div>
         <p class="text-[11px] text-slate-400 mt-1 truncate">
-            Garis lurus sesuai tarif % per kelompok 1.3.7 &amp; 1.5.5
+            Garis lurus sesuai tarif % per kelompok aset
         </p>
     </div>
 

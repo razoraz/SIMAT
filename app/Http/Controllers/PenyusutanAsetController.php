@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\PenyusutanAsetSetting;
 use App\Models\Astap;
 use App\Models\AstapKemitraan;
 use App\Models\AstapReklas;
+use App\Models\JenisAstap;
+use App\Models\PenyusutanAsetSetting;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -99,13 +100,42 @@ class PenyusutanAsetController extends Controller
             ->values()
             ->all();
 
-        // Inisialisasi 49 kelompok akun Akumulasi (34 x 1.3.7 + 8 x 1.5.5 + 7 x 1.5.6)
+        // Master sub-rincian 1.3.7 untuk dropdown berjenjang di modal Atur Tarif
+        $masterSub137 = JenisAstap::where('sub_sub_rincian_objek', 'like', '1.3.7.%')
+            ->get(['sub_rincian_objek', 'uraian_sub_rincian', 'sub_sub_rincian_objek'])
+            ->keyBy('sub_sub_rincian_objek');
+
         $rekapMap = [];
+        $subRincianMap = [];
         foreach ($settings as $kodeAkum => $set) {
+            $groupKind = PenyusutanAsetSetting::getGroupKind($kodeAkum);
+            $kibGroup = PenyusutanAsetSetting::getKibGroupCode($kodeAkum);
+            $subKode = '';
+            $subNama = '';
+            if ($groupKind === 'tetap') {
+                $mRow = $masterSub137->get($kodeAkum);
+                if ($mRow && $mRow->sub_rincian_objek) {
+                    $subKode = trim((string) $mRow->sub_rincian_objek);
+                    $subNama = trim((string) $mRow->uraian_sub_rincian);
+                } else {
+                    $subKode = '1.3.7.04';
+                    $subNama = 'AKUMULASI PENYUSUTAN ASET TETAP LAINNYA';
+                }
+                if (!isset($subRincianMap[$subKode])) {
+                    $subRincianMap[$subKode] = [
+                        'kode'      => $subKode,
+                        'nama'      => $subNama,
+                        'kib_group' => $kibGroup,
+                    ];
+                }
+            }
+
             $rekapMap[$kodeAkum] = [
                 'kode_akumulasi'   => $kodeAkum,
-                'group_kind'       => PenyusutanAsetSetting::getGroupKind($kodeAkum),
-                'kib_group'        => PenyusutanAsetSetting::getKibGroupCode($kodeAkum),
+                'group_kind'       => $groupKind,
+                'kib_group'        => $kibGroup,
+                'sub_rincian_kode' => $subKode,
+                'sub_rincian_nama' => $subNama,
                 'kode_aset_prefix' => $set->kode_aset_prefix,
                 'nama_jenis'       => $set->nama_jenis,
                 'persen_tahunan'   => (float) $set->persen_tahunan,
@@ -117,6 +147,7 @@ class PenyusutanAsetController extends Controller
                 'nilai_buku'       => 0.0,
             ];
         }
+        ksort($subRincianMap);
 
         $rows = [];
         $totals = [
@@ -144,7 +175,7 @@ class PenyusutanAsetController extends Controller
 
             $cat = strtoupper(trim((string) ($a->category ?? '')));
             $kode108 = trim((string) ($a->kode_108 ?: ($a->jenisAstap?->sub_sub_rincian_objek ?: '')));
-            $kodeAkum = PenyusutanAsetSetting::resolveKodeAkumulasi($kode108, $cat);
+            $kodeAkum = PenyusutanAsetSetting::resolveKodeAkumulasi($kode108, $cat, $settings);
             $sumberLabel = match ($a->sumber_dana) {
                 'hibah'            => 'Hibah',
                 'mutasi_eksternal',
@@ -235,13 +266,14 @@ class PenyusutanAsetController extends Controller
         }
 
         return [
-            'rows'          => $rows,
-            'totals'        => $totals,
-            'rekapPerJenis' => array_values($rekapMap),
-            'tahunList'     => $tahunList,
-            'selectedTahun' => $selectedTahun,
-            'calcYear'      => $calcYear,
-            'selectedTw'    => $selectedTw,
+            'rows'           => $rows,
+            'totals'         => $totals,
+            'rekapPerJenis'  => array_values($rekapMap),
+            'subRincianList' => array_values($subRincianMap),
+            'tahunList'      => $tahunList,
+            'selectedTahun'  => $selectedTahun,
+            'calcYear'       => $calcYear,
+            'selectedTw'     => $selectedTw,
         ];
     }
 

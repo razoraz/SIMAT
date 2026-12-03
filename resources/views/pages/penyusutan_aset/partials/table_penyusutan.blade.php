@@ -72,13 +72,17 @@
     <!-- Toolbar Pencarian & Filter (Khusus Filter) -->
     <div class="atb-toolbar flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 pb-4 border-b border-slate-800/80">
         <div class="atb-search-wrap relative flex-1 w-full min-w-[220px]">
-            <input type="text" x-model="searchQuery" placeholder="Cari nama aset, kode 108, akun 1.3.7/1.5.5, atau tahun..."
+            <input type="text" x-model="searchQuery" placeholder="Cari nama aset, kode 108, kategori, atau tahun..."
                    class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 pl-10 pr-8 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-all">
             <svg class="w-4 h-4 text-indigo-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
             </svg>
             <button type="button" x-show="searchQuery" @click="searchQuery = ''"
-                    class="absolute right-3 top-2.5 text-slate-500 hover:text-white text-xs font-bold cursor-pointer">&times;</button>
+                    class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer p-0.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
         </div>
 
         <div class="atb-filter-pills flex items-center gap-2 flex-wrap">
@@ -89,14 +93,6 @@
                 <option value="atb" class="bg-slate-900 text-indigo-300">Aset Tidak Berwujud (ATB)</option>
                 <option value="kemitraan" class="bg-slate-900 text-emerald-300">Kemitraan</option>
                 <option value="aset_lain" class="bg-slate-900 text-amber-300">Aset Lain-lain</option>
-            </select>
-
-            <select x-model="jenisFilter"
-                    class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-cyan-300 focus:outline-none focus:border-cyan-500 cursor-pointer max-w-[220px]">
-                <option value="all" class="bg-slate-900 text-slate-200">Semua Kelompok</option>
-                <template x-for="rk in rekapPerJenis.filter(x => groupFilter === 'all' || x.group_kind === groupFilter)" :key="rk.kode_akumulasi">
-                    <option :value="rk.kode_akumulasi" class="bg-slate-900 text-slate-200" x-text="rk.nama_jenis.replace('Akumulasi Penyusutan ', '').replace('Akumulasi Amortisasi ', '')"></option>
-                </template>
             </select>
 
             <div class="inline-flex rounded-xl bg-slate-950 border border-slate-800 p-0.5 shrink-0">

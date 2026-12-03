@@ -24,7 +24,7 @@
             grid-column: span 3 / span 3;
         }
     }
-    @media (min-width: 1400px) {
+    @media (min-width: 1180px) {
         .kpi-rmb-grid {
             grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
         }
