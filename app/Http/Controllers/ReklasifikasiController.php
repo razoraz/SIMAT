@@ -1053,16 +1053,28 @@ class ReklasifikasiController extends Controller
         }
 
         // Proteksi Validasi Aturan Bisnis: Aset Konstruksi Dalam Pengerjaan (KDP / KIB F / Akun 1.3.6)
-        // KDP merupakan bangunan/proyek fisik yang belum selesai dan belum berwujud barang definitif.
-        // Aset KDP tidak dapat dipindah KIB biasa, dihibahkan, dimutasi ke luar OPD, atau diekstrakomptabelkan.
+        // KDP hanya boleh: Kapitalisasi KDP Selesai, Koreksi Nilai, atau dipindahkan ke Aset Lain-Lain (1.5.4 - KDP Dihentikan).
         $kodeAsetAsal = (string) ($astap->kode_108 ?: ($astap->jenisAstap?->sub_sub_rincian_objek ?: ($astap->jenisAstap?->jenis ?? '')));
         $isKdpAsset = ($astap->category === 'KIB F' || $astap->category === 'KDP' || str_starts_with($kodeAsetAsal, '1.3.6'));
 
-        if ($isKdpAsset && in_array($validated['jenis_reklas'], ['KOREKSI_REKENING', 'HIBAH_MASUK', 'HIBAH_KELUAR', 'MUTASI_EKSTERNAL', 'EKSTRAKOMPTABEL', 'KAPITALISASI_INTRAKOM'], true)) {
+        if ($isKdpAsset && in_array($validated['jenis_reklas'], ['HIBAH_MASUK', 'HIBAH_KELUAR', 'MUTASI_EKSTERNAL', 'EKSTRAKOMPTABEL', 'KAPITALISASI_INTRAKOM'], true)) {
             return response()->json([
                 'success' => false,
-                'message' => "Aset '{$astap->nama_barang}' merupakan aset Konstruksi Dalam Pengerjaan (KDP / KIB F) yang belum selesai. Aset KDP tidak dapat dipindah KIB, dihibahkan, atau dimutasikan ke luar OPD. Silakan gunakan opsi 'Kapitalisasi KDP Selesai' jika fisik pekerjaan telah rampung 100%, atau opsi 'Koreksi Nilai Realisasi / BPK'.",
+                'message' => "Aset '{$astap->nama_barang}' merupakan aset Konstruksi Dalam Pengerjaan (KDP / KIB F) yang belum selesai. Aset KDP tidak dapat dihibahkan, dimutasikan ke luar OPD, atau diekstrakomptabelkan.",
             ], 422);
+        }
+
+        if ($isKdpAsset && $validated['jenis_reklas'] === 'KOREKSI_REKENING') {
+            $targetKibKdp = strtoupper(trim((string) ($validated['tujuan_kib'] ?? '')));
+            $targetKodeKdp = trim((string) ($request->input('tujuan_kode') ?: ($request->input('kode_108') ?: '')));
+            $isAsetLainTujuan = in_array($targetKibKdp, ['ASET LAIN', 'ASET LAIN-LAIN', 'ASET LAINNYA'], true);
+            $isKodeAsetLain = ($targetKodeKdp === '' || str_starts_with($targetKodeKdp, '1.5.4'));
+            if (!$isAsetLainTujuan || !$isKodeAsetLain) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Aset KDP '{$astap->nama_barang}' hanya dapat dipindahkan ke Aset Lain-Lain (Akun 1.5.4 — KDP Dihentikan). Jika pekerjaan fisik telah selesai 100%, gunakan opsi 'Kapitalisasi KDP Selesai'.",
+                ], 422);
+            }
         }
 
         // Proteksi Validasi Aturan Bisnis: Barang berstatus Ekstrakomptabel tidak boleh pindah langsung ke KIB A/C/D/F maupun ATB

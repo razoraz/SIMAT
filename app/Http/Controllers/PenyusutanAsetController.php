@@ -9,8 +9,6 @@ use App\Models\AstapReklas;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
-use Symfony\Component\Process\Process;
 
 class PenyusutanAsetController extends Controller
 {
@@ -20,100 +18,6 @@ class PenyusutanAsetController extends Controller
     public function index(Request $request)
     {
         return view('pages.penyusutan_aset.index', $this->collectDepreciationData($request));
-    }
-
-    /**
-     * Ekspor Excel Kertas Kerja Penyusutan & Rekap Per Kelompok (1.3.7, 1.5.5, 1.5.6).
-     */
-    public function export(Request $request)
-    {
-        $data = $this->collectDepreciationData($request);
-        $group = trim((string) $request->query('group', 'all'));
-        $jenis = trim((string) $request->query('jenis', 'all'));
-        $status = trim((string) $request->query('status', 'all'));
-        $q = strtolower(trim((string) $request->query('q', '')));
-
-        $filteredRows = array_values(array_filter($data['rows'], function ($r) use ($group, $jenis, $status, $q) {
-            if ($group !== '' && $group !== 'all' && ($r['group_kind'] ?? '') !== $group) {
-                return false;
-            }
-            if ($jenis !== '' && $jenis !== 'all' && ($r['kode_akumulasi'] ?? '') !== $jenis) {
-                return false;
-            }
-            if ($status !== '' && $status !== 'all' && ($r['status_key'] ?? '') !== $status) {
-                return false;
-            }
-            if ($q !== '') {
-                $hay = strtolower(implode(' ', [
-                    $r['nama_barang'] ?? '',
-                    $r['kode_108'] ?? '',
-                    $r['kode_akumulasi'] ?? '',
-                    $r['detail_kode_akum'] ?? '',
-                    $r['kib_label'] ?? '',
-                    $r['nama_jenis_akum'] ?? '',
-                    $r['tahun_perolehan'] ?? '',
-                    $r['sumber_dana'] ?? '',
-                ]));
-                if (!str_contains($hay, $q)) {
-                    return false;
-                }
-            }
-            return true;
-        }));
-
-        $groupLabels = [
-            'all'       => 'Semua Kategori',
-            'tetap'     => 'Aset Tetap (1.3.7)',
-            'atb'       => 'ATB (1.5.5)',
-            'kemitraan' => 'Kemitraan (1.5.6)',
-            'aset_lain' => 'Aset Lain-lain (1.5.6)',
-        ];
-        $periodeLabel = ($data['selectedTahun'] === 'all' ? 'Semua Tahun' : 'Tahun Anggaran ' . $data['selectedTahun'])
-            . ($data['selectedTw'] !== 'all' ? ' — TW ' . $data['selectedTw'] : '');
-
-        $scriptPath = app_path('Scripts/generate_penyusutan_aset.py');
-        if (!is_file($scriptPath)) {
-            throw new RuntimeException('Script ekspor Penyusutan Aset tidak ditemukan.');
-        }
-
-        $tmpDir = storage_path('app/temp');
-        if (!is_dir($tmpDir)) {
-            @mkdir($tmpDir, 0775, true);
-        }
-        $outPath = $tmpDir . DIRECTORY_SEPARATOR . 'penyusutan_aset_' . uniqid('', true) . '.xlsx';
-
-        $pythonBin = 'python';
-        foreach (['C:\\Users\\Windows\\AppData\\Local\\Programs\\Python\\Python314\\python.exe', 'C:\\Python314\\python.exe'] as $cand) {
-            if (is_file($cand)) {
-                $pythonBin = $cand;
-                break;
-            }
-        }
-
-        $env = array_merge($_ENV, $_SERVER, [
-            'PYTHONPATH'       => 'C:\\Users\\Windows\\AppData\\Roaming\\Python\\Python314\\site-packages',
-            'PYTHONIOENCODING' => 'utf-8',
-            'PYTHONUTF8'       => '1',
-        ]);
-        $payload = [
-            'calcYear'      => $data['calcYear'],
-            'periodeLabel'  => $periodeLabel,
-            'filterLabel'   => $groupLabels[$group] ?? 'Semua Kategori',
-            'rows'          => $filteredRows,
-            'rekapPerJenis' => $data['rekapPerJenis'],
-        ];
-
-        $process = new Process([$pythonBin, $scriptPath, $outPath], null, $env);
-        $process->setInput(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
-        $process->setTimeout(60);
-        $process->run();
-
-        if (!$process->isSuccessful() || !is_file($outPath)) {
-            throw new RuntimeException('Gagal menghasilkan Excel Penyusutan Aset: ' . ($process->getErrorOutput() ?: $process->getOutput()));
-        }
-
-        $fileName = 'Kertas_Kerja_Penyusutan_Aset_' . ($data['selectedTahun'] === 'all' ? 'Semua_Tahun' : $data['selectedTahun']) . '.xlsx';
-        return response()->download($outPath, $fileName)->deleteFileAfterSend(true);
     }
 
     private function collectDepreciationData(Request $request): array

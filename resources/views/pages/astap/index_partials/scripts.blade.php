@@ -11804,6 +11804,26 @@
                         if (isKemitraanOrSewa) {
                             this.reklasTujuanKib = 'KEMITRAAN';
                             this.reklasKemitraanTipeFisik = this.detectKemitraanPhysicalType(it);
+                        } else if (this.isCurrentAstapKdp()) {
+                            this.reklasTujuanKib = 'ASET LAIN';
+                            this.initReklasSpekBaru();
+                            let kdpStopItem = {
+                                kode: '1.5.4.01.01.02.006',
+                                nama: 'Aset Konstruksi Dalam Pengerjaan yang tidak digunakan dalam Operasional Pemerintah'
+                            };
+                            if (window.dbMasterJenisAstap108) {
+                                for (const j of window.dbMasterJenisAstap108) {
+                                    for (const sr of (j.subRincian || [])) {
+                                        const found = (sr.subSubRincian || []).find(ss => ss.kode === '1.5.4.01.01.02.006');
+                                        if (found) { kdpStopItem = found; break; }
+                                    }
+                                }
+                            }
+                            this.selectReklasSubSubRincian(kdpStopItem);
+                            if (this.reklasSpekBaru) {
+                                this.reklasSpekBaru.aset_lain_kondisi = 'KDP Dihentikan (Tidak Dilanjutkan)';
+                            }
+                            return;
                         } else if (this.isCurrentAstapExtracom()) {
                             if (!this.isExtracomAllowedTujuanKib(this.reklasTujuanKib)) {
                                 this.reklasTujuanKib = (kode.startsWith('1.3.5') || cat === 'KIB E') ? 'KIB E' : 'KIB B';
@@ -13644,11 +13664,22 @@
                     }
 
                     // Proteksi KDP (Konstruksi Dalam Pengerjaan / KIB F):
-                    // Aset KDP belum selesai dan tidak boleh dipindah KIB, dihibahkan, atau dimutasikan keluar OPD
+                    // KDP hanya boleh pindah ke Aset Lain-Lain (1.5.4 - KDP Dihentikan), Kapitalisasi KDP Selesai, atau Koreksi Nilai
                     if (this.isCurrentAstapKdp()) {
-                        if (['pindah_kib', 'hibah', 'mutasi_eksternal', 'extracom', 'intracom'].includes(this.reklasJenis)) {
-                            this.showToast('Aset Konstruksi Dalam Pengerjaan (KDP / KIB F) belum berwujud barang jadi dan tidak dapat dipindah KIB, dihibahkan, atau dimutasi ke luar OPD. Silakan gunakan opsi Kapitalisasi KDP Selesai atau Koreksi Nilai.', 'error');
+                        if (['hibah', 'mutasi_eksternal', 'extracom', 'intracom'].includes(this.reklasJenis)) {
+                            this.showToast('Aset Konstruksi Dalam Pengerjaan (KDP / KIB F) belum berwujud barang jadi dan tidak dapat dihibahkan, dimutasi ke luar OPD, atau diekstrakomptabelkan.', 'error');
                             return;
+                        }
+                        if (this.reklasJenis === 'pindah_kib') {
+                            if (!['ASET LAIN', 'ASET LAIN-LAIN', 'ASET LAINNYA'].includes((this.reklasTujuanKib || '').toUpperCase())) {
+                                this.showToast('Aset KDP Dihentikan hanya dapat dipindahkan ke kelompok Aset Lain-Lain (1.5.4).', 'error');
+                                return;
+                            }
+                            const targetKodeKdp = String(this.reklasSubSubRincianKode || this.reklasSubRincianKode || this.reklasTujuanKode || '').trim();
+                            if (targetKodeKdp && !targetKodeKdp.startsWith('1.5.4')) {
+                                this.showToast('Kode rekening tujuan untuk KDP Dihentikan wajib di bawah Akun 1.5.4 (Aset Lain-Lain).', 'error');
+                                return;
+                            }
                         }
                     }
 

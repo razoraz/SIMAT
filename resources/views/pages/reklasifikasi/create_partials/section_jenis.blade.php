@@ -64,18 +64,16 @@
                }">
             <div class="flex items-start justify-between gap-3">
                 <div class="flex items-center gap-2.5">
-                    <span class="w-8 h-8 rounded-xl flex items-center justify-center text-sm shrink-0 border"
-                          :class="isCurrentAstapKdp() ? 'opacity-50 text-slate-500 bg-slate-900 border-slate-800' : 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400'">
+                    <span class="w-8 h-8 rounded-xl flex items-center justify-center text-sm shrink-0 border bg-indigo-500/10 border-indigo-500/20 text-indigo-400">
                         🔄
                     </span>
                     <div>
-                        <span class="text-xs font-bold transition-colors block"
-                              :class="isCurrentAstapKdp() ? 'text-slate-500' : 'text-white group-hover:text-indigo-300'"
-                              x-text="isKemitraanAktif() ? 'Pindah Sub-Rekening 108 Kemitraan' : 'Koreksi Rekening / Pindah KIB'"></span>
-                        <span x-show="isCurrentAstapKdp()" class="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 mt-0.5 inline-block">
-                            Terkunci (KDP)
+                        <span class="text-xs font-bold transition-colors block text-white group-hover:text-indigo-300"
+                              x-text="isKemitraanAktif() ? 'Pindah Sub-Rekening 108 Kemitraan' : (isCurrentAstapKdp() ? 'Pindah ke Aset Lain-Lain (KDP Dihentikan)' : 'Koreksi Rekening / Pindah KIB')"></span>
+                        <span x-show="!isKemitraanAktif() && isCurrentAstapKdp()" class="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 mt-0.5 inline-block">
+                            KDP → 1.5.4
                         </span>
-                        <span x-show="!isCurrentAstapKdp() && isKemitraanAktif()" class="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 mt-0.5 inline-block">
+                        <span x-show="isKemitraanAktif()" class="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 mt-0.5 inline-block">
                             1.5.2 Kemitraan
                         </span>
                         <span x-show="!isCurrentAstapKdp() && !isKemitraanAktif()" class="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 mt-0.5 inline-block">
@@ -83,11 +81,10 @@
                         </span>
                     </div>
                 </div>
-                <input type="radio" x-model="formData.jenis_reklas" value="KOREKSI_REKENING" :disabled="!selectedAstap || isCurrentAstapKdp()" @change="onJenisReklasChange()" class="text-indigo-600 focus:ring-0 mt-1" :class="(!selectedAstap || isCurrentAstapKdp()) ? 'cursor-not-allowed opacity-50 text-slate-700' : 'cursor-pointer'">
+                <input type="radio" x-model="formData.jenis_reklas" value="KOREKSI_REKENING" :disabled="!selectedAstap" @change="onJenisReklasChange()" class="text-indigo-600 focus:ring-0 mt-1 cursor-pointer">
             </div>
-            <p class="text-[11px] leading-relaxed"
-               :class="isCurrentAstapKdp() ? 'text-slate-600' : 'text-slate-400'"
-               x-text="isCurrentAstapKdp() ? 'Terkunci: KDP belum selesai, pengalihan definitif hanya lewat KDP Selesai ➔ Definitif.' : (isKemitraanAktif() ? 'Perbaikan sub-rincian 108 seputar Akun 1.5.2 Kemitraan (Sewa, KSP, BGS/BSG).' : 'Koreksi salah kamar klasifikasi KIB (A s/d F, ATB, Kemitraan) atau penyesuaian hierarki kode rekening Permendagri 108.')"></p>
+            <p class="text-[11px] leading-relaxed text-slate-400"
+               x-text="isCurrentAstapKdp() ? 'Khusus KDP Dihentikan / Tidak Dilanjutkan: pengalihan ke Aset Lain-Lain (Akun 1.5.4).' : (isKemitraanAktif() ? 'Perbaikan sub-rincian 108 seputar Akun 1.5.2 Kemitraan (Sewa, KSP, BGS/BSG).' : 'Koreksi salah kamar klasifikasi KIB (A s/d F, ATB, Kemitraan) atau penyesuaian hierarki kode rekening Permendagri 108.')"></p>
         </label>
 
         <!-- 2. KDP Selesai ➔ Definitif (Khusus Aset KIB F / KDP) -->

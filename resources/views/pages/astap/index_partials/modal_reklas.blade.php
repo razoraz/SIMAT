@@ -144,7 +144,7 @@
                                          class="rounded-full" :class="reklasJenis === 'intracom' ? 'bg-emerald-400' : 'bg-amber-400'" style="width: 8px; height: 8px;"></div>
                                 </div>
                                 <div class="flex-1 min-w-0">
-                                    <div class="flex items-center space-x-2">
+                                    <div class="flex flex-wrap items-center gap-1.5">
                                         <span class="font-bold text-xs" 
                                               :class="{
                                                   'text-amber-300': reklasJenis === 'extracom' && !(isReklasExtracomDisabled() || isKemitraanAktif()),
@@ -154,10 +154,10 @@
                                               }"
                                               x-text="isCurrentAstapExtracom() ? 'Intrakomtable' : 'Ekstrakomtable'"></span>
                                         <template x-if="isKemitraanAktif()">
-                                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">PKS Aktif</span>
+                                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 whitespace-nowrap shrink-0">PKS Aktif</span>
                                         </template>
                                         <template x-if="!isKemitraanAktif() && isReklasExtracomDisabled()">
-                                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">Terkunci (SAP)</span>
+                                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 whitespace-nowrap shrink-0">Terkunci (SAP)</span>
                                         </template>
                                     </div>
                                     <div class="text-[10px] text-slate-400 mt-0.5" 
@@ -169,37 +169,35 @@
                             <label class="relative flex items-center p-3.5 rounded-2xl border transition-all select-none"
                                    style="gap: 12px;"
                                    :class="{
-                                       'opacity-40 cursor-not-allowed bg-slate-950/30 border-slate-800': isCurrentAstapKdp(),
-                                       'cursor-pointer bg-indigo-500/10 border-indigo-500/50 shadow-sm shadow-indigo-500/10 ring-1 ring-indigo-500/20': !isCurrentAstapKdp() && reklasJenis === 'pindah_kib',
-                                       'cursor-pointer bg-slate-950/60 border-slate-800 hover:border-slate-700': !isCurrentAstapKdp() && reklasJenis !== 'pindah_kib'
+                                       'cursor-pointer bg-indigo-500/10 border-indigo-500/50 shadow-sm shadow-indigo-500/10 ring-1 ring-indigo-500/20': reklasJenis === 'pindah_kib',
+                                       'cursor-pointer bg-slate-950/60 border-slate-800 hover:border-slate-700': reklasJenis !== 'pindah_kib'
                                    }">
-                                <input type="radio" name="reklas_jenis" value="pindah_kib" x-model="reklasJenis" @change="onReklasJenisChange()" :disabled="isCurrentAstapKdp()" class="hidden" style="display: none;">
+                                <input type="radio" name="reklas_jenis" value="pindah_kib" x-model="reklasJenis" @change="onReklasJenisChange()" class="hidden" style="display: none;">
                                 <div class="flex items-center justify-center rounded-full border shrink-0 transition-all"
                                      style="width: 18px; height: 18px; min-width: 18px; margin-right: 6px;"
                                      :class="{
-                                         'border-indigo-400 bg-indigo-500/20': !isCurrentAstapKdp() && reklasJenis === 'pindah_kib',
-                                         'border-slate-700 bg-slate-900': isCurrentAstapKdp() || reklasJenis !== 'pindah_kib'
+                                         'border-indigo-400 bg-indigo-500/20': reklasJenis === 'pindah_kib',
+                                         'border-slate-700 bg-slate-900': reklasJenis !== 'pindah_kib'
                                      }">
-                                    <div x-show="!isCurrentAstapKdp() && reklasJenis === 'pindah_kib'" class="rounded-full bg-indigo-400" style="width: 8px; height: 8px;"></div>
+                                    <div x-show="reklasJenis === 'pindah_kib'" class="rounded-full bg-indigo-400" style="width: 8px; height: 8px;"></div>
                                 </div>
                                 <div class="flex-1 min-w-0">
-                                    <div class="flex items-center space-x-2">
+                                    <div class="flex flex-wrap items-center gap-1.5">
                                         <span class="font-bold text-xs" 
                                               :class="{
-                                                  'text-indigo-300': !isCurrentAstapKdp() && reklasJenis === 'pindah_kib',
-                                                  'text-white': !isCurrentAstapKdp() && reklasJenis !== 'pindah_kib',
-                                                  'text-slate-500': isCurrentAstapKdp()
+                                                  'text-indigo-300': reklasJenis === 'pindah_kib',
+                                                  'text-white': reklasJenis !== 'pindah_kib'
                                               }"
-                                              x-text="isKemitraanAktif() ? 'Pindah Sub-Rekening 108 Kemitraan' : 'Pindah KIB / Koreksi Rekening'"></span>
+                                              x-text="isKemitraanAktif() ? 'Pindah Sub-Rekening 108 Kemitraan' : (isCurrentAstapKdp() ? 'Pindah ke Aset Lain-Lain (KDP Dihentikan)' : 'Pindah KIB / Koreksi Rekening')"></span>
                                         <template x-if="isKemitraanAktif()">
-                                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">1.5.2 Kemitraan</span>
+                                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 whitespace-nowrap shrink-0">1.5.2 Kemitraan</span>
                                         </template>
-                                        <template x-if="isCurrentAstapKdp()">
-                                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">Terkunci (KDP)</span>
+                                        <template x-if="!isKemitraanAktif() && isCurrentAstapKdp()">
+                                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 whitespace-nowrap shrink-0">KDP → 1.5.4</span>
                                         </template>
                                     </div>
                                     <div class="text-[10px] text-slate-400 mt-0.5" 
-                                         x-text="isCurrentAstapKdp() ? 'Terkunci: KDP belum selesai, pengalihan definitif hanya lewat Kapitalisasi KDP Selesai' : (isKemitraanAktif() ? 'Perbaikan sub-rincian 108 seputar Akun 1.5.2 Kemitraan (Sewa, KSP, BGS/BSG)' : 'Salah kamar KIB atau perbaikan sub-rincian Simda 108')"></div>
+                                         x-text="isCurrentAstapKdp() ? 'Khusus KDP Dihentikan / Tidak Dilanjutkan: dialihkan ke Aset Lain-Lain (Akun 1.5.4)' : (isKemitraanAktif() ? 'Perbaikan sub-rincian 108 seputar Akun 1.5.2 Kemitraan (Sewa, KSP, BGS/BSG)' : 'Salah kamar KIB atau perbaikan sub-rincian Simda 108')"></div>
                                 </div>
                             </label>
 
@@ -221,7 +219,7 @@
                                     <div x-show="reklasJenis === 'kdp' && !(isReklasKdpDisabled() || isKemitraanAktif())" class="rounded-full bg-rose-400" style="width: 8px; height: 8px;"></div>
                                 </div>
                                 <div class="flex-1 min-w-0">
-                                    <div class="flex items-center space-x-2">
+                                    <div class="flex flex-wrap items-center gap-1.5">
                                         <span class="font-bold text-xs" 
                                               :class="{
                                                   'text-rose-300': reklasJenis === 'kdp' && !(isReklasKdpDisabled() || isKemitraanAktif()),
@@ -229,13 +227,13 @@
                                                   'text-slate-500': isReklasKdpDisabled() || isKemitraanAktif()
                                               }">Kapitalisasi KDP Selesai</span>
                                         <template x-if="isKemitraanAktif()">
-                                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">PKS Aktif</span>
+                                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 whitespace-nowrap shrink-0">PKS Aktif</span>
                                         </template>
                                         <template x-if="!isKemitraanAktif() && isReklasKdpDisabled()">
-                                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 border border-slate-700">Khusus KDP (KIB F)</span>
+                                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700 whitespace-nowrap shrink-0">Khusus KDP (KIB F)</span>
                                         </template>
                                         <template x-if="!isKemitraanAktif() && !isReklasKdpDisabled()">
-                                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">KDP Selesai</span>
+                                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 whitespace-nowrap shrink-0">KDP Selesai</span>
                                         </template>
                                     </div>
                                     <div class="text-[10px] text-slate-400 mt-0.5" 
@@ -277,13 +275,13 @@
                                     <div x-show="!isKemitraanAktif() && !isCurrentAstapKdp() && reklasJenis === 'hibah'" class="rounded-full bg-purple-400" style="width: 8px; height: 8px;"></div>
                                 </div>
                                 <div class="flex-1 min-w-0">
-                                    <div class="flex items-center space-x-2">
+                                    <div class="flex flex-wrap items-center gap-1.5">
                                         <span class="font-bold text-xs" :class="(!isKemitraanAktif() && !isCurrentAstapKdp() && reklasJenis === 'hibah') ? 'text-purple-300' : ((isKemitraanAktif() || isCurrentAstapKdp()) ? 'text-slate-500' : 'text-white')">Hibah Keluar (Aset Diserahkan)</span>
                                         <template x-if="isKemitraanAktif()">
-                                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">PKS Aktif</span>
+                                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 whitespace-nowrap shrink-0">PKS Aktif</span>
                                         </template>
                                         <template x-if="!isKemitraanAktif() && isCurrentAstapKdp()">
-                                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">Terkunci (KDP)</span>
+                                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 whitespace-nowrap shrink-0">Terkunci (KDP)</span>
                                         </template>
                                     </div>
                                     <div class="text-[10px] text-slate-400 mt-0.5" x-text="isCurrentAstapKdp() ? 'Terkunci: Aset KDP (belum selesai) tidak dapat dihibahkan' : (isKemitraanAktif() ? 'Terkunci: Aset sedang dalam kemitraan aktif' : 'Penyerahan aset RSUD ke Puskesmas/Desa/Instansi lain (BAST)')"></div>
@@ -308,16 +306,16 @@
                                     <div x-show="!isKemitraanAktif() && !isCurrentAstapKdp() && !(typeof isCurrentAstapMutasiKeluarFull === 'function' && isCurrentAstapMutasiKeluarFull()) && reklasJenis === 'mutasi_eksternal'" class="rounded-full bg-teal-400" style="width: 8px; height: 8px;"></div>
                                 </div>
                                 <div class="flex-1 min-w-0">
-                                    <div class="flex items-center space-x-2">
+                                    <div class="flex flex-wrap items-center gap-1.5">
                                         <span class="font-bold text-xs" :class="(!isKemitraanAktif() && !isCurrentAstapKdp() && !(typeof isCurrentAstapMutasiKeluarFull === 'function' && isCurrentAstapMutasiKeluarFull()) && reklasJenis === 'mutasi_eksternal') ? 'text-teal-300' : ((isKemitraanAktif() || isCurrentAstapKdp() || (typeof isCurrentAstapMutasiKeluarFull === 'function' && isCurrentAstapMutasiKeluarFull())) ? 'text-slate-500' : 'text-white')">Mutasi Eksternal Antar-OPD</span>
                                         <template x-if="isKemitraanAktif()">
-                                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">PKS Aktif</span>
+                                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 whitespace-nowrap shrink-0">PKS Aktif</span>
                                         </template>
                                         <template x-if="!isKemitraanAktif() && isCurrentAstapKdp()">
-                                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">Terkunci (KDP)</span>
+                                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 whitespace-nowrap shrink-0">Terkunci (KDP)</span>
                                         </template>
                                         <template x-if="!isKemitraanAktif() && !isCurrentAstapKdp() && typeof isCurrentAstapMutasiKeluarFull === 'function' && isCurrentAstapMutasiKeluarFull()">
-                                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">Sudah Keluar OPD</span>
+                                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 whitespace-nowrap shrink-0">Sudah Keluar OPD</span>
                                         </template>
                                     </div>
                                     <div class="text-[10px] text-slate-400 mt-0.5" x-text="isCurrentAstapKdp() ? 'Terkunci: Aset KDP (belum selesai) tidak dapat dimutasi keluar OPD' : (isKemitraanAktif() ? 'Terkunci: Aset sedang dalam kemitraan aktif' : ((typeof isCurrentAstapMutasiKeluarFull === 'function' && isCurrentAstapMutasiKeluarFull()) ? 'Terkunci: Aset telah dimutasi keluar ke OPD lain dan tidak dapat dimutasi lagi' : 'Pengalihan barang RSUD ke dinas/SKPD lain di lingkungan Pemkab'))">
@@ -359,19 +357,35 @@
                                     </template>
                                 </div>
                                 <select x-model="reklasTujuanKib" @change="onReklasTujuanKibChange()"
-                                        :disabled="isKemitraanAktif()"
+                                        :disabled="isKemitraanAktif() || isCurrentAstapKdp()"
                                         class="w-full bg-slate-900 border rounded-xl px-3.5 py-2.5 text-xs font-bold text-white focus:outline-none transition-all shadow-inner"
-                                        :class="isKemitraanAktif() ? 'border-cyan-500/50 bg-slate-950/90 text-cyan-200 cursor-not-allowed ring-1 ring-cyan-500/20' : 'border-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 cursor-pointer'">
+                                        :class="(isKemitraanAktif() || isCurrentAstapKdp()) ? 'border-cyan-500/50 bg-slate-950/90 text-cyan-200 cursor-not-allowed ring-1 ring-cyan-500/20' : 'border-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 cursor-pointer'">
                                     <option value="">-- Pilih KIB / Kelompok Tujuan --</option>
-                                    <option value="KIB A" :disabled="isKemitraanAktif() || isCurrentAstapExtracom()" x-text="isCurrentAstapExtracom() ? 'KIB A - Tanah (1.3.1) — Tidak tersedia untuk Ekstrakom' : 'KIB A - Tanah (1.3.1)'">KIB A - Tanah (1.3.1)</option>
-                                    <option value="KIB B" :disabled="isKemitraanAktif()">KIB B - Peralatan &amp; Mesin (1.3.2)</option>
-                                    <option value="KIB C" :disabled="isKemitraanAktif() || isCurrentAstapExtracom()" x-text="isCurrentAstapExtracom() ? 'KIB C - Gedung & Bangunan (1.3.3) — Tidak tersedia untuk Ekstrakom' : 'KIB C - Gedung & Bangunan (1.3.3)'">KIB C - Gedung &amp; Bangunan (1.3.3)</option>
-                                    <option value="KIB D" :disabled="isKemitraanAktif() || isCurrentAstapExtracom()" x-text="isCurrentAstapExtracom() ? 'KIB D - Jalan, Jaringan & Irigasi (1.3.4) — Tidak tersedia untuk Ekstrakom' : 'KIB D - Jalan, Jaringan & Irigasi (1.3.4)'">KIB D - Jalan, Jaringan &amp; Irigasi (1.3.4)</option>
-                                    <option value="KIB E" :disabled="isKemitraanAktif()">KIB E - Aset Tetap Lainnya (1.3.5)</option>
-                                    <option value="ATB" :disabled="isKemitraanAktif() || isCurrentAstapExtracom()" x-text="isCurrentAstapExtracom() ? 'ATB - Aset Tidak Berwujud (1.5.3) — Tidak tersedia untuk Ekstrakom' : 'ATB - Aset Tidak Berwujud (1.5.3)'">ATB - Aset Tidak Berwujud (1.5.3)</option>
-                                    <option value="KEMITRAAN">Kemitraan Pihak Ketiga (1.5.2)</option>
+                                    <option value="KIB A" :disabled="isKemitraanAktif() || isCurrentAstapExtracom() || isCurrentAstapKdp()" x-text="isCurrentAstapExtracom() ? 'KIB A - Tanah (1.3.1) — Tidak tersedia untuk Ekstrakom' : 'KIB A - Tanah (1.3.1)'">KIB A - Tanah (1.3.1)</option>
+                                    <option value="KIB B" :disabled="isKemitraanAktif() || isCurrentAstapKdp()">KIB B - Peralatan &amp; Mesin (1.3.2)</option>
+                                    <option value="KIB C" :disabled="isKemitraanAktif() || isCurrentAstapExtracom() || isCurrentAstapKdp()" x-text="isCurrentAstapExtracom() ? 'KIB C - Gedung & Bangunan (1.3.3) — Tidak tersedia untuk Ekstrakom' : 'KIB C - Gedung & Bangunan (1.3.3)'">KIB C - Gedung &amp; Bangunan (1.3.3)</option>
+                                    <option value="KIB D" :disabled="isKemitraanAktif() || isCurrentAstapExtracom() || isCurrentAstapKdp()" x-text="isCurrentAstapExtracom() ? 'KIB D - Jalan, Jaringan & Irigasi (1.3.4) — Tidak tersedia untuk Ekstrakom' : 'KIB D - Jalan, Jaringan & Irigasi (1.3.4)'">KIB D - Jalan, Jaringan &amp; Irigasi (1.3.4)</option>
+                                    <option value="KIB E" :disabled="isKemitraanAktif() || isCurrentAstapKdp()">KIB E - Aset Tetap Lainnya (1.3.5)</option>
+                                    <option value="ATB" :disabled="isKemitraanAktif() || isCurrentAstapExtracom() || isCurrentAstapKdp()" x-text="isCurrentAstapExtracom() ? 'ATB - Aset Tidak Berwujud (1.5.3) — Tidak tersedia untuk Ekstrakom' : 'ATB - Aset Tidak Berwujud (1.5.3)'">ATB - Aset Tidak Berwujud (1.5.3)</option>
+                                    <option value="KEMITRAAN" :disabled="isCurrentAstapKdp()">Kemitraan Pihak Ketiga (1.5.2)</option>
                                     <option value="ASET LAIN" :disabled="isKemitraanAktif()">Aset Lain-Lain (1.5.4)</option>
                                 </select>
+
+                                <!-- Banner Penjelasan Khusus KDP Dihentikan -->
+                                <template x-if="!isKemitraanAktif() && isCurrentAstapKdp()">
+                                    <div class="mt-2.5 p-3 rounded-2xl bg-amber-950/50 border border-amber-500/35 text-amber-200 text-xs flex items-start gap-2.5 shadow-md">
+                                        <span class="text-base shrink-0 mt-0.5">🏗️</span>
+                                        <div class="space-y-1">
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                <span class="font-extrabold text-amber-300">Pengalihan KDP Dihentikan ke Aset Lain-Lain (1.5.4)</span>
+                                                <span class="px-2 py-0.2 rounded text-[9.5px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">Khusus 1.5.4</span>
+                                            </div>
+                                            <p class="text-[11px] text-amber-100/90 leading-relaxed">
+                                                Untuk aset KDP (KIB F) yang <strong>dihentikan / tidak dilanjutkan</strong>, tujuan pemindahan hanya diperbolehkan ke <strong>Aset Lain-Lain (Akun 1.5.4)</strong>. Jika konstruksi sudah selesai 100%, gunakan opsi <strong>Kapitalisasi KDP Selesai</strong>.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </template>
 
                                 <!-- Banner Penjelasan Khusus Barang Ekstrakomptabel -->
                                 <template x-if="!isKemitraanAktif() && isCurrentAstapExtracom()">
@@ -1960,6 +1974,7 @@
                                                             @change="onAsetLainKondisiChange()"
                                                             class="w-full bg-slate-950 border border-slate-700 focus:border-violet-400 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
                                                         <option value="Rusak Berat (Menunggu Penghapusan)">🔴 Rusak Berat (Menunggu Usulan Penghapusan)</option>
+                                                        <option value="KDP Dihentikan (Tidak Dilanjutkan)">🏗️ KDP Dihentikan (Tidak Dilanjutkan / Non-Operasional)</option>
                                                         <option value="Baik">🟢 Baik (Sewa Dibayar Dimuka / Pinjam Pakai / Non-Operasional)</option>
                                                         <option value="Kurang Baik">🟡 Kurang Baik (Dihentikan dari Operasional)</option>
                                                         <option value="Tidak Dapat Digunakan Lagi">⚪ Tidak Dapat Digunakan Lagi / Usang</option>

@@ -346,7 +346,6 @@ Route::middleware('auth')->group(function () {
     // 4e. Penyusutan Aset (1.3.7, 1.5.5, & 1.5.6)
     Route::middleware('module:audit_laporan.amortisasi_atb')->group(function () {
         Route::get('/audit-pemulihan/penyusutan-aset', [\App\Http\Controllers\PenyusutanAsetController::class, 'index'])->name('penyusutan_aset.index');
-        Route::get('/audit-pemulihan/penyusutan-aset/export', [\App\Http\Controllers\PenyusutanAsetController::class, 'export'])->name('penyusutan_aset.export');
         Route::post('/audit-pemulihan/penyusutan-aset/rates', [\App\Http\Controllers\PenyusutanAsetController::class, 'updateRates'])->name('penyusutan_aset.update_rates');
     });
 
