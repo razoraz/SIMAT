@@ -629,6 +629,72 @@ class BelanjaBarangController extends Controller
     }
 
     /**
+     * Unggah atau Perbarui Berkas Faktur / Kuitansi Belanja Barang via Modal Detail
+     */
+    public function uploadDokumen(Request $request, $id)
+    {
+        $user = Auth::user();
+        if (!in_array($user?->role, ['master_admin', 'admin'], true) && !$user?->canDo('belanja_barang', 'create')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki hak akses untuk mengunggah berkas Belanja Barang.',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'jenis' => 'required|in:faktur,kuitansi',
+            'file'  => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
+        ], [
+            'jenis.required' => 'Jenis berkas tidak valid.',
+            'jenis.in'       => 'Jenis berkas harus berupa faktur atau kuitansi.',
+            'file.required'  => 'Silakan pilih file berkas untuk diunggah.',
+            'file.mimes'     => 'Format file harus PDF, JPG, JPEG, atau PNG.',
+            'file.max'       => 'Ukuran file maksimal 5 MB.',
+        ]);
+
+        $belanja = AstapBelanjaBarang::with(['astaps', 'astap'])
+            ->where('is_deleted', 0)
+            ->findOrFail($id);
+
+        $jenis = $validated['jenis'];
+        $column = $jenis === 'faktur' ? 'dokumen_faktur' : 'dokumen_kuitansi';
+        $rawTgl = $belanja->getRawOriginal('tanggal_faktur');
+        $tahun = $rawTgl ? (int) date('Y', strtotime($rawTgl)) : (int) date('Y');
+
+        $oldPath = $belanja->{$column};
+        $newPath = $request->file('file')->store("belanja_barang/{$tahun}/{$jenis}", 'public');
+
+        DB::transaction(function () use ($belanja, $column, $newPath) {
+            $belanja->update([$column => $newPath]);
+
+            $astaps = $belanja->astaps;
+            if ($astaps->isEmpty() && $belanja->astap) {
+                $astaps = collect([$belanja->astap]);
+            }
+
+            foreach ($astaps as $astap) {
+                $spec = is_array($astap->spesifikasi_json) ? $astap->spesifikasi_json : [];
+                $spec[$column] = $newPath;
+                $astap->update(['spesifikasi_json' => $spec]);
+            }
+        });
+
+        if (!empty($oldPath) && $oldPath !== $newPath && Storage::disk('public')->exists($oldPath)) {
+            Storage::disk('public')->delete($oldPath);
+        }
+
+        $label = $jenis === 'faktur' ? 'Faktur / Nota Toko' : 'Kuitansi / Bukti Gudang';
+
+        return response()->json([
+            'success' => true,
+            'jenis'   => $jenis,
+            'url'     => asset('storage/' . $newPath),
+            'name'    => basename($newPath),
+            'message' => "Berkas {$label} berhasil diunggah!",
+        ]);
+    }
+
+    /**
      * Cetak Lembar Berita Acara Serah Terima (BAST) Penerimaan Belanja Barang Resmi
      */
     public function cetak($id)

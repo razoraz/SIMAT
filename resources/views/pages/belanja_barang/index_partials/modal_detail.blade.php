@@ -118,18 +118,21 @@
                         </div>
 
                         <!-- 2 Kolom Berkas: 1. Faktur Toko & 2. Kuitansi Gudang -->
+                        <input type="file" x-ref="inputUploadFaktur" accept=".pdf,.jpg,.jpeg,.png" class="hidden" @change="handleDokumenUpload($event, 'faktur')">
+                        <input type="file" x-ref="inputUploadKuitansi" accept=".pdf,.jpg,.jpeg,.png" class="hidden" @change="handleDokumenUpload($event, 'kuitansi')">
+
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                             <!-- KARTU 1: FAKTUR / NOTA TOKO -->
                             <div class="p-3.5 rounded-2xl border transition-all duration-200"
                                 :class="selectedItem?.dokumen_faktur_url
                                     ? 'bg-slate-900/90 border-indigo-500/40 shadow-md shadow-indigo-500/5'
-                                    : 'bg-slate-950/50 border-slate-800/80 opacity-75'">
+                                    : 'bg-slate-950/60 border-slate-800/80'">
                                 <div class="flex items-start justify-between gap-2.5">
                                     <div class="flex items-center space-x-2.5 min-w-0">
                                         <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border"
                                             :class="selectedItem?.dokumen_faktur_url
                                                 ? (selectedItem.dokumen_faktur_url.toLowerCase().endsWith('.pdf') ? 'bg-rose-500/15 border-rose-500/30 text-rose-400' : 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400')
-                                                : 'bg-slate-900 border-slate-800 text-slate-600'">
+                                                : 'bg-slate-900 border-slate-800 text-slate-500'">
                                             <template x-if="selectedItem?.dokumen_faktur_url && selectedItem.dokumen_faktur_url.toLowerCase().endsWith('.pdf')">
                                                 <span class="text-lg">📄</span>
                                             </template>
@@ -159,16 +162,34 @@
                                 <!-- Aksi Kartu Faktur -->
                                 <div class="mt-3 pt-2.5 border-t border-slate-800/80">
                                     <template x-if="selectedItem?.dokumen_faktur_url">
-                                        <button type="button" @click="openDocPreview(selectedItem.dokumen_faktur_url, 'Faktur Toko: ' + (selectedItem.nomor_faktur || ''))"
-                                            class="w-full py-1.5 px-2.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/40 text-[11px] font-bold transition-all flex items-center justify-center space-x-1.5 shadow-sm active:scale-95 cursor-pointer">
-                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                            <span>Lihat Berkas</span>
-                                        </button>
+                                        <div class="flex items-center gap-2">
+                                            <button type="button" @click="openDocPreview(selectedItem.dokumen_faktur_url, 'Faktur Toko: ' + (selectedItem.nomor_faktur || ''))"
+                                                class="flex-1 py-1.5 px-2.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/40 text-[11px] font-bold transition-all flex items-center justify-center space-x-1.5 shadow-sm active:scale-95 cursor-pointer">
+                                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                                <span>Lihat Berkas</span>
+                                            </button>
+                                            @if(in_array(Auth::user()?->role, ['master_admin', 'admin']) || Auth::user()?->canDo('belanja_barang', 'create'))
+                                            <button type="button" @click="triggerUploadDokumen('faktur')" :disabled="isUploadingDocType === 'faktur'"
+                                                title="Ganti Berkas Faktur / Nota Toko"
+                                                class="py-1.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold transition-all flex items-center justify-center space-x-1 active:scale-95 cursor-pointer disabled:opacity-50 shrink-0">
+                                                <span x-text="isUploadingDocType === 'faktur' ? '⏳' : '🔄'"></span>
+                                                <span x-text="isUploadingDocType === 'faktur' ? 'Mengunggah...' : 'Ganti'"></span>
+                                            </button>
+                                            @endif
+                                        </div>
                                     </template>
                                     <template x-if="!selectedItem?.dokumen_faktur_url">
+                                        @if(in_array(Auth::user()?->role, ['master_admin', 'admin']) || Auth::user()?->canDo('belanja_barang', 'create'))
+                                        <button type="button" @click="triggerUploadDokumen('faktur')" :disabled="isUploadingDocType === 'faktur'"
+                                            class="w-full py-1.5 px-3 rounded-xl bg-indigo-500/15 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-dashed border-indigo-500/50 hover:border-indigo-400 text-[11px] font-bold transition-all flex items-center justify-center space-x-1.5 shadow-sm active:scale-95 cursor-pointer disabled:opacity-50">
+                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                                            <span x-text="isUploadingDocType === 'faktur' ? 'Mengunggah Faktur...' : 'Unggah Nota / Faktur (PDF/Img)'"></span>
+                                        </button>
+                                        @else
                                         <span class="text-[10.5px] text-slate-500 italic flex items-center gap-1.5 py-1">
                                             <span>📎</span> Belum ada berkas nota/faktur diunggah
                                         </span>
+                                        @endif
                                     </template>
                                 </div>
                             </div>
@@ -177,13 +198,13 @@
                             <div class="p-3.5 rounded-2xl border transition-all duration-200"
                                 :class="selectedItem?.dokumen_kuitansi_url
                                     ? 'bg-slate-900/90 border-cyan-500/40 shadow-md shadow-cyan-500/5'
-                                    : 'bg-slate-950/50 border-slate-800/80 opacity-75'">
+                                    : 'bg-slate-950/60 border-slate-800/80'">
                                 <div class="flex items-start justify-between gap-2.5">
                                     <div class="flex items-center space-x-2.5 min-w-0">
                                         <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border"
                                             :class="selectedItem?.dokumen_kuitansi_url
                                                 ? (selectedItem.dokumen_kuitansi_url.toLowerCase().endsWith('.pdf') ? 'bg-rose-500/15 border-rose-500/30 text-rose-400' : 'bg-cyan-500/15 border-cyan-500/30 text-cyan-400')
-                                                : 'bg-slate-900 border-slate-800 text-slate-600'">
+                                                : 'bg-slate-900 border-slate-800 text-slate-500'">
                                             <template x-if="selectedItem?.dokumen_kuitansi_url && selectedItem.dokumen_kuitansi_url.toLowerCase().endsWith('.pdf')">
                                                 <span class="text-lg">📄</span>
                                             </template>
@@ -213,16 +234,34 @@
                                 <!-- Aksi Kartu Kuitansi -->
                                 <div class="mt-3 pt-2.5 border-t border-slate-800/80">
                                     <template x-if="selectedItem?.dokumen_kuitansi_url">
-                                        <button type="button" @click="openDocPreview(selectedItem.dokumen_kuitansi_url, 'Bukti Kuitansi Gudang: ' + (selectedItem.nomor_faktur || ''))"
-                                            class="w-full py-1.5 px-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-600 text-cyan-300 hover:text-white border border-cyan-500/40 text-[11px] font-bold transition-all flex items-center justify-center space-x-1.5 shadow-sm active:scale-95 cursor-pointer">
-                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                            <span>Lihat Berkas</span>
-                                        </button>
+                                        <div class="flex items-center gap-2">
+                                            <button type="button" @click="openDocPreview(selectedItem.dokumen_kuitansi_url, 'Bukti Kuitansi Gudang: ' + (selectedItem.nomor_faktur || ''))"
+                                                class="flex-1 py-1.5 px-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-600 text-cyan-300 hover:text-white border border-cyan-500/40 text-[11px] font-bold transition-all flex items-center justify-center space-x-1.5 shadow-sm active:scale-95 cursor-pointer">
+                                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                                <span>Lihat Berkas</span>
+                                            </button>
+                                            @if(in_array(Auth::user()?->role, ['master_admin', 'admin']) || Auth::user()?->canDo('belanja_barang', 'create'))
+                                            <button type="button" @click="triggerUploadDokumen('kuitansi')" :disabled="isUploadingDocType === 'kuitansi'"
+                                                title="Ganti Berkas Kuitansi / Bukti Gudang"
+                                                class="py-1.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold transition-all flex items-center justify-center space-x-1 active:scale-95 cursor-pointer disabled:opacity-50 shrink-0">
+                                                <span x-text="isUploadingDocType === 'kuitansi' ? '⏳' : '🔄'"></span>
+                                                <span x-text="isUploadingDocType === 'kuitansi' ? 'Mengunggah...' : 'Ganti'"></span>
+                                            </button>
+                                            @endif
+                                        </div>
                                     </template>
                                     <template x-if="!selectedItem?.dokumen_kuitansi_url">
+                                        @if(in_array(Auth::user()?->role, ['master_admin', 'admin']) || Auth::user()?->canDo('belanja_barang', 'create'))
+                                        <button type="button" @click="triggerUploadDokumen('kuitansi')" :disabled="isUploadingDocType === 'kuitansi'"
+                                            class="w-full py-1.5 px-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-600 text-cyan-300 hover:text-white border border-dashed border-cyan-500/50 hover:border-cyan-400 text-[11px] font-bold transition-all flex items-center justify-center space-x-1.5 shadow-sm active:scale-95 cursor-pointer disabled:opacity-50">
+                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                                            <span x-text="isUploadingDocType === 'kuitansi' ? 'Mengunggah Kuitansi...' : 'Unggah Kuitansi / Bukti (PDF/Img)'"></span>
+                                        </button>
+                                        @else
                                         <span class="text-[10.5px] text-slate-500 italic flex items-center gap-1.5 py-1">
                                             <span>📎</span> Belum ada bukti penerimaan/kuitansi diunggah
                                         </span>
+                                        @endif
                                     </template>
                                 </div>
                             </div>

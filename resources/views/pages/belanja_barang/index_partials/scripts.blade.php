@@ -35,13 +35,14 @@
             qrDataUrl: '',
             isGeneratingQr: false,
 
-            // State Dokumen Viewer Interaktif
+            // State Dokumen Viewer Interaktif & Upload Susulan
             previewDocModalOpen: false,
             previewDocUrl: '',
             previewDocTitle: '',
             previewDocType: '', // 'pdf' atau 'image'
             showInlineFakturImg: false,
             showInlineKuitansiImg: false,
+            isUploadingDocType: null, // 'faktur' | 'kuitansi' | null
 
             // State Cetak BAST Belanja Barang (Akun 5.1.02)
             showModalPrintBast: false,
@@ -82,6 +83,85 @@
                     this.previewDocTitle = '';
                     this.previewDocType = '';
                 }, 200);
+            },
+
+            triggerUploadDokumen(type) {
+                if (!this.selectedItem || this.isUploadingDocType) return;
+                const refEl = type === 'faktur' ? this.$refs.inputUploadFaktur : this.$refs.inputUploadKuitansi;
+                if (refEl) {
+                    refEl.value = '';
+                    refEl.click();
+                }
+            },
+
+            async handleDokumenUpload(event, type) {
+                const file = event?.target?.files?.[0];
+                if (!file || !this.selectedItem?.id) return;
+
+                const allowedExts = ['pdf', 'jpg', 'jpeg', 'png'];
+                const ext = (file.name.split('.').pop() || '').toLowerCase();
+                if (!allowedExts.includes(ext)) {
+                    alert('Format berkas tidak valid. Harap pilih file PDF, JPG, JPEG, atau PNG.');
+                    event.target.value = '';
+                    return;
+                }
+                if (file.size > 5 * 1024 * 1024) {
+                    alert('Ukuran berkas maksimal 5 MB.');
+                    event.target.value = '';
+                    return;
+                }
+
+                this.isUploadingDocType = type;
+                const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+
+                try {
+                    const fd = new FormData();
+                    fd.append('jenis', type);
+                    fd.append('file', file);
+
+                    const res = await fetch(`/master-data/belanja-barang/${this.selectedItem.id}/upload-dokumen`, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': token,
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        body: fd,
+                    });
+
+                    const data = await res.json();
+                    if (res.ok && data.success) {
+                        if (type === 'faktur') {
+                            this.selectedItem.dokumen_faktur_url = data.url;
+                            this.selectedItem.dokumen_faktur_name = data.name;
+                        } else {
+                            this.selectedItem.dokumen_kuitansi_url = data.url;
+                            this.selectedItem.dokumen_kuitansi_name = data.name;
+                        }
+                        if (window.__belanjaBarangMap && window.__belanjaBarangMap[this.selectedItem.id]) {
+                            if (type === 'faktur') {
+                                window.__belanjaBarangMap[this.selectedItem.id].dokumen_faktur_url = data.url;
+                                window.__belanjaBarangMap[this.selectedItem.id].dokumen_faktur_name = data.name;
+                            } else {
+                                window.__belanjaBarangMap[this.selectedItem.id].dokumen_kuitansi_url = data.url;
+                                window.__belanjaBarangMap[this.selectedItem.id].dokumen_kuitansi_name = data.name;
+                            }
+                        }
+                        this.selectedItem = JSON.parse(JSON.stringify(this.selectedItem));
+                        if (typeof window.showSimatToast === 'function') {
+                            window.showSimatToast(data.message || 'Berkas berhasil diunggah!', 'success');
+                        }
+                    } else {
+                        const errMsg = data?.errors ? Object.values(data.errors).flat()[0] : (data?.message || 'Gagal mengunggah berkas.');
+                        alert(errMsg);
+                    }
+                } catch (err) {
+                    console.error('Upload dokumen error:', err);
+                    alert('Terjadi kesalahan jaringan saat mengunggah berkas.');
+                } finally {
+                    this.isUploadingDocType = null;
+                    if (event?.target) event.target.value = '';
+                }
             },
 
             openDetailModal(itemOrId) {
