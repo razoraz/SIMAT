@@ -4433,21 +4433,13 @@
             },
 
             openReklas(astapItem, kemitraanRow) {
-                let item = Object.assign({}, astapItem || {});
-                item.kemitraan = kemitraanRow || {};
-                item.id = item.id || kemitraanRow?.astap_id;
-                item.nama_barang = item.nama_barang || kemitraanRow?.keterangan || 'Aset Kemitraan';
-                item.kode_barang = item.kode_108 || kemitraanRow?.kode_108 || (astapItem?.jenis_astap?.sub_sub_rincian_objek || '1.5.2');
-                item.category = 'KEMITRAAN';
-                item.jenis_aset_nama = 'Akun 1.5.2 - Kemitraan dengan Pihak Ketiga';
-                item.status_konsesi = kemitraanRow?.status_konsesi || item.kemitraan?.status_konsesi || item.status_konsesi || 'Aktif';
-
-                if (item.status_konsesi === 'Dikembalikan ke Rekanan' || item.status_konsesi === 'Dibatalkan') {
+                const statusKonsesi = kemitraanRow?.status_konsesi || astapItem?.kemitraan?.status_konsesi || astapItem?.status_konsesi || 'Aktif';
+                if (statusKonsesi === 'Dikembalikan ke Rekanan' || statusKonsesi === 'Dibatalkan') {
                     if (typeof Swal !== 'undefined') {
                         Swal.fire({
                             icon: 'warning',
-                            title: item.status_konsesi === 'Dibatalkan' ? 'Kemitraan Dibatalkan' : 'Aset Telah Dikembalikan',
-                            text: item.status_konsesi === 'Dibatalkan'
+                            title: statusKonsesi === 'Dibatalkan' ? 'Kemitraan Dibatalkan' : 'Aset Telah Dikembalikan',
+                            text: statusKonsesi === 'Dibatalkan'
                                 ? 'Status kerja sama kemitraan aset ini telah dibatalkan, sehingga aset terkunci dari reklasifikasi.'
                                 : 'Aset ini telah dikembalikan ke pihak rekanan dan bukan lagi objek aset di RSUD, sehingga tidak dapat direklasifikasi.',
                             confirmButtonColor: '#06b6d4',
@@ -4455,141 +4447,40 @@
                             color: '#f8fafc',
                         });
                     } else {
-                        alert(item.status_konsesi === 'Dibatalkan' ? 'Status kemitraan dibatalkan dan tidak dapat direklasifikasi.' : 'Aset ini telah dikembalikan ke pihak rekanan dan tidak dapat direklasifikasi.');
+                        alert(statusKonsesi === 'Dibatalkan' ? 'Status kemitraan dibatalkan dan tidak dapat direklasifikasi.' : 'Aset ini telah dikembalikan ke pihak rekanan dan tidak dapat direklasifikasi.');
                     }
                     return;
                 }
 
-                item.total_realisasi_num = parseFloat(kemitraanRow?.nilai_aset || item.total_realisasi || 0);
-                item.jumlah_realisasi = 'Rp ' + Number(item.total_realisasi_num).toLocaleString('id-ID');
-                item.jumlah_volume = parseInt(kemitraanRow?.jumlah_volume || item.jumlah_volume) || 1;
-                item.satuan = kemitraanRow?.satuan || item.satuan || 'Unit';
-                item.bast_dokumen_nomor = kemitraanRow?.nomor_pks || item.bast_dokumen_nomor || '';
-                item.spk_nomor = kemitraanRow?.nomor_pks || item.spk_nomor || '';
-                item.tahun_perolehan = kemitraanRow?.tahun || item.tahun_perolehan || new Date().getFullYear();
-
-                this.selectedAstapReklas = item;
-
-                // Reset field pemilihan rincian rekening terlebih dahulu agar tidak membaca sisa modal sebelumnya
-                this.reklasTujuanKode = '';
-                this.reklasTujuanNama = '';
-                this.reklasSubRincianKode = '';
-                this.reklasSubRincianNama = '';
-                this.reklasSubSubRincianKode = '';
-                this.reklasSubSubRincianNama = '';
-                this.searchReklasSubRincian = '';
-                this.isReklasSubRincianOpen = false;
-                this.searchReklasSubSubRincian = '';
-                this.isReklasSubSubRincianOpen = false;
-
-                const isActive = this.isKemitraanAktif();
-                this.reklasJenis = 'pindah_kib';
-
-                // Otomatisasi KIB Tujuan & Tipe Fisik Berdasarkan Karakteristik Aset Kemitraan:
-                // Bangunan / Gedung -> otomatis KIB C (Gedung & Bangunan)
-                // Mesin / Alat / Alkes -> otomatis KIB B (Peralatan & Mesin)
-                // Tanah -> otomatis KIB A (Tanah)
-                // Jalan / Jaringan -> otomatis KIB D (Jalan, Jaringan & Irigasi)
-                // Lainnya -> otomatis KIB E (Aset Tetap Lainnya)
-                const physicalType = this.detectKemitraanPhysicalType(item);
-                this.reklasKemitraanTipeFisik = physicalType;
-
-                let autoTargetKib = 'KIB B';
-                if (physicalType === 'gedung') {
-                    autoTargetKib = 'KIB C';
-                } else if (physicalType === 'mesin') {
-                    autoTargetKib = 'KIB B';
-                } else if (physicalType === 'tanah') {
-                    autoTargetKib = 'KIB A';
-                } else if (physicalType === 'jaringan') {
-                    autoTargetKib = 'KIB D';
-                } else if (physicalType === 'lainnya') {
-                    autoTargetKib = 'KIB E';
+                if (statusKonsesi === 'Aktif' || !statusKonsesi) {
+                    const name = astapItem?.nama_barang || kemitraanRow?.keterangan || 'Aset Kemitraan';
+                    const noPks = kemitraanRow?.nomor_pks || '-';
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'info',
+                            title: 'PKS Kemitraan Masih Aktif',
+                            html: `<p class="text-sm text-slate-300">Aset <b>"${name}"</b> (PKS: <span class="font-mono text-cyan-300">${noPks}</span>) masih berada dalam masa konsesi aktif.</p><p class="mt-2 text-xs text-amber-400">Silakan akhiri masa konsesi terlebih dahulu jika ingin melakukan reklasifikasi aset ini.</p>`,
+                            confirmButtonColor: '#06b6d4',
+                            background: '#0f172a',
+                            color: '#f8fafc',
+                            confirmButtonText: 'Mengerti'
+                        });
+                    } else {
+                        alert(`PKS Kemitraan "${name}" (${noPks}) masih Aktif. Akhiri konsesi terlebih dahulu sebelum melakukan reklasifikasi.`);
+                    }
+                    return;
                 }
 
-                this.reklasTujuanKib = isActive ? 'KEMITRAAN' : autoTargetKib;
+                const astapId = astapItem?.id || kemitraanRow?.astap_id || kemitraanRow?.objek_astap_id || '';
+                if (!astapId) return;
 
-                this.reklasTipeKoreksiNilai = 'kurang';
-                this.reklasNominalKoreksi = 0;
-                this.reklasNilaiRealisasiBaru = item.total_realisasi_num;
-                this.reklasNilaiAnggaran = item.total_realisasi_num;
-                this.reklasNoDokumenKoreksi = '';
-
-                let spec = item.spesifikasi_json;
-                if (typeof spec === 'string') {
-                    try { spec = JSON.parse(spec); } catch(e) { spec = {}; }
-                }
-                if (!spec || typeof spec !== 'object') spec = {};
-
-                let rawRepeaterItems = [];
-                if (Array.isArray(spec.gedung_items) && spec.gedung_items.length > 0) {
-                    rawRepeaterItems = spec.gedung_items.map((g, idx) => ({
-                        nama_barang: g.gedung_nama_barang || item.nama_barang || ('Gedung #' + (idx + 1)),
-                        jumlah_volume: parseInt(g.gedung_jumlah_bangunan) || 1,
-                        satuan: g.gedung_satuan || item.satuan || 'Gedung',
-                        harga_satuan: parseFloat(g.gedung_nilai_satuan || item.harga_satuan || 0),
-                        kode_barang: g.gedung_kode_barang || item.kode_barang || '',
-                    }));
-                } else if (Array.isArray(spec.mesin_items) && spec.mesin_items.length > 0) {
-                    rawRepeaterItems = spec.mesin_items.map((m, idx) => ({
-                        nama_barang: m.mesin_nama_barang || item.nama_barang || ('Barang #' + (idx + 1)),
-                        jumlah_volume: parseInt(m.mesin_jumlah_barang) || 1,
-                        satuan: m.mesin_satuan || item.satuan || 'Unit',
-                        harga_satuan: parseFloat(m.mesin_nilai_satuan || m.mesin_harga_satuan || item.harga_satuan || 0),
-                        kode_barang: m.mesin_kode_barang || item.kode_barang || '',
-                    }));
-                } else if (Array.isArray(spec.tanah_items) && spec.tanah_items.length > 0) {
-                    rawRepeaterItems = spec.tanah_items.map((t, idx) => ({
-                        nama_barang: t.tanah_nama_barang || item.nama_barang || ('Bidang Tanah #' + (idx + 1)),
-                        jumlah_volume: parseInt(t.tanah_jumlah_bidang) || 1,
-                        satuan: t.tanah_satuan || item.satuan || 'Bidang',
-                        harga_satuan: parseFloat(t.tanah_nilai_satuan || item.harga_satuan || 0),
-                        kode_barang: t.tanah_kode_barang || item.kode_barang || '',
-                    }));
-                } else if (Array.isArray(spec.jaringan_items) && spec.jaringan_items.length > 0) {
-                    rawRepeaterItems = spec.jaringan_items.map((j, idx) => ({
-                        nama_barang: j.jaringan_nama_barang || item.nama_barang || ('Jaringan #' + (idx + 1)),
-                        jumlah_volume: parseInt(j.jaringan_jumlah) || 1,
-                        satuan: j.jaringan_satuan || item.satuan || 'Ruas',
-                        harga_satuan: parseFloat(j.jaringan_nilai_satuan || item.harga_satuan || 0),
-                        kode_barang: j.jaringan_kode_barang || item.kode_barang || '',
-                    }));
-                } else if (Array.isArray(spec.lainnya_items) && spec.lainnya_items.length > 0) {
-                    rawRepeaterItems = spec.lainnya_items.map((l, idx) => ({
-                        nama_barang: l.lainnya_nama_barang || item.nama_barang || ('Aset Lain #' + (idx + 1)),
-                        jumlah_volume: parseInt(l.lainnya_jumlah) || 1,
-                        satuan: l.lainnya_satuan || item.satuan || 'Buah',
-                        harga_satuan: parseFloat(l.lainnya_nilai_satuan || item.harga_satuan || 0),
-                        kode_barang: l.lainnya_kode_barang || item.kode_barang || '',
-                    }));
-                }
-
-                if (rawRepeaterItems.length > 0) {
-                    this.reklasExtracomItems = rawRepeaterItems;
-                } else {
-                    const fallbackVol = parseInt(item.jumlah_volume) || 1;
-                    const fallbackHarga = fallbackVol > 0 ? (item.total_realisasi_num / fallbackVol) : item.total_realisasi_num;
-                    this.reklasExtracomItems = [{
-                        nama_barang: item.nama_barang || 'Barang Aset Kemitraan',
-                        jumlah_volume: fallbackVol,
-                        satuan: item.satuan || 'Unit',
-                        harga_satuan: fallbackHarga,
-                        kode_barang: item.kode_barang || '',
-                    }];
-                }
-
-                const docs = [];
-                if (kemitraanRow?.nomor_pks) docs.push('PKS: ' + kemitraanRow.nomor_pks);
-                if (item.bast_dokumen_nomor && item.bast_dokumen_nomor !== kemitraanRow?.nomor_pks) docs.push('BAST: ' + item.bast_dokumen_nomor);
-                this.reklasNomorBa = docs.join(' | ');
-
-                this.reklasTanggal = new Date().toLocaleDateString('en-CA');
-                this.reklasAlasan = isActive 
-                    ? 'Penyesuaian / koreksi sub-rincian rekening 108 pemanfaatan kemitraan (Akun 1.5.2)' 
-                    : 'Masa konsesi kemitraan berakhir, dialihkan ke Aset Tetap definitif';
-
-                this.initReklasSpekBaru();
-                this.showReklasModal = true;
+                const searchKey = astapItem?.nama_barang || kemitraanRow?.keterangan || kemitraanRow?.nomor_pks || '';
+                const params = new URLSearchParams({
+                    search: searchKey,
+                    open_reklas: String(astapId),
+                    returnTo: '/master-data/kemitraan',
+                });
+                window.location.href = '/astap?' + params.toString();
             },
 
             async submitReklas() {

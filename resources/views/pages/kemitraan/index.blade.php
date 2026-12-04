@@ -29,9 +29,6 @@
         <!-- MODAL KONFIRMASI HAPUS / BATALKAN & DIALOG GLOBAL -->
         @include('pages.kemitraan.master_partials.modal_confirm')
 
-        <!-- MODAL REKLASIFIKASI ASET TETAP (RSDK) — SAMA SEPERTI DI DATA ASTAP -->
-        @include('pages.astap.index_partials.modal_reklas')
-
         <!-- MODAL PILIH TAHUN, TRIWULAN & SKEMA EKSPOR EXCEL KEMITRAAN -->
         @include('pages.kemitraan.master_partials.modal_export_excel')
 

@@ -894,6 +894,15 @@
                                         </svg>
                                         <span>Reklas</span>
                                     </button>
+                                    @elseif($row->status_konsesi === 'Aktif' || empty($row->status_konsesi))
+                                    <button type="button" @click="openReklas({{ json_encode($astap) }}, {{ json_encode($row) }})"
+                                        title="Terkunci (PKS Kemitraan masih Aktif — akhiri konsesi terlebih dahulu jika ingin reklasifikasi)"
+                                        class="group/btn inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-slate-800/40 text-slate-500 border border-slate-700/50 hover:bg-slate-800 hover:text-slate-400 font-bold text-xs transition-all duration-200 cursor-pointer select-none leading-none">
+                                        <svg class="w-3.5 h-3.5 text-slate-500 group-hover/btn:text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                                        </svg>
+                                        <span>Reklas</span>
+                                    </button>
                                     @elseif(!$isAstapClosed1)
                                     <button type="button" @click="showBelumTutupBukuReklasWarning({{ json_encode($astap) }})"
                                         title="Aset belum ditutup buku. Reklasifikasi hanya dapat dilakukan setelah aset resmi ditutup buku."
@@ -1341,6 +1350,15 @@
                                         </svg>
                                         <span>Reklas</span>
                                     </button>
+                                    @elseif($row->status_konsesi === 'Aktif' || empty($row->status_konsesi))
+                                    <button type="button" @click="openReklas({{ json_encode($astap) }}, {{ json_encode($row) }})"
+                                        title="Terkunci (PKS Kemitraan masih Aktif — akhiri konsesi terlebih dahulu jika ingin reklasifikasi)"
+                                        class="group/btn inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-slate-800/40 text-slate-500 border border-slate-700/50 hover:bg-slate-800 hover:text-slate-400 font-bold text-xs transition-all duration-200 cursor-pointer select-none leading-none">
+                                        <svg class="w-3.5 h-3.5 text-slate-500 group-hover/btn:text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                                        </svg>
+                                        <span>Reklas</span>
+                                    </button>
                                     @elseif(!$isAstapClosed2)
                                     <button type="button" @click="showBelumTutupBukuReklasWarning({{ json_encode($astap) }})"
                                         title="Aset belum ditutup buku. Reklasifikasi hanya dapat dilakukan setelah aset resmi ditutup buku."
@@ -1681,6 +1699,15 @@
                                         class="group/btn inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-400 font-extrabold text-xs transition-all duration-200 shadow-md shadow-amber-500/30 ring-1 ring-amber-400 hover:-translate-y-0.5 active:scale-95 cursor-pointer leading-none animate-pulse">
                                         <svg class="w-3.5 h-3.5 text-amber-300 group-hover/btn:text-slate-950 group-hover/btn:rotate-180 transition-all duration-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+                                        </svg>
+                                        <span>Reklas</span>
+                                    </button>
+                                    @elseif($row->status_konsesi === 'Aktif' || empty($row->status_konsesi))
+                                    <button type="button" @click="openReklas({{ json_encode($astap) }}, {{ json_encode($row) }})"
+                                        title="Terkunci (PKS Kemitraan masih Aktif — akhiri konsesi terlebih dahulu jika ingin reklasifikasi)"
+                                        class="group/btn inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-slate-800/40 text-slate-500 border border-slate-700/50 hover:bg-slate-800 hover:text-slate-400 font-bold text-xs transition-all duration-200 cursor-pointer select-none leading-none">
+                                        <svg class="w-3.5 h-3.5 text-slate-500 group-hover/btn:text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                                         </svg>
                                         <span>Reklas</span>
                                     </button>

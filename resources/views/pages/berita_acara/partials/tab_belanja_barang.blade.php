@@ -13,6 +13,13 @@
                         class="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-2.5 pl-10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500">
                     <svg class="w-4 h-4 text-sky-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 </div>
+
+                <!-- Filter Status TTD -->
+                <select x-model="belanjaBarangStatusFilter" class="bg-slate-950 border border-slate-800 rounded-2xl px-3 py-2.5 text-xs text-slate-300 focus:outline-none focus:border-sky-500 cursor-pointer">
+                    <option value="all">🔍 Semua Status TTD</option>
+                    <option value="signed">✍️ Telah Ditandatangani BSrE</option>
+                    <option value="unsigned">⏳ Belum Ditandatangani</option>
+                </select>
             </div>
 
             <div class="text-xs text-slate-400 font-medium text-center lg:text-right">
@@ -32,12 +39,12 @@
                 <thead class="text-slate-400 font-bold uppercase tracking-wider border-b border-slate-800" style="position: sticky; top: 0; z-index: 20; background-color: #020617;">
                     <tr>
                         <th class="px-4 py-3.5 text-center w-12">No</th>
-                        <th class="px-4 py-3.5 text-left">Nomor Faktur &amp; SPK</th>
+                        <th class="px-4 py-3.5 text-left">Nomor Faktur &amp; BAST</th>
                         <th class="px-4 py-3.5 text-left">Rekanan Toko / Penyedia</th>
                         <th class="px-4 py-3.5 text-center">Tanggal Faktur</th>
                         <th class="px-4 py-3.5 text-left">Rincian Barang</th>
                         <th class="px-4 py-3.5 text-right">Total Pembelian (Rp)</th>
-                        <th class="px-4 py-3.5 text-center">Status Verifikasi</th>
+                        <th class="px-4 py-3.5 text-center">Status TTD BSrE</th>
                         <th class="px-4 py-3.5 text-center whitespace-nowrap">Aksi BAST</th>
                     </tr>
                 </thead>
@@ -47,36 +54,49 @@
                             <td class="px-4 py-4 text-center font-bold text-slate-400" x-text="index + 1"></td>
                             <td class="px-4 py-4">
                                 <div class="font-mono font-bold text-sky-400" x-text="item.nomor_faktur"></div>
-                                <div class="text-[10px] text-slate-400 font-mono" x-text="'SPK: ' + item.spk_nomor"></div>
-                                <div class="text-[10px] text-slate-500 font-mono" x-text="item.nomor_bast"></div>
+                                <div class="text-[10px] text-slate-400 font-mono" x-text="item.nomor_bast"></div>
+                                <div class="text-[10px] text-slate-500 font-mono" x-text="'SPK: ' + item.spk_nomor"></div>
                             </td>
                             <td class="px-4 py-4">
                                 <div class="font-bold text-white" x-text="item.toko_penyedia"></div>
                                 <div class="text-[10px] text-slate-400" x-text="item.keterangan"></div>
                             </td>
-                            <td class="px-4 py-4 text-center">
+                            <td class="px-4 py-4 text-center whitespace-nowrap">
                                 <div class="font-mono text-slate-200 text-xs font-semibold" x-text="item.tanggal_faktur"></div>
                                 <div class="text-[10px] text-slate-400" x-text="item.tgl_bast_format"></div>
                             </td>
                             <td class="px-4 py-4">
                                 <div class="font-bold text-slate-200" x-text="item.items && item.items.length > 0 ? (item.items[0].nama_barang + (item.items.length > 1 ? ' (+' + (item.items.length - 1) + ' barang lain)' : '')) : 'Barang Pengadaan'"></div>
-                                <div class="text-[10px] text-slate-400 font-mono" x-text="(item.items ? item.items.reduce((s, i) => s + (parseInt(i.volume, 10) || 1), 0) : 1) + ' Unit Total'"></div>
+                                <div class="text-[10px] text-slate-400 font-mono" x-text="(item.total_volume || 1) + ' Unit Total'"></div>
                             </td>
-                            <td class="px-4 py-4 text-right font-mono font-bold text-emerald-400" x-text="item.total_pembelian_format"></td>
+                            <td class="px-4 py-4 text-right font-mono font-bold text-emerald-400 whitespace-nowrap" x-text="item.total_pembelian_format"></td>
                             <td class="px-4 py-4 text-center whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap border shadow-sm bg-emerald-500/15 text-emerald-300 border-emerald-500/30">
-                                    <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                    <span x-text="item.status"></span>
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap border shadow-sm"
+                                      :class="item.signed ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30'">
+                                    <template x-if="item.signed">
+                                        <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                    </template>
+                                    <template x-if="!item.signed">
+                                        <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    </template>
+                                    <span x-text="item.signed ? 'Sudah TTD BSrE' : 'Belum TTD'"></span>
                                 </span>
                             </td>
                             <td class="px-4 py-4 text-center space-x-1.5 whitespace-nowrap">
-                                
+                                @if(Auth::user()?->role === 'master_admin' || Auth::user()?->canDo('bast', 'tte'))
+                                <button type="button" @click="toggleSignBelanjaBarang(item)"
+                                    :class="item.signed ? 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40' : 'bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold shadow-sm'"
+                                    class="px-2.5 py-1.5 rounded-xl font-bold text-xs transition-all inline-flex items-center space-x-1 active:scale-95 cursor-pointer"
+                                    :title="item.signed ? 'Batalkan Tanda Tangan Digital BSrE' : 'Tanda Tangan Digital BSrE'">
+                                    <span x-text="item.signed ? '↩️ Batal TTD' : '✍️ TTD BSrE'"></span>
+                                </button>
+                                @endif
+
                                 <!-- Tombol Cetak / Live Edit -->
                                 <button type="button" @click="openPrintBelanjaBarang(item)"
-                                    class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 font-bold text-xs transition-all inline-flex items-center space-x-1 shadow-sm active:scale-95">
+                                    class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 font-bold text-xs transition-all inline-flex items-center space-x-1 shadow-sm active:scale-95 cursor-pointer">
                                     <span>🖨️ Cetak BAST</span>
                                 </button>
-
                             </td>
                         </tr>
                     </template>

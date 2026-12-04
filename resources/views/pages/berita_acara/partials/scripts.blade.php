@@ -5,11 +5,12 @@
         window.__simatMutasiEksternalList = {!! $mutasiEksternalListJson ?? '[]' !!};
         window.__simatHibahList = {!! $hibahListJson ?? '[]' !!};
         window.__simatKemitraanList = {!! $kemitraanListJson ?? '[]' !!};
+        window.__simatBelanjaBarangList = {!! $belanjaBarangListJson ?? '[]' !!};
         window.__simatUnits = {!! $unitsJson ?? '[]' !!};
 
         function beritaAcaraApp() {
             return {
-                // Tab Navigasi Aktif: 'triwulan', 'distribusi', 'mutasi', 'hibah', atau 'kemitraan'
+                // Tab Navigasi Aktif: 'triwulan', 'distribusi', 'mutasi', 'hibah', 'kemitraan', atau 'belanja_barang'
                 activeTab: 'triwulan',
 
                 // Sub-scope Mutasi: 'internal' atau 'eksternal'
@@ -31,20 +32,21 @@
                 showEditMutasiEksternalForm: false,
                 showEditHibahForm: false,
                 showEditKemitraanForm: false,
+                showEditBelanjaBarangForm: false,
 
                 init() {
                     const urlParams = new URLSearchParams(window.location.search);
                     const tabParam = urlParams.get('tab');
                     const scopeParam = urlParams.get('scope');
                     const arahParam = urlParams.get('arah');
-                    const idParam = urlParams.get('id') || urlParams.get('distribusi_id') || urlParams.get('mutasi_id') || urlParams.get('eksternal_id') || urlParams.get('hibah_id') || urlParams.get('kemitraan_id');
+                    const idParam = urlParams.get('id') || urlParams.get('distribusi_id') || urlParams.get('mutasi_id') || urlParams.get('eksternal_id') || urlParams.get('hibah_id') || urlParams.get('kemitraan_id') || urlParams.get('belanja_id');
                     const returnTo = urlParams.get('returnTo');
 
                     if (returnTo) {
                         this.returnToUrl = returnTo;
                     }
 
-                    if (tabParam && ['triwulan', 'distribusi', 'mutasi', 'mutasi_eksternal', 'hibah', 'kemitraan'].includes(tabParam)) {
+                    if (tabParam && ['triwulan', 'distribusi', 'mutasi', 'mutasi_eksternal', 'hibah', 'kemitraan', 'belanja_barang'].includes(tabParam)) {
                         if (tabParam === 'mutasi_eksternal') {
                             this.activeTab = 'mutasi';
                             this.mutasiScope = 'eksternal';
@@ -82,6 +84,15 @@
                                 this.hibahScope = targetHibah.tipe_hibah;
                             }
                             this.$nextTick(() => { this.openPrintHibah(targetHibah); });
+                        }
+                    } else if (idParam && this.activeTab === 'belanja_barang') {
+                        const targetBlj = this.belanjaBarangList.find(b =>
+                            String(b.id) === String(idParam)
+                            || String(b.belanja_id) === String(idParam)
+                            || String(b.nomor_faktur) === String(idParam)
+                        );
+                        if (targetBlj) {
+                            this.$nextTick(() => { this.openPrintBelanjaBarang(targetBlj); });
                         }
                     } else if (idParam && this.activeTab === 'kemitraan') {
                         const targetKmt = this.kemitraanList.find(k =>
@@ -937,6 +948,87 @@
                         : '↩️ Tanda tangan digital BSrE BAST Kemitraan (' + (target.nomor_bast || target.nomor_pks || 'BAST') + ') berhasil dibatalkan.');
                 },
 
+                // =========================================================================
+                // DATA & METHODS TAB 6: BAST BELANJA BARANG (AKUN 5.1.02)
+                // =========================================================================
+                belanjaBarangList: window.__simatBelanjaBarangList || [],
+                belanjaBarangSearch: '',
+                belanjaBarangStatusFilter: 'all',
+                showPrintBelanjaBarangModal: false,
+                selectedBelanjaBarang: null,
+
+                get filteredBelanjaBarangList() {
+                    const q = (this.belanjaBarangSearch || '').toLowerCase().trim();
+                    return this.belanjaBarangList.filter(item => {
+                        const matchItemNama = (item.items || []).some(it => (it.nama_barang || '').toLowerCase().includes(q));
+                        const matchSearch = !q
+                            || (item.nomor_faktur && item.nomor_faktur.toLowerCase().includes(q))
+                            || (item.nomor_bast && item.nomor_bast.toLowerCase().includes(q))
+                            || (item.spk_nomor && item.spk_nomor.toLowerCase().includes(q))
+                            || (item.toko_penyedia && item.toko_penyedia.toLowerCase().includes(q))
+                            || (item.keterangan && item.keterangan.toLowerCase().includes(q))
+                            || matchItemNama;
+
+                        const matchStatus = this.belanjaBarangStatusFilter === 'all'
+                            || (this.belanjaBarangStatusFilter === 'signed' && item.signed)
+                            || (this.belanjaBarangStatusFilter === 'unsigned' && !item.signed);
+
+                        return matchSearch && matchStatus;
+                    });
+                },
+
+                openPrintBelanjaBarang(item) {
+                    const source = item || this.filteredBelanjaBarangList[0] || this.belanjaBarangList[0];
+                    if (!source) {
+                        this.selectedBelanjaBarang = null;
+                        this.showPrintBelanjaBarangModal = false;
+                        return;
+                    }
+                    this.selectedBelanjaBarang = JSON.parse(JSON.stringify(source));
+                    this.showEditBelanjaBarangForm = false;
+                    this.showPrintBelanjaBarangModal = true;
+                },
+
+                closeBelanjaBarangModal() {
+                    this.showPrintBelanjaBarangModal = false;
+                    if (this.returnToUrl) {
+                        window.location.href = this.returnToUrl;
+                    }
+                },
+
+                resetBelanjaBarangBast() {
+                    if (!this.selectedBelanjaBarang) return;
+                    const orig = this.belanjaBarangList.find(b => String(b.id) === String(this.selectedBelanjaBarang.id));
+                    if (orig) {
+                        this.selectedBelanjaBarang = JSON.parse(JSON.stringify(orig));
+                    }
+                },
+
+                toggleSignBelanjaBarang(item) {
+                    const target = item || this.selectedBelanjaBarang;
+                    if (!target) return;
+
+                    const newSigned = !target.signed;
+                    const now = new Date();
+                    const tgl = newSigned ? (now.toLocaleDateString('id-ID') + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ' WIB') : null;
+                    const hash = newSigned ? ('BSRE-KOESNANDI-BLJ-' + target.id + '-' + Date.now()) : '';
+
+                    target.signed = newSigned;
+                    target.tgl_signed = tgl;
+                    target.qr_hash = hash;
+
+                    const matched = this.belanjaBarangList.find(b => String(b.id) === String(target.id));
+                    if (matched && matched !== target) {
+                        matched.signed = newSigned;
+                        matched.tgl_signed = tgl;
+                        matched.qr_hash = hash;
+                    }
+
+                    alert(newSigned
+                        ? '✍️ BAST Belanja Barang (' + (target.nomor_bast || target.nomor_faktur || 'BAST') + ') berhasil ditandatangani secara digital (QR Code BSrE Aktif)!'
+                        : '↩️ Tanda tangan digital BSrE BAST Belanja Barang (' + (target.nomor_bast || target.nomor_faktur || 'BAST') + ') berhasil dibatalkan.');
+                },
+
                 printCurrent() {
                     let el = null;
                     if (this.showPrintTriwulanModal) {
@@ -951,6 +1043,8 @@
                         el = document.getElementById('print-area-hibah');
                     } else if (this.showPrintKemitraanModal) {
                         el = document.getElementById('print-area-kemitraan');
+                    } else if (this.showPrintBelanjaBarangModal) {
+                        el = document.getElementById('print-area-bast-belanja');
                     }
 
                     if (!el) {

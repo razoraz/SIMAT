@@ -11,6 +11,7 @@ use App\Models\AstapMutasi;
 use App\Models\MutasiEksternal;
 use App\Models\AstapHibah;
 use App\Models\AstapKemitraan;
+use App\Models\AstapBelanjaBarang;
 use App\Models\AstapRegister;
 use App\Models\PeriodeTutupBuku;
 use App\Models\Unit;
@@ -1060,6 +1061,120 @@ class BeritaAcaraController extends Controller
             ];
         }
 
+        // =========================================================================
+        // 6. DATA BAST BELANJA BARANG (AKUN 5.1.02 / PERBEKALAN OPERASIONAL)
+        // =========================================================================
+        $belanjaBarangs = AstapBelanjaBarang::with([
+                'astaps.jenisAstap',
+                'astaps.registers.unit',
+                'astaps.unit',
+                'astap.jenisAstap',
+                'astap.registers.unit',
+            ])
+            ->where('is_deleted', 0)
+            ->orderBy('tanggal_faktur', 'desc')
+            ->orderBy('id', 'desc')
+            ->get();
+
+        $belanjaBarangList = [];
+        foreach ($belanjaBarangs as $b) {
+            $astapsCol = $b->astaps;
+            if ($astapsCol->isEmpty() && $b->astap) {
+                $astapsCol = collect([$b->astap]);
+            }
+
+            $rawTgl = $b->getRawOriginal('tanggal_faktur');
+            $tglCarbon = $rawTgl ? Carbon::parse($rawTgl) : ($b->created_at ? Carbon::parse($b->created_at) : Carbon::now());
+            $hariStr = $hariIndo[$tglCarbon->format('l')] ?? 'Senin';
+            $tglAngka = $tglCarbon->format('d');
+            $bulanStr = $bulanIndo[(int)$tglCarbon->format('m')] ?? 'Januari';
+            $tahunStr = $tglCarbon->format('Y');
+
+            $nomorBast = '000.2.3.2/BAST-BLJ/' . str_pad($b->id, 3, '0', STR_PAD_LEFT) . '/430.10.7/' . $tahunStr;
+            $firstAstap = $astapsCol->first();
+            $specFirst = $firstAstap?->spesifikasi_json ?? [];
+            $spkNomor = $specFirst['spk_nomor'] ?? ('SPK/' . str_pad($b->id, 3, '0', STR_PAD_LEFT) . '/RSUD/' . $tahunStr);
+
+            $itemsBelanja = [];
+            $totalVol = 0;
+            $sumRealisasi = 0;
+            foreach ($astapsCol as $it) {
+                $vol = (int) ($it->jumlah_volume ?: 1);
+                $harga = (float) ($it->harga_satuan ?: 0);
+                $sub = (float) ($it->total_realisasi ?: ($vol * $harga));
+                $totalVol += $vol;
+                $sumRealisasi += $sub;
+
+                $kode108 = $it->jenisAstap?->sub_sub_rincian_objek ?: ($it->jenisAstap?->jenis ?: '1.3.2.00.00.00');
+                $regs = ($it->registers ?? collect())->map(function ($r) {
+                    return [
+                        'id'          => $r->id,
+                        'nibar'       => $r->nibar ?: ($r->no_register ?: '-'),
+                        'no_register' => $r->no_register ?: ($r->nibar ?: '-'),
+                        'kondisi'     => $r->kondisi ?: 'Baik',
+                    ];
+                })->values()->all();
+
+                $ruanganNama = $it->unit?->nama ?: ($it->alamat_barang ?: 'Belum Ditempatkan');
+                $itemsBelanja[] = [
+                    'id'            => $it->id,
+                    'nama_barang'   => $it->nama_barang ?: 'Barang Pengadaan Operasional',
+                    'kode_108'      => $kode108,
+                    'jumlah_volume' => $vol,
+                    'volume'        => $vol,
+                    'satuan'        => $it->satuan ?: 'Unit',
+                    'harga_satuan'  => $harga,
+                    'subtotal'      => $sub,
+                    'nilai_total'   => $sub,
+                    'ruangan'       => $ruanganNama,
+                    'registers'     => $regs,
+                ];
+            }
+
+            $totalBeli = (float) ($b->total_pembelian ?: $sumRealisasi);
+            $terbilangStr = trim(self::terbilang($totalBeli)) . ' Rupiah';
+            if ($terbilangStr === 'Rupiah') {
+                $terbilangStr = 'Nol Rupiah';
+            }
+
+            $belanjaBarangList[] = [
+                'id'                     => $b->id,
+                'belanja_id'             => $b->id,
+                'nomor_faktur'           => $b->nomor_faktur ?: ('FKT-BLJ-' . $b->id),
+                'spk_nomor'              => $spkNomor,
+                'nomor_bast'             => $nomorBast,
+                'tanggal_faktur'         => $tglCarbon->format('d/m/Y'),
+                'tanggal_faktur_raw'     => $tglCarbon->format('Y-m-d'),
+                'tgl_bast_format'        => $hariStr . ', ' . $tglAngka . ' ' . $bulanStr . ' ' . $tahunStr,
+                'hari'                   => $hariStr,
+                'tgl_angka'              => $tglAngka,
+                'tanggal_angka'          => $tglAngka,
+                'bulan'                  => $bulanStr,
+                'tahun'                  => $tahunStr,
+                'toko_penyedia'          => $b->toko_penyedia ?: 'Toko Rekanan Penyedia',
+                'pihak_1_nama'           => $b->toko_penyedia ?: 'Toko Rekanan Penyedia',
+                'pihak_1_jabatan'        => 'Pimpinan / Rekanan Penyedia',
+                'pihak_2_nama'           => 'BUDI HARTONO, S.Sos',
+                'pihak_2_nip'            => '19760229 200801 1 010',
+                'pihak_2_jabatan'        => 'Pengurus Barang Pengguna',
+                'pihak_2_instansi'       => 'RSUD dr. H. Koesnandi Kabupaten Bondowoso',
+                'ppk_nama'               => 'dr. YUS PRIYATNA ADRYANTO, Sp.P, FISR.',
+                'ppk_nip'                => '19771002 200604 1 006',
+                'total_pembelian'        => $totalBeli,
+                'total_pembelian_format' => 'Rp ' . number_format($totalBeli, 0, ',', '.'),
+                'total_volume'           => $totalVol ?: 1,
+                'status_alokasi'         => $b->status_alokasi ?: 'belum_ditempatkan',
+                'terbilang'              => $terbilangStr,
+                'keterangan'             => $b->keterangan ?: '-',
+                'status'                 => 'Terverifikasi (Akun 5.1.02)',
+                'signed'                 => true,
+                'qr_hash'                => preg_replace('/[^a-zA-Z0-9]/', '-', $nomorBast) ?: ('BSRE-KOESNANDI-BLJ-' . $b->id),
+                'dokumen_faktur_url'     => $b->dokumen_faktur ? asset('storage/' . $b->dokumen_faktur) : null,
+                'dokumen_kuitansi_url'   => $b->dokumen_kuitansi ? asset('storage/' . $b->dokumen_kuitansi) : null,
+                'items'                  => $itemsBelanja,
+            ];
+        }
+
         $units = Unit::orderBy('nama', 'asc')->get()->map(function($u) {
             return [
                 'id'     => $u->id,
@@ -1079,6 +1194,7 @@ class BeritaAcaraController extends Controller
             'mutasiEksternalListJson'=> json_encode($mutasiEksternalList),
             'hibahListJson'          => json_encode($hibahList),
             'kemitraanListJson'      => json_encode($kemitraanList),
+            'belanjaBarangListJson'  => json_encode($belanjaBarangList),
             'unitsJson'              => json_encode($units),
         ]);
     }

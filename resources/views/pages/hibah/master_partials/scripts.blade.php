@@ -1709,7 +1709,7 @@
             },
 
             // =========================================================================
-            // MODAL REKLASIFIKASI ASET TETAP - STANDAR (SAMA DENGAN ASTAP & KEMITRAAN)
+            // REKLASIFIKASI ASET TETAP (DIRECT REDIRECT KE HALAMAN DATA ASTAP)
             // =========================================================================
             openReklas(item, specificReg = null) {
                 if (!item) return;
@@ -1719,106 +1719,16 @@
                 }
                 const astap = item.astap ? item.astap : item;
                 const hibah = item.astap ? item : (item.hibah_detail || item.hibah || {});
+                const astapId = astap?.id || item.astap_id || item.id || '';
+                if (!astapId) return;
 
-                let target = Object.assign({}, astap);
-
-                // 1. Kode Barang 108
-                target.kode_barang = target.kode_barang 
-                    || target.kode_108 
-                    || (target.jenis_astap?.sub_sub_rincian_objek || target.jenis_astap?.sub_rincian_objek || target.jenis_astap?.jenis || '-');
-                target.kode_108 = target.kode_barang;
-
-                // 2. Kategori KIB
-                target.category = (typeof this.getEffectiveKibCategory === 'function')
-                    ? this.getEffectiveKibCategory(target)
-                    : (target.category || 'KIB B');
-
-                // 3. Nama Jenis Aset (Kategori)
-                target.jenis_aset_nama = target.jenis_aset_nama 
-                    || target.jenis_astap?.nama_jenis 
-                    || target.spesifikasi_json?.jenis_aset_nama 
-                    || target.jenis_astap?.uraian_sub_rincian 
-                    || '';
-
-                // 4. Nilai Realisasi & Format Rupiah
-                let rawVal = target.total_realisasi_num ?? target.total_realisasi ?? hibah.nilai_aset ?? target.nilai_aset ?? target.harga_satuan ?? 0;
-                if (typeof rawVal === 'string') rawVal = parseFloat(rawVal.replace(/[^0-9.-]/g, '')) || 0;
-                target.total_realisasi_num = rawVal;
-                target.total_realisasi = rawVal;
-                target.jumlah_realisasi = 'Rp ' + Number(rawVal).toLocaleString('id-ID');
-
-                // 5. Volume & Satuan
-                target.jumlah_volume = parseInt(target.jumlah_volume || hibah.jumlah_volume || 1);
-                target.satuan = target.satuan || hibah.satuan || 'Unit';
-
-                // 6. Dokumen BAST / Bukti
-                const bNo = hibah.nomor_bast || target.bast_dokumen_nomor || target.bast_nomor || target.spesifikasi_json?.nomor_bast || '';
-                if (bNo) {
-                    target.bast_dokumen_nomor = bNo;
-                    target.nomor_bast = bNo;
-                }
-
-                // 7. Registers
-                if ((!target.registers || target.registers.length === 0) && hibah.registers) {
-                    target.registers = hibah.registers;
-                }
-
-                this.selectedAstapReklas = target;
-
-                const cat = target.category;
-                const kode = target.kode_barang || target.kode_rekening || '';
-                const isExtracomNow = Boolean(target.is_extracomtable || target.is_extracom);
-                const isNonExtracom = (kode.startsWith('1.3.1') || kode.startsWith('1.3.3') || kode.startsWith('1.3.4') || kode.startsWith('1.3.6') || kode.startsWith('1.5.3') || cat === 'KIB A' || cat === 'KIB C' || cat === 'KIB D' || cat === 'KIB F' || cat === 'ATB');
-                const isKdp = (cat === 'KIB F' || kode.startsWith('1.3.6'));
-
-                // Inisialisasi NIBAR yang dipilih (semua register aktif)
-                const activeRegs = (target.registers || []).filter(r => r.status !== 'Mutasi Keluar OPD');
-                this.reklasSelectedNibarIds = activeRegs.map(r => r.id);
-
-                // Tentukan jenis reklas default yang paling relevan untuk aset hibah
-                if (isExtracomNow) {
-                    this.reklasJenis = 'intracom';
-                    this.reklasTujuanKib = 'KIB B';
-                } else if (isKdp) {
-                    this.reklasJenis = 'kdp';
-                    this.reklasTujuanKib = 'KIB C';
-                } else if (isNonExtracom) {
-                    this.reklasJenis = 'pindah_kib';
-                    this.reklasTujuanKib = cat === 'KIB A' ? 'KIB C' : 'KIB B';
-                } else {
-                    this.reklasJenis = 'pindah_kib';
-                    this.reklasTujuanKib = (cat === 'KIB B') ? 'KIB C' : 'KIB B';
-                }
-
-                // Reset semua field form
-                this.reklasTujuanKode = '';
-                this.reklasTujuanNama = '';
-                this.reklasSubRincianKode = '';
-                this.reklasSubRincianNama = '';
-                this.reklasSubSubRincianKode = '';
-                this.reklasSubSubRincianNama = '';
-                this.searchReklasSubRincian = '';
-                this.isReklasSubRincianOpen = false;
-                this.searchReklasSubSubRincian = '';
-                this.isReklasSubSubRincianOpen = false;
-                this.reklasTipeKoreksiNilai = 'kurang';
-                this.reklasSubKoreksi = 'biasa';
-                this.reklasNominalKoreksi = 0;
-                this.reklasNilaiRealisasiBaru = target.total_realisasi_num;
-                this.reklasNilaiAnggaran = target.total_realisasi_num;
-                this.reklasNoDokumenKoreksi = '';
-                this.reklasDokumenTglKoreksi = new Date().toLocaleDateString('en-CA');
-                this.reklasTanggal = new Date().toLocaleDateString('en-CA');
-                this.reklasNomorBa = (target.bast_dokumen_nomor ? ('BAR-' + target.bast_dokumen_nomor) : ('028/BAR-HB/' + new Date().getFullYear()));
-                this.reklasAlasan = 'Penyesuaian klasifikasi akun aset hibah masuk sesuai standar pembukuan RSUD.';
-                this.reklasExtracomItems = [];
-                this.reklasKdpProgresAwal = 0;
-                this.isSubmittingReklas = false;
-                this.selectedDokumenFile = null;
-
-                this.clearDokumenFile();
-                this.initReklasSpekBaru();
-                this.showReklasModal = true;
+                const searchKey = astap?.nama_barang || hibah?.nama_barang || hibah?.nomor_bast || '';
+                const params = new URLSearchParams({
+                    search: searchKey,
+                    open_reklas: String(astapId),
+                    returnTo: '/master-data/hibah',
+                });
+                window.location.href = '/astap?' + params.toString();
             },
 
             // =========================================================================

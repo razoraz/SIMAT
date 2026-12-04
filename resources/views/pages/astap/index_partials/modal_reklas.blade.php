@@ -25,7 +25,7 @@
                 }
             </style>
             
-            <div @click.away="showReklasModal = false"
+            <div @click.away="typeof closeReklasModal === 'function' ? closeReklasModal() : (showReklasModal = false)"
                  class="bg-slate-900 border border-indigo-500/40 rounded-3xl max-w-2xl w-full shadow-2xl flex flex-col max-h-[92vh] overflow-hidden my-auto"
                  x-transition:enter="transition ease-out duration-200"
                  x-transition:enter-start="opacity-0 scale-95"
@@ -45,7 +45,7 @@
                             <p class="text-[11px] text-slate-400 mt-0.5">Penyesuaian klasifikasi, pemindahan KIB, atau pengalihan ke Ekstrakomptabel sesuai standar akuntansi RSUD dr. H. Koesnadi.</p>
                         </div>
                     </div>
-                    <button type="button" @click="showReklasModal = false" class="text-slate-400 hover:text-white p-1 rounded-lg text-lg font-bold cursor-pointer transition-colors">&times;</button>
+                    <button type="button" @click="typeof closeReklasModal === 'function' ? closeReklasModal() : (showReklasModal = false)" class="text-slate-400 hover:text-white p-1 rounded-lg text-lg font-bold cursor-pointer transition-colors">&times;</button>
                 </div>
 
                 <!-- 2. Modal Body (Scrollable Middle) -->
@@ -3812,7 +3812,7 @@
 
                 <!-- 3. Modal Footer Actions (Fixed Bottom) -->
                 <div class="shrink-0 px-6 py-3.5 border-t border-slate-800/90 bg-slate-950/70 flex items-center justify-end space-x-3">
-                    <button type="button" @click="showReklasModal = false"
+                    <button type="button" @click="typeof closeReklasModal === 'function' ? closeReklasModal() : (showReklasModal = false)"
                         class="px-4 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white font-bold text-xs border border-slate-700/80 shadow-sm transition-all active:scale-95 cursor-pointer">
                         Batal
                     </button>

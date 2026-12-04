@@ -717,7 +717,12 @@
                     return;
                 }
                 const searchKey = item.kode_barang || item.nama_murni || item.nama || item.kode || '';
-                window.location.href = `/astap?search=${encodeURIComponent(searchKey)}&open_reklas=${item.id}`;
+                const params = new URLSearchParams({
+                    search: searchKey,
+                    open_reklas: String(item.id || ''),
+                    returnTo: '/mutasi-aset/eksternal',
+                });
+                window.location.href = '/astap?' + params.toString();
             },
 
             showBelumTutupBukuReklasWarning(item) {

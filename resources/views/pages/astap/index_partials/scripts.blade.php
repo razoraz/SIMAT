@@ -10212,6 +10212,7 @@
 
                 // State Modal Reklasifikasi Aset Tetap (RSDK)
                 showReklasModal: false,
+                reklasReturnToUrl: null,
                 selectedAstapReklas: null,
                 reklasJenis: 'extracom', // 'extracom' | 'intracom' | 'pindah_kib' | 'kdp' | 'koreksi_nilai' | 'hibah' | 'mutasi_eksternal'
                 reklasTujuanKib: '',
@@ -10354,10 +10355,10 @@
                     return this.isPeriodLocked(yr, tw);
                 },
 
-                // Helper Cek apakah Aset Boleh Direklas (Hanya jika SUDAH TUTUP BUKU & BUKAN ASET TERMINAL KELUAR)
+                // Helper Cek apakah Aset Boleh Direklas (Hanya jika SUDAH TUTUP BUKU & BUKAN ASET TERMINAL KELUAR / KONSESI AKTIF)
                 isReklasAllowed(item) {
                     if (!item) return false;
-                    if (this.isKemitraanReturned(item) || this.isMutasiKeluarFull(item) || this.isHibahKeluar(item)) {
+                    if (this.isKemitraanReturned(item) || this.isKemitraanKonsesiAktif(item) || this.isMutasiKeluarFull(item) || this.isHibahKeluar(item)) {
                         return false;
                     }
                     const isClosed = this.isItemLocked(item);
@@ -10763,6 +10764,31 @@
                             ? 'BMD RSUD sedang aktif dimanfaatkan oleh mitra pihak ketiga dalam masa konsesi' 
                             : 'Aset mitra pihak ketiga sedang aktif digunakan dalam masa konsesi kerja sama'
                     };
+                },
+
+                // Helper Cek apakah Aset Kemitraan masih dalam masa konsesi Aktif
+                isKemitraanKonsesiAktif(item) {
+                    if (!item || !this.isKemitraanAset(item)) return false;
+                    const info = this.getKemitraanStatusInfo(item);
+                    return info?.type === 'konsesi_aktif';
+                },
+
+                showKemitraanAktifReklasWarning(item) {
+                    const name = item?.nama_barang || 'Aset Kemitraan';
+                    const noPks = item?.kemitraan?.nomor_pks || item?.bast_dokumen_nomor || '-';
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'info',
+                            title: 'PKS Kemitraan Masih Aktif',
+                            html: `<p class="text-sm text-slate-300">Aset <b>"${name}"</b> (PKS: <span class="font-mono text-cyan-300">${noPks}</span>) masih dalam masa konsesi aktif.</p><p class="mt-2 text-xs text-amber-400">Silakan akhiri konsesi terlebih dahulu melalui menu <b>Kelola Kemitraan</b> jika ingin melakukan reklasifikasi.</p>`,
+                            confirmButtonColor: '#06b6d4',
+                            background: '#0f172a',
+                            color: '#f8fafc',
+                            confirmButtonText: 'Mengerti'
+                        });
+                    } else {
+                        alert(`PKS Kemitraan "${name}" (${noPks}) masih Aktif. Akhiri konsesi terlebih dahulu sebelum reklasifikasi.`);
+                    }
                 },
 
                 // Modal Peringatan Interaktif saat Tombol Aset Kemitraan Dikembalikan Diklik
@@ -11410,12 +11436,25 @@
                     return false;
                 },
 
+                closeReklasModal() {
+                    this.showReklasModal = false;
+                    if (this.reklasReturnToUrl) {
+                        window.location.href = this.reklasReturnToUrl;
+                    }
+                },
+
                 openReklas(item, specificReg = null) {
                     this.selectedAstapReklas = item;
 
                     // Proteksi jika aset kemitraan telah dikembalikan ke rekanan / dibatalkan
                     if (this.isKemitraanReturned(item)) {
                         this.showKemitraanReturnedWarning(item, 'reklas');
+                        return;
+                    }
+
+                    // Proteksi jika aset kemitraan masih dalam masa konsesi Aktif
+                    if (this.isKemitraanKonsesiAktif(item)) {
+                        this.showKemitraanAktifReklasWarning(item);
                         return;
                     }
 
@@ -14148,9 +14187,14 @@
 
                             const safeReload = (delay) => {
                                 setTimeout(() => {
+                                    if (this.reklasReturnToUrl) {
+                                        window.location.href = this.reklasReturnToUrl;
+                                        return;
+                                    }
                                     const url = new URL(window.location.href);
                                     url.searchParams.delete('open_reklas');
                                     url.searchParams.delete('search');
+                                    url.searchParams.delete('returnTo');
                                     window.location.href = url.pathname + (url.search ? url.search : '');
                                 }, delay);
                             };
@@ -16410,7 +16454,11 @@
                     const params = new URLSearchParams(window.location.search);
                     const openReklasId = params.get('open_reklas');
                     const searchParam = params.get('search');
+                    const returnToParam = params.get('returnTo');
                     const tutupBukuParam = params.get('tutup_buku');
+                    if (returnToParam && returnToParam.startsWith('/')) {
+                        this.reklasReturnToUrl = returnToParam;
+                    }
                     if (searchParam && typeof this.searchQuery !== 'undefined') {
                         this.searchQuery = decodeURIComponent(searchParam);
                     }
@@ -16435,17 +16483,21 @@
                         }, 350);
                     }
                     if (openReklasId) {
+                        if (typeof this.tahunFilter !== 'undefined') {
+                            this.tahunFilter = 'all';
+                        }
                         const target = (this.astaps || []).find(a => String(a.id) === String(openReklasId));
                         if (target) {
                             setTimeout(() => {
                                 this.openReklas(target);
                             }, 350);
                         }
-                        // Bersihkan parameter open_reklas dan search dari URL browser agar saat reload tidak mengunci modal atau filter
+                        // Bersihkan parameter open_reklas, search, dan returnTo dari URL browser agar saat reload tidak mengunci modal atau filter
                         try {
                             const cleanUrl = new URL(window.location.href);
                             cleanUrl.searchParams.delete('open_reklas');
                             cleanUrl.searchParams.delete('search');
+                            cleanUrl.searchParams.delete('returnTo');
                             window.history.replaceState({}, document.title, cleanUrl.pathname + (cleanUrl.search ? cleanUrl.search : ''));
                         } catch(e) {}
                     }

@@ -14,6 +14,7 @@
         @include('pages.berita_acara.partials.tab_mutasi')
         @include('pages.berita_acara.partials.tab_hibah')
         @include('pages.berita_acara.partials.tab_kemitraan')
+        @include('pages.berita_acara.partials.tab_belanja_barang')
 
         {{-- Detail Popups --}}
         @include('pages.berita_acara.partials.modal_detail_distribusi')
@@ -27,5 +28,6 @@
         @include('pages.berita_acara.partials.modal_print_mutasi_eksternal')
         @include('pages.berita_acara.partials.modal_print_hibah')
         @include('pages.berita_acara.partials.modal_print_kemitraan')
+        @include('pages.berita_acara.partials.modal_print_belanja_barang')
     </div>
 </x-layout>
