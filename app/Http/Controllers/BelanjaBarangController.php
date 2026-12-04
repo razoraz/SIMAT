@@ -53,7 +53,6 @@ class BelanjaBarangController extends Controller
         $query = AstapBelanjaBarang::with([
                 'astaps.jenisAstap',
                 'astaps.registers.unit',
-                'astaps.unit',
                 'user'
             ])
             ->where('is_deleted', 0)
@@ -80,12 +79,13 @@ class BelanjaBarangController extends Controller
                   ->orWhere('keterangan', 'like', "%{$search}%")
                   ->orWhereHas('astaps', function ($sq) use ($search) {
                       $sq->where('nama_barang', 'like', "%{$search}%")
-                        ->orWhereHas('unit', function ($uq) use ($search) {
-                            $uq->where('nama', 'like', "%{$search}%");
-                        })
+                        ->orWhere('alamat_barang', 'like', "%{$search}%")
                         ->orWhereHas('registers', function ($rq) use ($search) {
                             $rq->where('nibar', 'like', "%{$search}%")
-                              ->orWhere('ruang_pemegang', 'like', "%{$search}%");
+                              ->orWhere('ruang_pemegang', 'like', "%{$search}%")
+                              ->orWhereHas('unit', function ($uq) use ($search) {
+                                  $uq->where('nama', 'like', "%{$search}%");
+                              });
                         });
                   });
             });
