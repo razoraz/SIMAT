@@ -1981,8 +1981,8 @@
                 this.isSubmitting = true;
                 const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
                 const url = this.isEdit 
-                    ? `/astap/update-mutasi-eksternal/${this.astapId}` 
-                    : "{{ route('astap.store_mutasi_eksternal') }}";
+                    ? `/mutasi-eksternal/${this.astapId}/update` 
+                    : "{{ route('mutasi.eksternal.store') }}";
 
                 const postData = new FormData();
                 postData.append('nama_barang', this.formData.nama_barang);

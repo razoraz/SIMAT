@@ -356,7 +356,7 @@
                             <p class="text-xs text-slate-500 max-w-sm mx-auto mb-4">
                                 Tidak ada data faktur pembelian barang operasional/perbekalan yang cocok dengan filter aktif saat ini.
                             </p>
-                            <a href="{{ route('astap.create_belanja_barang') }}"
+                            <a href="{{ route('belanja_barang.create') }}"
                                 class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all shadow-lg shadow-indigo-600/20">
                                 <span>+ Input Belanja Barang Baru</span>
                             </a>

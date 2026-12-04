@@ -125,7 +125,7 @@
         <!-- Tombol Aksi Cepat (Bespoke Action Group) -->
         <div class="mutasi-btn-wrap flex flex-wrap items-center gap-2.5 shrink-0 relative z-10">
             <!-- Action 1: Input Mutasi Masuk Baru -->
-            <a href="{{ route('astap.create_mutasi_eksternal', ['from' => 'eksternal']) }}"
+            <a href="{{ route('mutasi.eksternal.create') }}"
                 x-show="activeDirection === 'masuk'"
                 class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white text-xs font-bold shadow-lg shadow-indigo-600/30 hover:shadow-indigo-500/50 hover:-translate-y-0.5 transition-all duration-200 flex items-center gap-2 active:scale-95 cursor-pointer shrink-0 border border-indigo-500/30">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

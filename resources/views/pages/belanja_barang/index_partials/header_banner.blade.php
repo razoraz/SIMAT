@@ -94,7 +94,7 @@
 
         <!-- Tombol Aksi Cepat -->
         <div class="belanja-btn-wrap flex flex-wrap items-center gap-2 shrink-0">
-            <a href="{{ route('astap.create_belanja_barang') }}"
+            <a href="{{ route('belanja_barang.create') }}"
                 class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white text-xs font-extrabold shadow-lg shadow-indigo-500/20 transition-all flex items-center gap-1.5 active:scale-95">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />

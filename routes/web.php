@@ -510,27 +510,34 @@ Route::middleware('auth')->group(function () {
         // ─── Belanja Barang (Akun 5.1.02 / Perbekalan Ruangan) ────────
         Route::middleware('module:belanja_barang')->group(function () {
             Route::get('/master-data/belanja-barang', [\App\Http\Controllers\BelanjaBarangController::class, 'index'])->name('master.belanja_barang');
+            Route::get('/master-data/belanja-barang/create', [\App\Http\Controllers\BelanjaBarangController::class, 'create'])->name('belanja_barang.create')->middleware('module:belanja_barang.create');
+            Route::post('/master-data/belanja-barang', [\App\Http\Controllers\BelanjaBarangController::class, 'store'])->name('belanja_barang.store')->middleware('module:belanja_barang.create');
             Route::get('/master-data/belanja-barang/{id}/cetak', [\App\Http\Controllers\BelanjaBarangController::class, 'cetak'])->name('master.belanja_barang.cetak')->middleware('module:belanja_barang.cetak');
             Route::delete('/master-data/belanja-barang/{id}', [\App\Http\Controllers\BelanjaBarangController::class, 'destroy'])->name('master.belanja_barang.destroy')->middleware('module:belanja_barang.delete');
-            Route::get('/astap/create-belanja-barang', [\App\Http\Controllers\BelanjaBarangController::class, 'create'])->name('astap.create_belanja_barang')->middleware('module:belanja_barang.create');
-            Route::post('/astap/store-belanja-barang', [\App\Http\Controllers\BelanjaBarangController::class, 'store'])->name('astap.store_belanja_barang')->middleware('module:belanja_barang.create');
 
-            // Backward compatibility aliases
-            Route::post('/astap/store-belanja-barang-alias', [\App\Http\Controllers\BelanjaBarangController::class, 'store'])->name('belanja_barang.store')->middleware('module:belanja_barang.create');
-            Route::get('/astap/create-rekening', fn() => redirect()->route('astap.create_belanja_barang'))->name('astap.create_rekening')->middleware('module:belanja_barang.create');
+            // Backward compatibility redirects/aliases dari jalur ASTAP lama
+            Route::get('/astap/create-belanja-barang', fn() => redirect()->route('belanja_barang.create', request()->query()))->name('astap.create_belanja_barang')->middleware('module:belanja_barang.create');
+            Route::post('/astap/store-belanja-barang', [\App\Http\Controllers\BelanjaBarangController::class, 'store'])->name('astap.store_belanja_barang')->middleware('module:belanja_barang.create');
+            Route::get('/astap/create-rekening', fn() => redirect()->route('belanja_barang.create', request()->query()))->name('astap.create_rekening')->middleware('module:belanja_barang.create');
             Route::post('/astap/store-rekening', [\App\Http\Controllers\BelanjaBarangController::class, 'store'])->name('astap.store_rekening')->middleware('module:belanja_barang.create');
         });
 
         // ─── Mutasi Eksternal (Transfer Antar-OPD / Masuk & Keluar) ───────────────
         Route::middleware('module:mutasi_eksternal')->group(function () {
-            Route::get('/astap/create-mutasi-eksternal', [\App\Http\Controllers\MutasiEksternalController::class, 'create'])->name('astap.create_mutasi_eksternal')->middleware('module:mutasi_eksternal.create');
+            Route::get('/mutasi-eksternal/create', [\App\Http\Controllers\MutasiEksternalController::class, 'create'])->name('mutasi.eksternal.create')->middleware('module:mutasi_eksternal.create');
+            Route::post('/mutasi-eksternal', [\App\Http\Controllers\MutasiEksternalController::class, 'store'])->name('mutasi.eksternal.store')->middleware('module:mutasi_eksternal.create');
+            Route::get('/mutasi-eksternal/{id}/edit', [\App\Http\Controllers\MutasiEksternalController::class, 'edit'])->name('mutasi.eksternal.edit')->middleware('module:mutasi_eksternal.edit');
+            Route::match(['put', 'post'], '/mutasi-eksternal/{id}/update', [\App\Http\Controllers\MutasiEksternalController::class, 'update'])->name('mutasi.eksternal.update')->middleware('module:mutasi_eksternal.edit');
+
+            // Backward compatibility redirects/aliases dari jalur ASTAP lama
+            Route::get('/astap/create-mutasi-eksternal', fn() => redirect()->route('mutasi.eksternal.create', request()->query()))->name('astap.create_mutasi_eksternal')->middleware('module:mutasi_eksternal.create');
             Route::get('/astap/create-mutasi-masuk', function () {
-                return redirect()->route('astap.create_mutasi_eksternal', request()->all());
+                return redirect()->route('mutasi.eksternal.create', request()->all());
             })->name('astap.create_mutasi_masuk')->middleware('module:mutasi_eksternal.create');
 
-            Route::get('/astap/{id}/edit-mutasi-eksternal', [\App\Http\Controllers\MutasiEksternalController::class, 'edit'])->name('astap.edit_mutasi_eksternal')->middleware('module:mutasi_eksternal.edit');
+            Route::get('/astap/{id}/edit-mutasi-eksternal', fn($id) => redirect()->route('mutasi.eksternal.edit', array_merge(['id' => $id], request()->query())))->name('astap.edit_mutasi_eksternal')->middleware('module:mutasi_eksternal.edit');
             Route::get('/astap/{id}/edit-mutasi-masuk', function ($id) {
-                return redirect()->route('astap.edit_mutasi_eksternal', array_merge(['id' => $id], request()->all()));
+                return redirect()->route('mutasi.eksternal.edit', array_merge(['id' => $id], request()->all()));
             })->name('astap.edit_mutasi_masuk')->middleware('module:mutasi_eksternal.edit');
 
             Route::post('/astap/store-mutasi-eksternal', [\App\Http\Controllers\MutasiEksternalController::class, 'store'])->name('astap.store_mutasi_eksternal')->middleware('module:mutasi_eksternal.create');

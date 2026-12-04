@@ -1,11 +1,10 @@
 @php
-    $isFromEksternal = request('from') === 'eksternal';
     $isEdit = isset($astap);
-    $backUrl = $isFromEksternal ? route('mutasi.eksternal') : ($isEdit ? route('astap.index') : route('astap.pilih_jenis'));
+    $backUrl = route('mutasi.eksternal');
     $pageTitle = $isEdit ? 'Ubah Data Mutasi Eksternal Masuk' : 'Pencatatan Mutasi Eksternal Masuk';
-    $breadcrumb = $isEdit 
-        ? ($isFromEksternal ? 'Master Aset / Mutasi Eksternal / Ubah Data Mutasi Masuk' : 'Master Utama / Data ASTAP / Ubah Data Mutasi Masuk')
-        : ($isFromEksternal ? 'Master Aset / Mutasi Eksternal / Tambah Mutasi Masuk' : 'Master Utama / Data ASTAP / Tambah Mutasi Masuk');
+    $breadcrumb = $isEdit
+        ? 'Master Aset / Mutasi Eksternal / Ubah Data Mutasi Masuk'
+        : 'Master Aset / Mutasi Eksternal / Tambah Mutasi Masuk';
 
     $initialAstap = null;
     if ($isEdit) {

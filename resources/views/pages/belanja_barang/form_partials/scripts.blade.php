@@ -1569,7 +1569,7 @@
 
                     payload.append('items_json', JSON.stringify(mappedItems));
 
-                    const response = await fetch('{{ route('astap.store_belanja_barang') }}', {
+                    const response = await fetch('{{ route('belanja_barang.store') }}', {
                         method: 'POST',
                         body: payload,
                         headers: {

@@ -57,8 +57,11 @@
             || (request()->routeIs('astap.edit_kemitraan') && !$isFromAstap)
             || request()->routeIs('astap.create_hibah')
             || (request()->routeIs('astap.edit_hibah') && !$isFromAstap)
+            || request()->routeIs('belanja_barang.create')
             || request()->routeIs('astap.create_belanja_barang')
             || (request()->routeIs('astap.edit_belanja_barang') && !$isFromAstap)
+            || request()->routeIs('mutasi.eksternal.create')
+            || (request()->routeIs('mutasi.eksternal.edit') && !$isFromAstap)
             || request()->routeIs('astap.create_mutasi*')
             || request()->routeIs('astap.edit_mutasi*');
 
@@ -88,7 +91,7 @@
         $isReklasActive = request()->routeIs('master.reklasifikasi*');
         $isHibahActive = request()->routeIs('master.hibah*') || request()->routeIs('astap.create_hibah') || request()->routeIs('astap.edit_hibah') || request()->routeIs('astap.update_hibah');
         $isKemitraanActive = request()->routeIs('master.kemitraan*') || request()->routeIs('astap.create_kemitraan') || (request()->routeIs('astap.edit_kemitraan') && !$isFromAstap);
-        $isBelanjaBarangActive = request()->routeIs('master.belanja_barang*') || request()->routeIs('astap.create_belanja_barang') || (request()->routeIs('astap.edit_belanja_barang') && !$isFromAstap);
+        $isBelanjaBarangActive = request()->routeIs('master.belanja_barang*') || request()->routeIs('belanja_barang.*') || request()->routeIs('astap.create_belanja_barang') || (request()->routeIs('astap.edit_belanja_barang') && !$isFromAstap);
 
         $isMasterAsetActive = $isMutasiActive || $isReklasActive || $isHibahActive || $isKemitraanActive || $isBelanjaBarangActive;
 
