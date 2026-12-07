@@ -14,9 +14,10 @@
             </a>
             <div class="min-w-0 flex-1">
                 <div class="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold mb-1 border transition-all bg-indigo-400/15 text-indigo-300 border-indigo-400/30">
-                    <span>📦 PENCATATAN BELANJA BARANG (INSTALASI PERBEKALAN / GUDANG)</span>
+                    <span x-text="isEdit ? '✏️ MODE UBAH BELANJA BARANG (INSTALASI PERBEKALAN / GUDANG)' : '📦 PENCATATAN BELANJA BARANG (INSTALASI PERBEKALAN / GUDANG)'">📦 PENCATATAN BELANJA BARANG (INSTALASI PERBEKALAN / GUDANG)</span>
                 </div>
-                <h1 class="text-base sm:text-xl md:text-2xl font-extrabold text-white tracking-tight truncate">
+                <h1 class="text-base sm:text-xl md:text-2xl font-extrabold text-white tracking-tight truncate"
+                    x-text="isEdit ? ('Ubah Belanja Barang: ' + (formData.rekening_nomor_faktur || 'Faktur')) : 'Pencatatan Belanja Barang (Perbekalan)'">
                     Pencatatan Belanja Barang (Perbekalan)
                 </h1>
                 <p class="text-xs text-slate-400 mt-0.5 hidden sm:block">

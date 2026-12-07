@@ -512,6 +512,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/master-data/belanja-barang', [\App\Http\Controllers\BelanjaBarangController::class, 'index'])->name('master.belanja_barang');
             Route::get('/master-data/belanja-barang/create', [\App\Http\Controllers\BelanjaBarangController::class, 'create'])->name('belanja_barang.create')->middleware('module:belanja_barang.create');
             Route::post('/master-data/belanja-barang', [\App\Http\Controllers\BelanjaBarangController::class, 'store'])->name('belanja_barang.store')->middleware('module:belanja_barang.create');
+            Route::get('/master-data/belanja-barang/{id}/edit', [\App\Http\Controllers\BelanjaBarangController::class, 'edit'])->name('belanja_barang.edit')->middleware('module:belanja_barang.edit');
+            Route::match(['put', 'post'], '/master-data/belanja-barang/{id}/update', [\App\Http\Controllers\BelanjaBarangController::class, 'update'])->name('belanja_barang.update')->middleware('module:belanja_barang.edit');
             Route::get('/master-data/belanja-barang/{id}/cetak', [\App\Http\Controllers\BelanjaBarangController::class, 'cetak'])->name('master.belanja_barang.cetak')->middleware('module:belanja_barang.cetak');
             Route::post('/master-data/belanja-barang/{id}/upload-dokumen', [\App\Http\Controllers\BelanjaBarangController::class, 'uploadDokumen'])->name('master.belanja_barang.upload_dokumen')->middleware('module:belanja_barang.create');
             Route::delete('/master-data/belanja-barang/{id}', [\App\Http\Controllers\BelanjaBarangController::class, 'destroy'])->name('master.belanja_barang.destroy')->middleware('module:belanja_barang.delete');

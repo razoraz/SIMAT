@@ -12,6 +12,7 @@
             isSubmitting: false,
             isDataVerified: false,
             isEdit: false,
+            belanjaId: null,
 
             // Master Data Lists dari Backend Controller
             master108: @json($dbMaster108 ?? []),
@@ -99,7 +100,25 @@
                 document.body.scrollTop = 0;
 
                 this.initFlat108();
-                if (!this.formData.mesin_items || this.formData.mesin_items.length === 0) {
+                const initData = window.__initialBelanjaData || null;
+                if (initData) {
+                    this.isEdit = true;
+                    this.belanjaId = initData.id;
+                    this.activeKibCategory = initData.activeKibCategory || 'mesin';
+                    this.formData.tahun_perolehan = initData.tahun_perolehan || this.formData.tahun_perolehan;
+                    this.formData.triwulan = initData.triwulan || this.formData.triwulan;
+                    this.formData.rekening_penyedia = initData.rekening_penyedia || '';
+                    this.formData.rekening_nomor_faktur = initData.rekening_nomor_faktur || '';
+                    this.formData.rekening_tanggal_faktur = initData.rekening_tanggal_faktur || this.formData.rekening_tanggal_faktur;
+                    this.formData.rekening_keterangan = initData.rekening_keterangan || '';
+                    this.formData.ppk_nama = initData.ppk_nama || this.formData.ppk_nama;
+                    this.formData.ppk_nip = initData.ppk_nip || this.formData.ppk_nip;
+                    this.formData.tanah_items = Array.isArray(initData.tanah_items) ? initData.tanah_items : [];
+                    this.formData.mesin_items = Array.isArray(initData.mesin_items) ? initData.mesin_items : [];
+                    this.formData.gedung_items = Array.isArray(initData.gedung_items) ? initData.gedung_items : [];
+                    this.formData.jaringan_items = Array.isArray(initData.jaringan_items) ? initData.jaringan_items : [];
+                    this.formData.lainnya_items = Array.isArray(initData.lainnya_items) ? initData.lainnya_items : [];
+                } else if (!this.formData.mesin_items || this.formData.mesin_items.length === 0) {
                     this.addMesinItem();
                 }
                 this.syncTotalsFromItems();
@@ -1446,6 +1465,7 @@
                             if (!nama) return;
                             const found108 = this.allFlat108.find(x => x.kode === m.mesin_kode_barang);
                             mappedItems.push({
+                                astap_id: m.astap_id || null,
                                 nama_barang: nama,
                                 jenis_astap_id: found108 ? found108.id : defaultJenisId,
                                 jumlah_volume: maxVal(m.mesin_jumlah_barang, 1),
@@ -1476,6 +1496,7 @@
                             if (!nama) return;
                             const found108 = this.allFlat108.find(x => x.kode === l.lainnya_kode_barang);
                             mappedItems.push({
+                                astap_id: m.astap_id || null,
                                 nama_barang: nama,
                                 jenis_astap_id: found108 ? found108.id : defaultJenisId,
                                 jumlah_volume: maxVal(l.lainnya_jumlah, 1),
@@ -1503,6 +1524,7 @@
                             if (!nama) return;
                             const found108 = this.allFlat108.find(x => x.kode === t.tanah_kode_barang);
                             mappedItems.push({
+                                astap_id: m.astap_id || null,
                                 nama_barang: nama,
                                 jenis_astap_id: found108 ? found108.id : defaultJenisId,
                                 jumlah_volume: maxVal(t.tanah_jumlah_barang, 1),
@@ -1524,6 +1546,7 @@
                             if (!nama) return;
                             const found108 = this.allFlat108.find(x => x.kode === g.gedung_kode_barang);
                             mappedItems.push({
+                                astap_id: m.astap_id || null,
                                 nama_barang: nama,
                                 jenis_astap_id: found108 ? found108.id : defaultJenisId,
                                 jumlah_volume: maxVal(g.gedung_jumlah_bangunan, 1),
@@ -1545,6 +1568,7 @@
                             if (!nama) return;
                             const found108 = this.allFlat108.find(x => x.kode === j.jaringan_kode_barang);
                             mappedItems.push({
+                                astap_id: m.astap_id || null,
                                 nama_barang: nama,
                                 jenis_astap_id: found108 ? found108.id : defaultJenisId,
                                 jumlah_volume: maxVal(j.jaringan_jumlah, 1),
@@ -1569,7 +1593,11 @@
 
                     payload.append('items_json', JSON.stringify(mappedItems));
 
-                    const response = await fetch('{{ route('belanja_barang.store') }}', {
+                    const submitUrl = this.isEdit && this.belanjaId
+                        ? `/master-data/belanja-barang/${this.belanjaId}/update`
+                        : '{{ route('belanja_barang.store') }}';
+
+                    const response = await fetch(submitUrl, {
                         method: 'POST',
                         body: payload,
                         headers: {
@@ -1581,7 +1609,11 @@
                     const res = await response.json();
 
                     if (response.ok && (res.success || res.status === 'success')) {
-                        this.showToast('Transaksi Berhasil Disimpan', res.message || 'Data belanja barang berhasil disimpan ke SIMAT-RK.', 'success');
+                        this.showToast(
+                            this.isEdit ? 'Perubahan Berhasil Disimpan' : 'Transaksi Berhasil Disimpan',
+                            res.message || 'Data belanja barang berhasil disimpan ke SIMAT-RK.',
+                            'success'
+                        );
                         setTimeout(() => {
                             window.location.href = res.redirect_url || res.redirect || '{{ route('master.belanja_barang') }}';
                         }, 1200);

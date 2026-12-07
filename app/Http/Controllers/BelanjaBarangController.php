@@ -7,6 +7,7 @@ use App\Models\AstapRegister;
 use App\Models\AstapBelanjaBarang;
 use App\Models\AstapBelanjaModal;
 use App\Models\JenisAstap;
+use App\Models\PeriodeTutupBuku;
 use App\Models\Unit;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
@@ -124,9 +125,9 @@ class BelanjaBarangController extends Controller
     }
 
     /**
-     * Tampilkan Form Input Belanja Barang (Akun 5.1.02)
+     * Ambil data master pendukung form create & edit Belanja Barang
      */
-    public function create()
+    private function getFormMasterData(): array
     {
         $rawMaster108 = JenisAstap::getNested108();
         $dbMaster108 = array_values(array_filter($rawMaster108, function ($j) {
@@ -151,7 +152,6 @@ class BelanjaBarangController extends Controller
             ->pluck('ppk_nama')
             ->values();
 
-        // Riwayat pintar toko penyedia untuk combobox autocomplete
         $dbTokoPenyedias = AstapBelanjaBarang::whereNotNull('toko_penyedia')
             ->where('toko_penyedia', '!=', '')
             ->distinct()
@@ -174,21 +174,64 @@ class BelanjaBarangController extends Controller
             ->unique()
             ->values();
 
-        return view('pages.belanja_barang.form', compact(
+        return compact(
             'dbMaster108',
             'dbUnits',
             'dbPenyedias',
             'dbPejabats',
             'dbTokoPenyedias'
-        ));
+        );
     }
 
     /**
-     * Simpan Data Belanja Barang Multi-Item ke SIMAT-RK
+     * Tampilkan Form Input Belanja Barang (Akun 5.1.02)
      */
-    public function store(Request $request)
+    public function create()
     {
-        // 1. Ekstrak data item (dukungan array langsung maupun JSON-string dari FormData)
+        return view('pages.belanja_barang.form', $this->getFormMasterData());
+    }
+
+    private function parseTriwulanInt(?string $tw): ?int
+    {
+        if (!$tw) return null;
+        $upper = strtoupper(trim($tw));
+        if (str_contains($upper, 'IV') || str_contains($upper, '4')) return 4;
+        if (str_contains($upper, 'III') || str_contains($upper, '3')) return 3;
+        if (str_contains($upper, 'II') || str_contains($upper, '2')) return 2;
+        if (str_contains($upper, 'I') || str_contains($upper, '1')) return 1;
+        return null;
+    }
+
+    /**
+     * Tampilkan Form Ubah Belanja Barang (Akun 5.1.02)
+     */
+    public function edit($id)
+    {
+        $belanja = AstapBelanjaBarang::with([
+            'astaps' => fn($q) => $q->where('is_deleted', 0)->with(['jenisAstap', 'registers']),
+        ])->findOrFail($id);
+
+        $firstAstap = $belanja->astaps->first();
+        if ($firstAstap) {
+            $isClosed = PeriodeTutupBuku::isLocked((int) $firstAstap->tahun_perolehan, $this->parseTriwulanInt($firstAstap->triwulan));
+            if ($isClosed) {
+                return redirect()->route('master.belanja_barang')
+                    ->with('error', 'Faktur Belanja Barang ini sudah masuk periode Tutup Buku sehingga tidak dapat diubah lagi.');
+            }
+        }
+
+        return view('pages.belanja_barang.form', array_merge($this->getFormMasterData(), [
+            'belanja' => $belanja,
+        ]));
+    }
+
+    /**
+     * Ekstrak & validasi payload Belanja Barang untuk store() dan update()
+     *
+     * @return array|\Illuminate\Http\JsonResponse
+     */
+    private function validateAndPreparePayload(Request $request)
+    {
         $rawItems = $request->input('items');
         if (empty($rawItems) && $request->filled('items_json')) {
             $rawItems = json_decode($request->input('items_json'), true);
@@ -197,14 +240,13 @@ class BelanjaBarangController extends Controller
             $rawItems = [];
         }
 
-        // Backward compatibility jika masih input single-item format lama
         if (empty($rawItems) && $request->filled('nama_barang') && $request->filled('jenis_astap_id')) {
             $rawItems = [[
                 'nama_barang'      => $request->input('nama_barang'),
                 'jenis_astap_id'   => $request->input('jenis_astap_id'),
                 'jumlah_volume'    => $request->input('jumlah_volume', 1),
                 'satuan'           => $request->input('satuan', 'Unit'),
-                'harga_satuan'     => $request->input('harga_satuan', 0) ?: ($request->input('total_realisasi', 0) / max(1, (int)$request->input('jumlah_volume', 1))),
+                'harga_satuan'     => $request->input('harga_satuan', 0) ?: ($request->input('total_realisasi', 0) / max(1, (int) $request->input('jumlah_volume', 1))),
                 'mode_penempatan'  => 'belum_ditempatkan',
                 'unit_id'          => null,
                 'kondisi'          => $request->input('kondisi', 'Baik'),
@@ -215,7 +257,6 @@ class BelanjaBarangController extends Controller
 
         $request->merge(['items' => $rawItems]);
 
-        // 2. Validasi Dokumen Faktur Header & Items
         $rules = [
             'tahun_perolehan'         => 'required|integer|min:1990|max:2100',
             'triwulan'                => 'required|string',
@@ -228,6 +269,7 @@ class BelanjaBarangController extends Controller
             'dokumen_kuitansi'        => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
             'is_data_verified'        => 'required|accepted',
             'items'                   => 'required|array|min:1',
+            'items.*.astap_id'        => 'nullable|integer',
             'items.*.nama_barang'     => 'required|string|max:500',
             'items.*.jenis_astap_id'  => 'nullable|integer',
             'items.*.jumlah_volume'   => 'required|integer|min:1',
@@ -255,8 +297,7 @@ class BelanjaBarangController extends Controller
 
         $validated = $request->validate($rules, $messages);
 
-        // Cari default ID jenis_astap yang valid di database sebagai fallback relasi jika kosong
-        $defaultJenisId = JenisAstap::whereNotNull('sub_sub_rincian_objek')->value('id') 
+        $defaultJenisId = JenisAstap::whereNotNull('sub_sub_rincian_objek')->value('id')
             ?? (JenisAstap::first()?->id ?? 1);
 
         $tahun = (int) $validated['tahun_perolehan'];
@@ -273,7 +314,6 @@ class BelanjaBarangController extends Controller
 
         $keteranganFaktur = !empty($validated['rekening_keterangan']) ? trim($validated['rekening_keterangan']) : null;
 
-        // 3. Upload File Dokumen (Disimpan di storage/app/public/belanja_barang/{tahun}/ jika ada)
         $dokumenFakturPath = null;
         if ($request->hasFile('dokumen_faktur') && $request->file('dokumen_faktur')->isValid()) {
             $dokumenFakturPath = $request->file('dokumen_faktur')->store(
@@ -290,7 +330,6 @@ class BelanjaBarangController extends Controller
             );
         }
 
-        // 4. Siapkan item barang yang valid untuk disimpan ke DB & validasi aturan Extracom (<= 300.000)
         $isExtracomGlobal = $request->boolean('is_extracomtable');
         $itemsList = $validated['items'];
 
@@ -308,7 +347,6 @@ class BelanjaBarangController extends Controller
                 $it['satuan'] = 'Unit';
             }
 
-            // Validasi: Barang Ekstrakomtabel (Extracom) harga satuan maksimal Rp 300.000
             $isItemExtra = !empty($it['spesifikasi_json']['is_extracom']) || $isExtracomGlobal;
             $hrg = (float) ($it['harga_satuan'] ?? 0);
             if ($isItemExtra && $hrg > 300000) {
@@ -322,7 +360,6 @@ class BelanjaBarangController extends Controller
                 ], 422);
             }
 
-            // Validasi: Barang Aset Tetap Reguler bernilai <= Rp 300.000 wajib masuk Ekstrakomtabel (KIB B & KIB E)
             if (!$isItemExtra && $hrg > 0 && $hrg <= 300000) {
                 $ja = $jenisAstapMap->get($it['jenis_astap_id']);
                 $kd = $ja ? ($ja->sub_sub_rincian_objek ?: $ja->jenis) : '';
@@ -341,7 +378,6 @@ class BelanjaBarangController extends Controller
         }
         unset($it);
 
-        // Hitung Total Pembelian Seluruh Item
         $totalPembelian = 0;
         foreach ($itemsList as $it) {
             $vol = max(1, (int) ($it['jumlah_volume'] ?? 1));
@@ -349,14 +385,84 @@ class BelanjaBarangController extends Controller
             $totalPembelian += ($vol * $hrg);
         }
 
-        // Seluruh pengadaan belanja barang berstatus awal 'belum_ditempatkan' (Tersedia / siap BAST Distribusi)
+        return [
+            'tahun'               => $tahun,
+            'triwulan'            => $triwulan,
+            'tokoPenyedia'        => $tokoPenyedia,
+            'nomorFaktur'         => $nomorFaktur,
+            'tanggalFaktur'       => $tanggalFaktur,
+            'keteranganFaktur'    => $keteranganFaktur,
+            'dokumenFakturPath'   => $dokumenFakturPath,
+            'dokumenKuitansiPath' => $dokumenKuitansiPath,
+            'itemsList'           => $itemsList,
+            'jenisAstapMap'       => $jenisAstapMap,
+            'totalPembelian'      => $totalPembelian,
+            'ppkNama'             => trim($request->input('ppk_nama') ?: 'BUDI HARTONO, S.Sos'),
+            'ppkNip'              => trim($request->input('ppk_nip') ?: '19760229 200801 1 010'),
+        ];
+    }
+
+    /**
+     * Buat register NIBAR sejumlah $count untuk satu entitas Astap belanja barang
+     */
+    private function createRegistersForAstap(Astap $astap, int $count, int $tahun, int $jenisAstapId, $jenisAstapMap, string $namaBarang, string $kondisi): void
+    {
+        if ($count <= 0) {
+            return;
+        }
+
+        $ja = $jenisAstapMap->get($jenisAstapId) ?? JenisAstap::find($jenisAstapId);
+        $kode108Raw = $ja ? ($ja->sub_sub_rincian_objek ?: $ja->jenis) : '1.3.2.00.00.00';
+        $kode108Clean = str_replace('.', '', $kode108Raw);
+
+        $maxRegInt = AstapRegister::where('tahun_perolehan', $tahun)
+            ->whereHas('astap', fn($sq) => $sq->where('jenis_astap_id', $jenisAstapId))
+            ->lockForUpdate()
+            ->max('no_register_int') ?? 0;
+
+        $runningRegNum = (int) $maxRegInt;
+
+        for ($i = 0; $i < $count; $i++) {
+            $runningRegNum++;
+            $noRegStr = str_pad($runningRegNum, 7, '0', STR_PAD_LEFT);
+            $nibar = "1201351102000000280000{$tahun}{$kode108Clean}{$noRegStr}";
+
+            while (AstapRegister::where('nibar', $nibar)->exists()) {
+                $runningRegNum++;
+                $noRegStr = str_pad($runningRegNum, 7, '0', STR_PAD_LEFT);
+                $nibar = "1201351102000000280000{$tahun}{$kode108Clean}{$noRegStr}";
+            }
+
+            AstapRegister::create([
+                'astap_id'        => $astap->id,
+                'unit_id'         => null,
+                'tahun_perolehan' => $tahun,
+                'no_register_int' => $runningRegNum,
+                'no_register'     => $nibar,
+                'nibar'           => $nibar,
+                'nama_barang'     => $namaBarang,
+                'qr_code_path'    => "/scan/{$nibar}",
+                'ruang_pemegang'  => 'Belum Ditempatkan',
+                'kondisi'         => $kondisi,
+                'status'          => 'Tersedia',
+                'is_deleted'      => 0,
+            ]);
+        }
+    }
+
+    /**
+     * Simpan Data Belanja Barang Multi-Item ke SIMAT-RK
+     */
+    public function store(Request $request)
+    {
+        $prepared = $this->validateAndPreparePayload($request);
+        if ($prepared instanceof \Illuminate\Http\JsonResponse) {
+            return $prepared;
+        }
+
+        extract($prepared);
         $statusAlokasiFaktur = 'belum_ditempatkan';
 
-        // Pejabat Pembuat Komitmen (PPK) / Penanggung Jawab RSUD
-        $ppkNama = trim($request->input('ppk_nama') ?: 'BUDI HARTONO, S.Sos');
-        $ppkNip  = trim($request->input('ppk_nip') ?: '19760229 200801 1 010');
-
-        // 5. Eksekusi Atomic Database Transaction
         $fakturHeader = DB::transaction(function () use (
             $itemsList,
             $tokoPenyedia,
@@ -374,7 +480,6 @@ class BelanjaBarangController extends Controller
             $jenisAstapMap,
             $request
         ) {
-            // A. Simpan Dokumen Faktur Header
             $faktur = AstapBelanjaBarang::create([
                 'toko_penyedia'    => $tokoPenyedia,
                 'nomor_faktur'     => $nomorFaktur,
@@ -390,40 +495,33 @@ class BelanjaBarangController extends Controller
 
             $firstAstapId = null;
 
-            // B. Simpan Setiap Item Barang sebagai entitas Astap & Register NIBAR
-            foreach ($itemsList as $idx => $it) {
+            foreach ($itemsList as $it) {
                 $namaBarang   = trim($it['nama_barang']);
                 $jenisAstapId = (int) $it['jenis_astap_id'];
                 $vol          = max(1, (int) $it['jumlah_volume']);
                 $satuan       = trim($it['satuan'] ?? 'Unit');
                 $hargaSatuan  = (float) $it['harga_satuan'];
                 $subtotal     = $vol * $hargaSatuan;
+                $kondisi      = !empty($it['kondisi']) ? $it['kondisi'] : 'Baik';
 
-                $modePenempatan = 'belum_ditempatkan';
-                $unitId = null;
-                $kondisi = !empty($it['kondisi']) ? $it['kondisi'] : 'Baik';
-                $alamatBarang = 'Belum Ditempatkan';
-
-                // Siapkan JSON spesifikasi teknis
                 $spesifikasi = [
-                    'sumber_dana'        => 'belanja_barang',
-                    'toko_penyedia'      => $tokoPenyedia,
-                    'nomor_faktur'       => $nomorFaktur,
-                    'tanggal_faktur'     => $tanggalFaktur,
-                    'mode_penempatan'    => 'belum_ditempatkan',
-                    'ruang_pemegang'     => 'Belum Ditempatkan',
-                    'kondisi'            => $kondisi,
-                    'dokumen_faktur'     => $dokumenFakturPath,
-                    'dokumen_kuitansi'   => $dokumenKuitansiPath,
-                    'ppk_nama'           => $ppkNama,
-                    'ppk_nip'            => $ppkNip,
+                    'sumber_dana'      => 'belanja_barang',
+                    'toko_penyedia'    => $tokoPenyedia,
+                    'nomor_faktur'     => $nomorFaktur,
+                    'tanggal_faktur'   => $tanggalFaktur,
+                    'mode_penempatan'  => 'belum_ditempatkan',
+                    'ruang_pemegang'   => 'Belum Ditempatkan',
+                    'kondisi'          => $kondisi,
+                    'dokumen_faktur'   => $dokumenFakturPath,
+                    'dokumen_kuitansi' => $dokumenKuitansiPath,
+                    'ppk_nama'         => $ppkNama,
+                    'ppk_nip'          => $ppkNip,
                 ];
 
                 if (!empty($it['spesifikasi_json']) && is_array($it['spesifikasi_json'])) {
                     $spesifikasi = array_merge($spesifikasi, $it['spesifikasi_json']);
                 }
 
-                // Buat record Astap
                 $astap = Astap::create([
                     'belanja_barang_id'         => $faktur->id,
                     'nama_barang'               => $namaBarang,
@@ -440,9 +538,9 @@ class BelanjaBarangController extends Controller
                     'ppk_nama'                  => $ppkNama,
                     'ppk_nip'                   => $ppkNip,
                     'keterangan_tambahan'       => $keteranganFaktur,
-                    'alamat_barang'             => $alamatBarang,
+                    'alamat_barang'             => 'Belum Ditempatkan',
                     'user_id'                   => Auth::id(),
-                    'is_extracomtable'          => !empty($it['is_extracom']) || (!empty($spesifikasi['is_extracom'])) || $request->boolean('is_extracomtable'),
+                    'is_extracomtable'          => !empty($it['is_extracom']) || !empty($spesifikasi['is_extracom']) || $request->boolean('is_extracomtable'),
                     'is_reklas'                 => false,
                     'is_deleted'                => 0,
                     'spesifikasi_json'          => $spesifikasi,
@@ -452,52 +550,9 @@ class BelanjaBarangController extends Controller
                     $firstAstapId = $astap->id;
                 }
 
-                // C. Buat Register NIBAR untuk setiap unit fisik barang
-                $ja = $jenisAstapMap->get($jenisAstapId) ?? JenisAstap::find($jenisAstapId);
-                $kode108Raw = $ja ? ($ja->sub_sub_rincian_objek ?: $ja->jenis) : '1.3.2.00.00.00';
-                $kode108Clean = str_replace('.', '', $kode108Raw);
-
-                $maxRegInt = AstapRegister::where('tahun_perolehan', $tahun)
-                    ->whereHas('astap', fn($sq) => $sq->where('jenis_astap_id', $jenisAstapId))
-                    ->lockForUpdate()
-                    ->max('no_register_int') ?? 0;
-
-                $runningRegNum = (int) $maxRegInt;
-
-                // Seluruh register belanja barang disamaratakan berstatus "Belum Ditempatkan" (Tersedia / siap BAST Distribusi)
-                $ruangPemegang = 'Belum Ditempatkan';
-                $registerStatus = 'Tersedia';
-
-                for ($i = 0; $i < $vol; $i++) {
-                    $runningRegNum++;
-                    $noRegStr = str_pad($runningRegNum, 7, '0', STR_PAD_LEFT);
-                    $nibar = "1201351102000000280000{$tahun}{$kode108Clean}{$noRegStr}";
-
-                    while (AstapRegister::where('nibar', $nibar)->exists()) {
-                        $runningRegNum++;
-                        $noRegStr = str_pad($runningRegNum, 7, '0', STR_PAD_LEFT);
-                        $nibar = "1201351102000000280000{$tahun}{$kode108Clean}{$noRegStr}";
-                    }
-
-                    $qrPath = "/scan/{$nibar}";
-                    AstapRegister::create([
-                        'astap_id'        => $astap->id,
-                        'unit_id'         => null,
-                        'tahun_perolehan' => $tahun,
-                        'no_register_int' => $runningRegNum,
-                        'no_register'     => $nibar,
-                        'nibar'           => $nibar,
-                        'nama_barang'     => $namaBarang,
-                        'qr_code_path'    => $qrPath,
-                        'ruang_pemegang'  => $ruangPemegang,
-                        'kondisi'         => $kondisi,
-                        'status'          => $registerStatus,
-                        'is_deleted'      => 0,
-                    ]);
-                }
+                $this->createRegistersForAstap($astap, $vol, $tahun, $jenisAstapId, $jenisAstapMap, $namaBarang, $kondisi);
             }
 
-            // Tautkan astap_id pada faktur ke item pertama untuk backward-compatibility query lama
             if ($firstAstapId) {
                 $faktur->update(['astap_id' => $firstAstapId]);
             }
@@ -505,14 +560,13 @@ class BelanjaBarangController extends Controller
             return $faktur;
         });
 
-        // 6. Kirim Notifikasi Sistem ke Admin & Super Admin
         try {
             $totalItemsCount = count($itemsList);
             NotificationService::sendToAdminAndMaster(
                 "Faktur Belanja Barang: {$nomorFaktur}",
                 "{$totalItemsCount} Macam Barang dari {$tokoPenyedia} • Total " . 'Rp ' . number_format($totalPembelian, 0, ',', '.'),
                 'belanja_barang',
-                route('master.belanja_barang', ['openDetail' => $faktur->id, 'search' => $nomorFaktur]) . '#tabel-belanja-barang'
+                route('master.belanja_barang', ['openDetail' => $fakturHeader->id, 'search' => $nomorFaktur]) . '#tabel-belanja-barang'
             );
         } catch (\Throwable $e) {
             Log::warning("Gagal kirim notif belanja barang: " . $e->getMessage());
@@ -530,6 +584,244 @@ class BelanjaBarangController extends Controller
 
         return redirect()->route('master.belanja_barang')
             ->with('success', 'Faktur Belanja Barang "' . $nomorFaktur . '" (' . count($itemsList) . ' macam barang) berhasil ditambahkan.');
+    }
+
+    /**
+     * Perbarui Data Belanja Barang Multi-Item di SIMAT-RK
+     */
+    public function update(Request $request, $id)
+    {
+        $belanja = AstapBelanjaBarang::with([
+            'astaps' => fn($q) => $q->where('is_deleted', 0),
+        ])->findOrFail($id);
+
+        $firstExisting = $belanja->astaps->first();
+        if ($firstExisting && PeriodeTutupBuku::isLocked((int) $firstExisting->tahun_perolehan, $this->parseTriwulanInt($firstExisting->triwulan))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Faktur Belanja Barang ini sudah masuk periode Tutup Buku sehingga tidak dapat diubah lagi.'
+            ], 422);
+        }
+
+        $prepared = $this->validateAndPreparePayload($request);
+        if ($prepared instanceof \Illuminate\Http\JsonResponse) {
+            return $prepared;
+        }
+
+        extract($prepared);
+
+        DB::transaction(function () use (
+            $belanja,
+            $itemsList,
+            $tokoPenyedia,
+            $nomorFaktur,
+            $tanggalFaktur,
+            $totalPembelian,
+            $keteranganFaktur,
+            $dokumenFakturPath,
+            $dokumenKuitansiPath,
+            $tahun,
+            $triwulan,
+            $ppkNama,
+            $ppkNip,
+            $jenisAstapMap,
+            $request
+        ) {
+            $finalFakturPath = $dokumenFakturPath ?: $belanja->dokumen_faktur;
+            $finalKuitansiPath = $dokumenKuitansiPath ?: $belanja->dokumen_kuitansi;
+
+            $belanja->update([
+                'toko_penyedia'    => $tokoPenyedia,
+                'nomor_faktur'     => $nomorFaktur,
+                'tanggal_faktur'   => $tanggalFaktur,
+                'total_pembelian'  => $totalPembelian,
+                'dokumen_faktur'   => $finalFakturPath,
+                'dokumen_kuitansi' => $finalKuitansiPath,
+                'keterangan'       => $keteranganFaktur,
+            ]);
+
+            $existingAstaps = $belanja->astaps()->where('is_deleted', 0)->get()->keyBy('id');
+            $keptAstapIds = [];
+            $firstAstapId = null;
+
+            foreach ($itemsList as $it) {
+                $astapId      = !empty($it['astap_id']) ? (int) $it['astap_id'] : null;
+                $namaBarang   = trim($it['nama_barang']);
+                $jenisAstapId = (int) $it['jenis_astap_id'];
+                $vol          = max(1, (int) $it['jumlah_volume']);
+                $satuan       = trim($it['satuan'] ?? 'Unit');
+                $hargaSatuan  = (float) $it['harga_satuan'];
+                $subtotal     = $vol * $hargaSatuan;
+                $kondisi      = !empty($it['kondisi']) ? $it['kondisi'] : 'Baik';
+                $isExtracom   = !empty($it['is_extracom']) || !empty($it['spesifikasi_json']['is_extracom']) || $request->boolean('is_extracomtable');
+
+                if ($astapId && $existingAstaps->has($astapId)) {
+                    $astap = $existingAstaps->get($astapId);
+                    $oldSpec = is_array($astap->spesifikasi_json) ? $astap->spesifikasi_json : [];
+
+                    $spesifikasi = array_merge($oldSpec, [
+                        'sumber_dana'      => 'belanja_barang',
+                        'toko_penyedia'    => $tokoPenyedia,
+                        'nomor_faktur'     => $nomorFaktur,
+                        'tanggal_faktur'   => $tanggalFaktur,
+                        'kondisi'          => $kondisi,
+                        'dokumen_faktur'   => $finalFakturPath,
+                        'dokumen_kuitansi' => $finalKuitansiPath,
+                        'ppk_nama'         => $ppkNama,
+                        'ppk_nip'          => $ppkNip,
+                    ]);
+
+                    if (!empty($it['spesifikasi_json']) && is_array($it['spesifikasi_json'])) {
+                        $spesifikasi = array_merge($spesifikasi, $it['spesifikasi_json']);
+                    }
+
+                    $astap->update([
+                        'nama_barang'         => $namaBarang,
+                        'jenis_astap_id'      => $jenisAstapId,
+                        'tahun_perolehan'     => $tahun,
+                        'jumlah_volume'       => $vol,
+                        'satuan'              => $satuan,
+                        'harga_satuan'        => $hargaSatuan,
+                        'jumlah_anggaran'     => $subtotal,
+                        'total_realisasi'     => $subtotal,
+                        'triwulan'            => $triwulan,
+                        'ppk_nama'            => $ppkNama,
+                        'ppk_nip'             => $ppkNip,
+                        'keterangan_tambahan' => $keteranganFaktur,
+                        'is_extracomtable'    => $isExtracom,
+                        'spesifikasi_json'    => $spesifikasi,
+                    ]);
+
+                    // Sinkronkan register NIBAR
+                    $regs = AstapRegister::where('astap_id', $astap->id)
+                        ->where('is_deleted', 0)
+                        ->orderBy('id', 'asc')
+                        ->get();
+
+                    $currentCount = $regs->count();
+                    if ($vol > $currentCount) {
+                        foreach ($regs as $reg) {
+                            $reg->update([
+                                'nama_barang'     => $namaBarang,
+                                'tahun_perolehan' => $tahun,
+                                'kondisi'         => $kondisi,
+                            ]);
+                        }
+                        $this->createRegistersForAstap($astap, $vol - $currentCount, $tahun, $jenisAstapId, $jenisAstapMap, $namaBarang, $kondisi);
+                    } elseif ($vol < $currentCount) {
+                        $toRemove = $currentCount - $vol;
+                        $removable = $regs->sortByDesc('id')->values();
+                        $removedIds = [];
+                        foreach ($removable as $reg) {
+                            if (count($removedIds) >= $toRemove) break;
+                            $reg->update([
+                                'is_deleted' => 1,
+                                'deleted_at' => now(),
+                            ]);
+                            $removedIds[] = $reg->id;
+                        }
+                        foreach ($regs as $reg) {
+                            if (!in_array($reg->id, $removedIds, true)) {
+                                $reg->update([
+                                    'nama_barang'     => $namaBarang,
+                                    'tahun_perolehan' => $tahun,
+                                    'kondisi'         => $kondisi,
+                                ]);
+                            }
+                        }
+                    } else {
+                        foreach ($regs as $reg) {
+                            $reg->update([
+                                'nama_barang'     => $namaBarang,
+                                'tahun_perolehan' => $tahun,
+                                'kondisi'         => $kondisi,
+                            ]);
+                        }
+                    }
+
+                    $keptAstapIds[] = $astap->id;
+                } else {
+                    $spesifikasi = [
+                        'sumber_dana'      => 'belanja_barang',
+                        'toko_penyedia'    => $tokoPenyedia,
+                        'nomor_faktur'     => $nomorFaktur,
+                        'tanggal_faktur'   => $tanggalFaktur,
+                        'mode_penempatan'  => 'belum_ditempatkan',
+                        'ruang_pemegang'   => 'Belum Ditempatkan',
+                        'kondisi'          => $kondisi,
+                        'dokumen_faktur'   => $finalFakturPath,
+                        'dokumen_kuitansi' => $finalKuitansiPath,
+                        'ppk_nama'         => $ppkNama,
+                        'ppk_nip'          => $ppkNip,
+                    ];
+                    if (!empty($it['spesifikasi_json']) && is_array($it['spesifikasi_json'])) {
+                        $spesifikasi = array_merge($spesifikasi, $it['spesifikasi_json']);
+                    }
+
+                    $astap = Astap::create([
+                        'belanja_barang_id'         => $belanja->id,
+                        'nama_barang'               => $namaBarang,
+                        'jenis_astap_id'            => $jenisAstapId,
+                        'tahun_perolehan'           => $tahun,
+                        'jumlah_volume'             => $vol,
+                        'satuan'                    => $satuan,
+                        'harga_satuan'              => $hargaSatuan,
+                        'jumlah_anggaran'           => $subtotal,
+                        'total_realisasi'           => $subtotal,
+                        'biaya_administrasi_proyek' => 0,
+                        'triwulan'                  => $triwulan,
+                        'sumber_dana'               => 'belanja_barang',
+                        'ppk_nama'                  => $ppkNama,
+                        'ppk_nip'                   => $ppkNip,
+                        'keterangan_tambahan'       => $keteranganFaktur,
+                        'alamat_barang'             => 'Belum Ditempatkan',
+                        'user_id'                   => Auth::id(),
+                        'is_extracomtable'          => $isExtracom,
+                        'is_reklas'                 => false,
+                        'is_deleted'                => 0,
+                        'spesifikasi_json'          => $spesifikasi,
+                    ]);
+
+                    $this->createRegistersForAstap($astap, $vol, $tahun, $jenisAstapId, $jenisAstapMap, $namaBarang, $kondisi);
+                    $keptAstapIds[] = $astap->id;
+                }
+
+                if (!$firstAstapId) {
+                    $firstAstapId = $astap->id;
+                }
+            }
+
+            // Soft-delete item yang dihapus user di form edit
+            foreach ($existingAstaps as $oldId => $oldAstap) {
+                if (!in_array($oldId, $keptAstapIds, true)) {
+                    AstapRegister::where('astap_id', $oldId)->where('is_deleted', 0)->update([
+                        'is_deleted' => 1,
+                        'deleted_at' => now(),
+                    ]);
+                    $oldAstap->update([
+                        'is_deleted' => 1,
+                        'deleted_at' => now(),
+                    ]);
+                }
+            }
+
+            if ($firstAstapId) {
+                $belanja->update(['astap_id' => $firstAstapId]);
+            }
+        });
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success'      => true,
+                'status'       => 'success',
+                'message'      => 'Faktur Belanja Barang "' . $nomorFaktur . '" berhasil diperbarui!',
+                'redirect'     => route('master.belanja_barang'),
+                'redirect_url' => route('master.belanja_barang'),
+            ]);
+        }
+
+        return redirect()->route('master.belanja_barang')
+            ->with('success', 'Faktur Belanja Barang "' . $nomorFaktur . '" berhasil diperbarui.');
     }
 
     /**

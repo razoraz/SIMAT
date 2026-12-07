@@ -57,7 +57,7 @@
             || (request()->routeIs('astap.edit_kemitraan') && !$isFromAstap)
             || request()->routeIs('astap.create_hibah')
             || (request()->routeIs('astap.edit_hibah') && !$isFromAstap)
-            || request()->routeIs('belanja_barang.create')
+            || request()->routeIs('belanja_barang.*')
             || request()->routeIs('astap.create_belanja_barang')
             || (request()->routeIs('astap.edit_belanja_barang') && !$isFromAstap)
             || request()->routeIs('mutasi.eksternal.create')
