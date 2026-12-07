@@ -47,7 +47,21 @@
 
                 // Daftar Definisi Hak Akses Modul & Sub-Aksi dari Backend (Hierarchical Tree)
                 availablePermissions: @json($availablePermissions ?? \App\Models\User::AVAILABLE_PERMISSIONS),
+                adminModuleGroups: @json($adminModuleGroups ?? \App\Models\User::ADMIN_MODULE_GROUPS),
                 rolePresets: @json($rolePresets ?? \App\Models\User::ROLE_PRESETS),
+
+                // Pilihan Preset Peran Admin pada Dropdown
+                selectedPreset: {
+                    new: '',
+                    edit: ''
+                },
+
+                // State Expanded Kelompok Admin (Dropdown Accordion Group)
+                expandedGroups: {
+                    new: { admin_ruang: true },
+                    edit: { admin_ruang: true }
+                },
+                expandedDetailGroups: {},
 
                 // State Expanded Modul untuk Accordion Drawer UI
                 expandedModules: {
@@ -122,6 +136,121 @@
                     const totalActions = Object.keys(this.availablePermissions[modKey]?.actions || {}).length;
 
                     return actions.length > 0 && actions.length < totalActions;
+                },
+
+                // Helper Kelompok Peran Admin (Collapsible Group Accordion & Tri-State Group Checkbox)
+                syncExpandedGroupsByActive(formType) {
+                    const groups = this.adminModuleGroups || {};
+                    const nextState = {};
+                    let anyActive = false;
+
+                    Object.keys(groups).forEach(grpKey => {
+                        const hasActive = this.isGroupEnabled(formType, grpKey);
+                        nextState[grpKey] = hasActive;
+                        if (hasActive) anyActive = true;
+                    });
+
+                    if (!anyActive && Object.keys(groups).length > 0) {
+                        nextState[Object.keys(groups)[0]] = true;
+                    }
+
+                    this.expandedGroups[formType] = nextState;
+                },
+
+                isGroupExpanded(formType, groupKey) {
+                    return !!(this.expandedGroups[formType] && this.expandedGroups[formType][groupKey]);
+                },
+
+                toggleExpandGroup(formType, groupKey) {
+                    if (!this.expandedGroups[formType]) this.expandedGroups[formType] = {};
+                    this.expandedGroups[formType][groupKey] = !this.expandedGroups[formType][groupKey];
+                },
+
+                isGroupEnabled(formType, groupKey) {
+                    const modules = this.adminModuleGroups?.[groupKey]?.modules || [];
+                    return modules.some(modKey => this.availablePermissions[modKey] && this.isModuleEnabled(formType, modKey));
+                },
+
+                isGroupFullyChecked(formType, groupKey) {
+                    const modules = (this.adminModuleGroups?.[groupKey]?.modules || []).filter(m => !!this.availablePermissions[m]);
+                    if (modules.length === 0) return false;
+                    return modules.every(modKey => this.isModuleFullyChecked(formType, modKey));
+                },
+
+                isGroupIndeterminate(formType, groupKey) {
+                    const modules = (this.adminModuleGroups?.[groupKey]?.modules || []).filter(m => !!this.availablePermissions[m]);
+                    if (modules.length === 0) return false;
+                    if (this.isGroupFullyChecked(formType, groupKey)) return false;
+                    return modules.some(modKey => this.isModuleEnabled(formType, modKey) || this.isModuleIndeterminate(formType, modKey));
+                },
+
+                toggleGroupPermissions(formType, groupKey) {
+                    const form = formType === 'new' ? this.newFormData : this.editFormData;
+                    if (!form.permissions) form.permissions = {};
+
+                    const modules = (this.adminModuleGroups?.[groupKey]?.modules || []).filter(m => !!this.availablePermissions[m]);
+                    const isFullyChecked = this.isGroupFullyChecked(formType, groupKey);
+
+                    modules.forEach(modKey => {
+                        const allActionKeys = Object.keys(this.availablePermissions[modKey]?.actions || {});
+                        if (isFullyChecked) {
+                            form.permissions[modKey] = { enabled: false, actions: [] };
+                            this.setModuleExpanded(formType, modKey, false);
+                        } else {
+                            form.permissions[modKey] = { enabled: true, actions: [...allActionKeys] };
+                        }
+                    });
+
+                    if (!this.expandedGroups[formType]) this.expandedGroups[formType] = {};
+                    if (!isFullyChecked) {
+                        this.expandedGroups[formType][groupKey] = true;
+                    }
+                    this.selectedPreset[formType] = '';
+                },
+
+                getGroupStats(formType, groupKey) {
+                    const form = formType === 'new' ? this.newFormData : this.editFormData;
+                    const modules = (this.adminModuleGroups?.[groupKey]?.modules || []).filter(m => !!this.availablePermissions[m]);
+                    let activeModules = 0;
+                    let activeActions = 0;
+
+                    modules.forEach(modKey => {
+                        const mod = form.permissions?.[modKey];
+                        if (mod && mod.enabled && Array.isArray(mod.actions) && mod.actions.length > 0) {
+                            activeModules++;
+                            activeActions += mod.actions.length;
+                        }
+                    });
+
+                    return {
+                        activeModules,
+                        totalModules: modules.length,
+                        activeActions
+                    };
+                },
+
+                getDetailGroupStats(groupKey) {
+                    const modules = (this.adminModuleGroups?.[groupKey]?.modules || []).filter(m => !!this.availablePermissions[m]);
+                    let activeModules = 0;
+                    modules.forEach(modKey => {
+                        if (this.isDetailModEnabled(modKey)) activeModules++;
+                    });
+                    return {
+                        activeModules,
+                        totalModules: modules.length
+                    };
+                },
+
+                isDetailGroupExpanded(groupKey) {
+                    if (this.expandedDetailGroups && Object.prototype.hasOwnProperty.call(this.expandedDetailGroups, groupKey)) {
+                        return !!this.expandedDetailGroups[groupKey];
+                    }
+                    return this.getDetailGroupStats(groupKey).activeModules > 0;
+                },
+
+                toggleDetailGroup(groupKey) {
+                    if (!this.expandedDetailGroups) this.expandedDetailGroups = {};
+                    this.expandedDetailGroups[groupKey] = !this.isDetailGroupExpanded(groupKey);
                 },
 
                 // Cek apakah seluruh aksi dalam modul sudah dicentang
@@ -293,8 +422,9 @@
                     return { text: count + '/' + total + ' Aksi Aktif', color: 'cyan', count, total };
                 },
 
-                // Terapkan Template Preset 1-Klik
+                // Terapkan Template Preset 1-Klik / Dropdown Peran Admin
                 applyPreset(formType, presetKey) {
+                    if (!presetKey) return;
                     const form = formType === 'new' ? this.newFormData : this.editFormData;
                     const tree = this.availablePermissions;
 
@@ -307,6 +437,36 @@
                         let actions = [];
 
                         switch (presetKey) {
+                            case 'admin_ruang':
+                                enabled = ['belanja_barang', 'distribusi', 'mutasi_internal', 'bast', 'unit'].includes(modKey);
+                                if (modKey === 'belanja_barang') {
+                                    actions = ['view', 'create', 'edit', 'cetak'];
+                                } else if (modKey === 'distribusi') {
+                                    actions = ['view', 'create', 'edit', 'konfirmasi', 'cetak'];
+                                } else if (modKey === 'mutasi_internal') {
+                                    actions = ['view', 'create', 'edit', 'approve', 'cetak'];
+                                } else if (modKey === 'bast') {
+                                    actions = ['view', 'cetak'];
+                                } else if (modKey === 'unit') {
+                                    actions = ['view', 'edit', 'kir'];
+                                }
+                                break;
+
+                            case 'admin_luar':
+                                enabled = ['astap', 'mutasi_eksternal', 'hibah', 'kemitraan', 'bast'].includes(modKey);
+                                if (modKey === 'astap') {
+                                    actions = ['view', 'export'];
+                                } else if (modKey === 'mutasi_eksternal') {
+                                    actions = ['view', 'create', 'edit', 'approve', 'cetak'];
+                                } else if (modKey === 'hibah') {
+                                    actions = ['view', 'create', 'cetak'];
+                                } else if (modKey === 'kemitraan') {
+                                    actions = ['view', 'create'];
+                                } else if (modKey === 'bast') {
+                                    actions = ['view', 'create', 'cetak'];
+                                }
+                                break;
+
                             case 'full_admin':
                                 enabled = true;
                                 actions = [...allActionKeys];
@@ -373,14 +533,19 @@
                         };
                     });
 
-                    const presetTitle = this.rolePresets[presetKey]?.title || 'Preset';
-                    this.showToast('✨ Template diterapkan: ' + presetTitle, 'info');
+                    this.selectedPreset[formType] = presetKey;
+                    this.expandedModules[formType] = {};
+                    this.syncExpandedGroupsByActive(formType);
+
+                    const presetTitle = this.rolePresets[presetKey]?.title || 'Peran Admin';
+                    this.showToast('✨ Peran Admin diterapkan: ' + presetTitle, 'info');
                 },
 
                 // Toggle Seluruh Modul (Pilih Semua / Safe-Mode / Kosongkan)
                 toggleAllPermissions(formType, selectAll, safeOnly = false) {
                     const form = formType === 'new' ? this.newFormData : this.editFormData;
                     if (!form.permissions) form.permissions = {};
+                    this.selectedPreset[formType] = '';
 
                     if (selectAll) {
                         Object.keys(this.availablePermissions).forEach(modKey => {
@@ -396,6 +561,7 @@
                             };
                             this.setModuleExpanded(formType, modKey, safeOnly ? false : true);
                         });
+                        this.syncExpandedGroupsByActive(formType);
                         if (safeOnly) {
                             this.showToast('🛡️ Seluruh modul diaktifkan dengan Mode Aman (Aksi Hapus & Kritis tetap dinonaktifkan).', 'info');
                         } else {
@@ -406,6 +572,7 @@
                             form.permissions[modKey] = { enabled: false, actions: [] };
                             this.setModuleExpanded(formType, modKey, false);
                         });
+                        this.expandedGroups[formType] = { admin_ruang: true };
                         this.showToast('Seluruh hak akses telah dikosongkan.', 'warning');
                     }
                 },
@@ -442,7 +609,9 @@
                         };
                     });
 
+                    this.selectedPreset[formType] = '';
                     this.expandedModules[formType] = {};
+                    this.syncExpandedGroupsByActive(formType);
                     this.showToast('✨ Rekomendasi Fitur Admin diterapkan (operasional & soft-delete aktif, Recycle Bin & Manajemen User tetap nonaktif).', 'info');
                 },
 
@@ -639,6 +808,7 @@
 
                 openDetail(item) {
                     this.selectedUser = item;
+                    this.expandedDetailGroups = {};
                     this.showDetailModal = true;
                 },
 
@@ -660,7 +830,9 @@
                         password: '',
                         status: 'Aktif'
                     };
+                    this.selectedPreset.new = '';
                     this.expandedModules.new = {};
+                    this.expandedGroups.new = { admin_ruang: true };
                     this.showAddModal = true;
                 },
 
@@ -683,7 +855,9 @@
                         password: '',
                         status: item.status || 'Aktif'
                     };
+                    this.selectedPreset.edit = '';
                     this.expandedModules.edit = {};
+                    this.syncExpandedGroupsByActive('edit');
                     this.showEditModal = true;
                 },
 

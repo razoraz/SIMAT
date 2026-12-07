@@ -110,103 +110,173 @@
                                     <span><strong class="text-cyan-300 font-mono" x-text="getGlobalPermissionStats('new').activeActions"></strong> Aksi</span>
                                 </div>
                             </div>
-                            <div class="flex items-center flex-wrap gap-1.5">
-                                <button type="button" @click="toggleAllPermissions('new', true, false)" class="px-2.5 py-1 rounded-lg text-[10px] bg-slate-800/80 hover:bg-cyan-500/20 text-cyan-300 border border-slate-700 hover:border-cyan-500/40 font-bold transition-all flex items-center space-x-1 shadow-sm active:scale-95">
-                                    <span>✓</span>
-                                    <span>Pilih Semua</span>
-                                </button>
-                                <button type="button" @click="applyRecommendedAdmin('new')" class="px-2.5 py-1 rounded-lg text-[10px] bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold transition-all flex items-center space-x-1 shadow-sm active:scale-95" title="Terapkan standar fitur Admin Operasional (termasuk soft-delete koreksi input, tanpa Recycle Bin, Manajemen User, TTE, & hapus master ruangan)">
-                                    <span>✨</span>
-                                    <span>Rekomendasi Fitur Admin</span>
-                                </button>
-                                <button type="button" @click="toggleAllPermissions('new', false, false)" class="px-2.5 py-1 rounded-lg text-[10px] bg-slate-800/80 hover:bg-rose-500/20 text-rose-300 border border-slate-700 hover:border-rose-500/40 font-bold transition-all flex items-center space-x-1 shadow-sm active:scale-95">
-                                    <span>✕</span>
-                                    <span>Kosongkan</span>
-                                </button>
+
+                            <!-- Dropdown Kategori Peran Admin + Tombol Kosongkan di Kanan -->
+                            <div class="pt-1.5 border-t border-slate-800/70">
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                        👤 Kategori Peran Admin
+                                    </label>
+                                    <button type="button" @click="toggleAllPermissions('new', false, false)" class="px-2.5 py-1 rounded-lg text-[10px] bg-slate-800/80 hover:bg-rose-500/20 text-rose-300 border border-slate-700 hover:border-rose-500/40 font-bold transition-all flex items-center space-x-1 shadow-sm active:scale-95">
+                                        <span>✕</span>
+                                        <span>Kosongkan</span>
+                                    </button>
+                                </div>
+                                <select
+                                    x-model="selectedPreset['new']"
+                                    @change="if ($event.target.value) applyPreset('new', $event.target.value)"
+                                    class="w-full bg-slate-900/90 border border-slate-700/80 hover:border-cyan-500/40 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 focus:outline-none transition-all cursor-pointer">
+                                    <option value="">-- Pilih Kategori Peran (Admin Ruang, Admin Bagian Luar, Pembukuan, dll) --</option>
+                                    <template x-for="(preset, pKey) in rolePresets" :key="pKey">
+                                        <option :value="pKey" x-text="preset.icon + ' ' + preset.title"></option>
+                                    </template>
+                                </select>
+                                <template x-if="selectedPreset['new'] && rolePresets[selectedPreset['new']]">
+                                    <p class="mt-1.5 text-[10px] text-cyan-300/90 bg-cyan-950/30 border border-cyan-500/20 rounded-lg px-2.5 py-1.5 leading-relaxed"
+                                        x-text="rolePresets[selectedPreset['new']].description"></p>
+                                </template>
                             </div>
                         </div>
 
-                        <!-- Tree Daftar Modul & Sub-Aksi -->
-                        <div class="space-y-2 max-h-[380px] overflow-y-auto pr-1 custom-scrollbar">
-                            <template x-for="(modDef, modKey) in availablePermissions" :key="modKey">
-                                <div class="rounded-xl border transition-all overflow-hidden"
-                                    :class="isModuleEnabled('new', modKey) ? 'bg-slate-900/80 border-slate-700 shadow-md' : 'bg-slate-950/60 border-slate-800/70 opacity-80'">
-                                    
-                                    <!-- Baris Header Modul Induk (Parent) -->
-                                    <div class="p-2.5 flex items-center justify-between gap-2.5 cursor-pointer select-none"
-                                        @click="toggleExpandModule('new', modKey)">
+                        <!-- Tree Kelompok Peran Admin -> Daftar Modul & Sub-Aksi -->
+                        <div class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1 custom-scrollbar">
+                            <template x-for="(grpDef, grpKey) in adminModuleGroups" :key="grpKey">
+                                <div class="rounded-2xl border transition-all overflow-hidden"
+                                    :class="{
+                                        'bg-emerald-950/15 border-emerald-500/35 shadow-lg shadow-emerald-500/5': isGroupEnabled('new', grpKey) && grpDef.color === 'emerald',
+                                        'bg-cyan-950/15 border-cyan-500/35 shadow-lg shadow-cyan-500/5': isGroupEnabled('new', grpKey) && grpDef.color === 'cyan',
+                                        'bg-indigo-950/15 border-indigo-500/35 shadow-lg shadow-indigo-500/5': isGroupEnabled('new', grpKey) && grpDef.color === 'indigo',
+                                        'bg-amber-950/15 border-amber-500/35 shadow-lg shadow-amber-500/5': isGroupEnabled('new', grpKey) && grpDef.color === 'amber',
+                                        'bg-slate-900/50 border-slate-800/90': !isGroupEnabled('new', grpKey)
+                                    }">
+
+                                    <!-- Header Kelompok Admin (Collapsible Dropdown Accordion) -->
+                                    <div class="p-3 flex items-center justify-between gap-2.5 cursor-pointer select-none hover:bg-slate-900/60 transition-colors"
+                                        @click="toggleExpandGroup('new', grpKey)">
                                         <div class="flex items-center space-x-2.5 min-w-0 flex-1">
-                                            <!-- Tri-State Checkbox Modul Induk -->
                                             <input type="checkbox"
-                                                :checked="isModuleFullyChecked('new', modKey)"
-                                                x-effect="$el.indeterminate = isModuleIndeterminate('new', modKey); $el.checked = isModuleFullyChecked('new', modKey) || (!isModuleIndeterminate('new', modKey) && isModuleEnabled('new', modKey))"
-                                                @click.stop="toggleParentModule('new', modKey)"
-                                                class="rounded border-slate-700 text-cyan-500 focus:ring-0 focus:ring-offset-0 bg-slate-950 w-4 h-4 cursor-pointer">
-                                            
+                                                :checked="isGroupFullyChecked('new', grpKey)"
+                                                x-effect="$el.indeterminate = isGroupIndeterminate('new', grpKey); $el.checked = isGroupFullyChecked('new', grpKey)"
+                                                @click.stop="toggleGroupPermissions('new', grpKey)"
+                                                class="rounded border-slate-600 text-cyan-500 focus:ring-0 focus:ring-offset-0 bg-slate-950 w-4 h-4 cursor-pointer shrink-0">
                                             <div class="min-w-0 flex-1">
-                                                <div class="flex items-center space-x-2">
-                                                    <span class="text-sm" x-text="modDef.icon"></span>
-                                                    <span class="font-extrabold text-xs text-white truncate" x-text="modDef.label"></span>
+                                                <div class="flex items-center flex-wrap gap-1.5">
+                                                    <span class="text-sm" x-text="grpDef.icon"></span>
+                                                    <span class="font-extrabold text-xs text-white truncate" x-text="grpDef.label"></span>
+                                                    <span class="px-1.5 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider border"
+                                                        :class="{
+                                                            'bg-emerald-500/10 text-emerald-300 border-emerald-500/30': grpDef.color === 'emerald',
+                                                            'bg-cyan-500/10 text-cyan-300 border-cyan-500/30': grpDef.color === 'cyan',
+                                                            'bg-indigo-500/10 text-indigo-300 border-indigo-500/30': grpDef.color === 'indigo',
+                                                            'bg-amber-500/10 text-amber-300 border-amber-500/30': grpDef.color === 'amber'
+                                                        }"
+                                                        x-text="grpDef.badge"></span>
                                                 </div>
-                                                <p class="text-[9px] text-slate-400 truncate mt-0.5" x-text="modDef.description"></p>
+                                                <p class="text-[9px] text-slate-400 truncate mt-0.5" x-text="grpDef.description"></p>
                                             </div>
                                         </div>
 
                                         <div class="flex items-center space-x-1.5 shrink-0">
-                                            <!-- Status Summary Pill -->
-                                            <span class="px-2 py-0.5 rounded-full text-[9px] font-bold border"
-                                                :class="{
-                                                    'bg-emerald-500/15 text-emerald-300 border-emerald-500/30': getModuleActionSummary('new', modKey).color === 'emerald',
-                                                    'bg-cyan-500/15 text-cyan-300 border-cyan-500/30': getModuleActionSummary('new', modKey).color === 'cyan',
-                                                    'bg-slate-800 text-slate-500 border-slate-700': getModuleActionSummary('new', modKey).color === 'slate'
-                                                }"
-                                                x-text="getModuleActionSummary('new', modKey).text"></span>
-
-                                            <!-- Chevron Expand/Collapse -->
-                                            <button type="button" @click.stop="toggleExpandModule('new', modKey)"
-                                                class="w-6 h-6 rounded-lg bg-slate-800/60 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-transform"
-                                                :class="isModuleExpanded('new', modKey) ? 'rotate-180 text-cyan-400' : ''">
+                                            <span class="px-2 py-0.5 rounded-full text-[9px] font-bold font-mono border"
+                                                :class="getGroupStats('new', grpKey).activeModules > 0
+                                                    ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
+                                                    : 'bg-slate-800 text-slate-500 border-slate-700'"
+                                                x-text="getGroupStats('new', grpKey).activeModules + '/' + getGroupStats('new', grpKey).totalModules + ' Modul'"></span>
+                                            <button type="button" @click.stop="toggleExpandGroup('new', grpKey)"
+                                                class="w-6 h-6 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-transform"
+                                                :class="isGroupExpanded('new', grpKey) ? 'rotate-180 text-cyan-400' : ''">
                                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                                             </button>
                                         </div>
                                     </div>
 
-                                    <!-- Drawer Sub-Aksi (Collapsible Children) -->
-                                    <div x-show="isModuleExpanded('new', modKey)" x-collapse
-                                        class="border-t border-slate-800/80 bg-slate-950/80 p-3 space-y-2">
-                                        
-                                        <!-- Sub-Header Quick Action -->
-                                        <div class="flex items-center justify-between text-[10px] pb-1.5 border-b border-slate-800/60 text-slate-400">
-                                            <span>Rincian Wewenang Sub-Aksi:</span>
-                                            <div class="flex items-center space-x-2">
-                                                <button type="button" @click="toggleAllActionsInModule('new', modKey, true)"
-                                                    class="text-cyan-400 hover:text-cyan-300 font-semibold hover:underline">Semua Aksi</button>
-                                                <span>•</span>
-                                                <button type="button" @click="toggleAllActionsInModule('new', modKey, false)"
-                                                    class="text-rose-400 hover:text-rose-300 font-semibold hover:underline">Hapus Semua</button>
-                                            </div>
-                                        </div>
+                                    <!-- Daftar Modul di Dalam Kelompok -->
+                                    <div x-show="isGroupExpanded('new', grpKey)" x-collapse
+                                        class="p-2.5 space-y-2 border-t border-slate-800/80 bg-slate-950/60">
+                                        <template x-for="modKey in (grpDef.modules || [])" :key="modKey">
+                                            <template x-if="availablePermissions[modKey]">
+                                                <div class="rounded-xl border transition-all overflow-hidden"
+                                                    :class="isModuleEnabled('new', modKey) ? 'bg-slate-900/80 border-slate-700 shadow-md' : 'bg-slate-950/60 border-slate-800/70 opacity-80'">
+                                                    
+                                                    <!-- Baris Header Modul Induk (Parent) -->
+                                                    <div class="p-2.5 flex items-center justify-between gap-2.5 cursor-pointer select-none"
+                                                        @click="toggleExpandModule('new', modKey)">
+                                                        <div class="flex items-center space-x-2.5 min-w-0 flex-1">
+                                                            <!-- Tri-State Checkbox Modul Induk -->
+                                                            <input type="checkbox"
+                                                                :checked="isModuleFullyChecked('new', modKey)"
+                                                                x-effect="$el.indeterminate = isModuleIndeterminate('new', modKey); $el.checked = isModuleFullyChecked('new', modKey) || (!isModuleIndeterminate('new', modKey) && isModuleEnabled('new', modKey))"
+                                                                @click.stop="toggleParentModule('new', modKey)"
+                                                                class="rounded border-slate-700 text-cyan-500 focus:ring-0 focus:ring-offset-0 bg-slate-950 w-4 h-4 cursor-pointer">
+                                                            
+                                                            <div class="min-w-0 flex-1">
+                                                                <div class="flex items-center space-x-2">
+                                                                    <span class="text-sm" x-text="availablePermissions[modKey].icon"></span>
+                                                                    <span class="font-extrabold text-xs text-white truncate" x-text="availablePermissions[modKey].label"></span>
+                                                                </div>
+                                                                <p class="text-[9px] text-slate-400 truncate mt-0.5" x-text="availablePermissions[modKey].description"></p>
+                                                            </div>
+                                                        </div>
 
-                                        <!-- Grid Sub-Aksi -->
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                                            <template x-for="(actDef, actKey) in modDef.actions" :key="actKey">
-                                                <label class="flex items-start space-x-2.5 p-2 rounded-xl border transition-all cursor-pointer select-none"
-                                                    :class="isActionChecked('new', modKey, actKey)
-                                                        ? 'bg-cyan-500/10 border-cyan-500/40 text-white'
-                                                        : 'bg-slate-900/50 border-slate-800/80 text-slate-400 hover:border-slate-700'">
-                                                    
-                                                    <input type="checkbox"
-                                                        :checked="isActionChecked('new', modKey, actKey)"
-                                                        @change="toggleSubAction('new', modKey, actKey)"
-                                                        class="mt-0.5 rounded border-slate-700 bg-slate-950 text-cyan-500 focus:ring-cyan-500 w-3.5 h-3.5 cursor-pointer">
-                                                    
-                                                    <div class="min-w-0 flex-1">
-                                                        <span class="block font-bold text-[11px] truncate" x-text="actDef.label"></span>
-                                                        <p class="text-[9px] text-slate-400 line-clamp-1 mt-0.5" x-text="actDef.desc"></p>
+                                                        <div class="flex items-center space-x-1.5 shrink-0">
+                                                            <!-- Status Summary Pill -->
+                                                            <span class="px-2 py-0.5 rounded-full text-[9px] font-bold border"
+                                                                :class="{
+                                                                    'bg-emerald-500/15 text-emerald-300 border-emerald-500/30': getModuleActionSummary('new', modKey).color === 'emerald',
+                                                                    'bg-cyan-500/15 text-cyan-300 border-cyan-500/30': getModuleActionSummary('new', modKey).color === 'cyan',
+                                                                    'bg-slate-800 text-slate-500 border-slate-700': getModuleActionSummary('new', modKey).color === 'slate'
+                                                                }"
+                                                                x-text="getModuleActionSummary('new', modKey).text"></span>
+
+                                                            <!-- Chevron Expand/Collapse -->
+                                                            <button type="button" @click.stop="toggleExpandModule('new', modKey)"
+                                                                class="w-6 h-6 rounded-lg bg-slate-800/60 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-transform"
+                                                                :class="isModuleExpanded('new', modKey) ? 'rotate-180 text-cyan-400' : ''">
+                                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                                                            </button>
+                                                        </div>
                                                     </div>
-                                                </label>
+
+                                                    <!-- Drawer Sub-Aksi (Collapsible Children) -->
+                                                    <div x-show="isModuleExpanded('new', modKey)" x-collapse
+                                                        class="border-t border-slate-800/80 bg-slate-950/80 p-3 space-y-2">
+                                                        
+                                                        <!-- Sub-Header Quick Action -->
+                                                        <div class="flex items-center justify-between text-[10px] pb-1.5 border-b border-slate-800/60 text-slate-400">
+                                                            <span>Rincian Wewenang Sub-Aksi:</span>
+                                                            <div class="flex items-center space-x-2">
+                                                                <button type="button" @click="toggleAllActionsInModule('new', modKey, true)"
+                                                                    class="text-cyan-400 hover:text-cyan-300 font-semibold hover:underline">Semua Aksi</button>
+                                                                <span>•</span>
+                                                                <button type="button" @click="toggleAllActionsInModule('new', modKey, false)"
+                                                                    class="text-rose-400 hover:text-rose-300 font-semibold hover:underline">Hapus Semua</button>
+                                                            </div>
+                                                        </div>
+
+                                                        <!-- Grid Sub-Aksi -->
+                                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                                                            <template x-for="(actDef, actKey) in availablePermissions[modKey].actions" :key="actKey">
+                                                                <label class="flex items-start space-x-2.5 p-2 rounded-xl border transition-all cursor-pointer select-none"
+                                                                    :class="isActionChecked('new', modKey, actKey)
+                                                                        ? 'bg-cyan-500/10 border-cyan-500/40 text-white'
+                                                                        : 'bg-slate-900/50 border-slate-800/80 text-slate-400 hover:border-slate-700'">
+                                                                    
+                                                                    <input type="checkbox"
+                                                                        :checked="isActionChecked('new', modKey, actKey)"
+                                                                        @change="toggleSubAction('new', modKey, actKey)"
+                                                                        class="mt-0.5 rounded border-slate-700 bg-slate-950 text-cyan-500 focus:ring-cyan-500 w-3.5 h-3.5 cursor-pointer">
+                                                                    
+                                                                    <div class="min-w-0 flex-1">
+                                                                        <span class="block font-bold text-[11px] truncate" x-text="actDef.label"></span>
+                                                                        <p class="text-[9px] text-slate-400 line-clamp-1 mt-0.5" x-text="actDef.desc"></p>
+                                                                    </div>
+                                                                </label>
+                                                            </template>
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </template>
-                                        </div>
+                                        </template>
                                     </div>
                                 </div>
                             </template>

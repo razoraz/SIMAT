@@ -34,9 +34,10 @@ class UserController extends Controller
         // Ambil daftar seluruh unit dari tabel units untuk dropdown penugasan
         $units = Unit::active()->orderBy('nama')->get(['id', 'nama', 'tipe', 'kepala', 'nip']);
         $availablePermissions = User::AVAILABLE_PERMISSIONS;
+        $adminModuleGroups = User::ADMIN_MODULE_GROUPS;
         $rolePresets = User::ROLE_PRESETS;
 
-        return view('pages.master.users.index', compact('users', 'units', 'currentUser', 'availablePermissions', 'rolePresets'));
+        return view('pages.master.users.index', compact('users', 'units', 'currentUser', 'availablePermissions', 'adminModuleGroups', 'rolePresets'));
     }
 
     /**

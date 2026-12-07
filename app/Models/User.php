@@ -570,26 +570,70 @@ class User extends Authenticatable
     ];
 
     /**
-     * Template Preset Cepat untuk Kemudahan Master Admin (1-Klik)
+     * Pengelompokan Modul Admin Berdasarkan Bidang Penugasan RSUD
+     */
+    public const ADMIN_MODULE_GROUPS = [
+        'admin_ruang' => [
+            'label'       => 'Admin Ruang & Distribusi',
+            'icon'        => '🏥',
+            'badge'       => 'Operasional Ruang',
+            'color'       => 'emerald',
+            'description' => 'Penyaluran unit, mutasi internal antar ruangan, belanja barang operasional, & KIR ruangan.',
+            'modules'     => ['belanja_barang', 'distribusi', 'mutasi_internal', 'unit'],
+        ],
+        'admin_luar' => [
+            'label'       => 'Admin Bagian Luar & Pihak Ketiga',
+            'icon'        => '🌐',
+            'badge'       => 'Eksternal & Mitra',
+            'color'       => 'cyan',
+            'description' => 'Mutasi aset antar-OPD luar, pengelolaan hibah masuk/keluar, & kemitraan pihak ketiga.',
+            'modules'     => ['mutasi_eksternal', 'hibah', 'kemitraan'],
+        ],
+        'admin_pembukuan' => [
+            'label'       => 'Admin ASTAP, Reklas & Pembukuan',
+            'icon'        => '🏛️',
+            'badge'       => 'Induk & Legal BMD',
+            'color'       => 'indigo',
+            'description' => 'Buku induk ASTAP KIB A–F & ATB, reklasifikasi PMDN 108, arsip BAST, & audit/laporan RMB.',
+            'modules'     => ['astap', 'reklas', 'bast', 'audit_laporan'],
+        ],
+        'admin_sistem' => [
+            'label'       => 'Admin Sistem & Master Data',
+            'icon'        => '⚙️',
+            'badge'       => 'Referensi & Kontrol',
+            'color'       => 'amber',
+            'description' => 'Referensi Master SIPD 108/Rekening, Manajemen Pengguna, & Pusat Pemulihan Data (Recycle Bin).',
+            'modules'     => ['master_data', 'users', 'recycle_bin'],
+        ],
+    ];
+
+    /**
+     * Template Preset Cepat untuk Kemudahan Master Admin (1-Klik / Dropdown)
      */
     public const ROLE_PRESETS = [
-        'full_admin' => [
-            'title' => 'Admin Operasional Penuh',
-            'icon' => '🛡️',
+        'admin_ruang' => [
+            'title' => 'Admin Ruang & Distribusi',
+            'icon' => '🏥',
+            'color' => 'emerald',
+            'description' => 'Kelola Belanja Barang, Distribusi Unit, Mutasi Internal antar ruang RSUD, & KIR Ruangan.',
+        ],
+        'admin_luar' => [
+            'title' => 'Admin Bagian Luar (Kemitraan & Eksternal)',
+            'icon' => '🌐',
             'color' => 'cyan',
-            'description' => 'Wewenang mutlak seluruh modul dan seluruh sub-aksi operasional pusat.',
+            'description' => 'Kelola Mutasi Eksternal Antar-OPD, Hibah Masuk/Keluar, Kemitraan Pihak Ketiga, & Cetak BAST.',
+        ],
+        'keuangan_legal' => [
+            'title' => 'Admin ASTAP, Reklas & Pembukuan',
+            'icon' => '🏛️',
+            'color' => 'blue',
+            'description' => 'Fokus Buku Induk ASTAP, Reklasifikasi 108, BAST & TTE BSrE, serta Laporan Audit BMD.',
         ],
         'inventaris' => [
             'title' => 'Pengelola Inventaris & Sarpras',
             'icon' => '📦',
             'color' => 'emerald',
             'description' => 'Fokus inventarisasi harian (ASTAP, Distribusi, Unit) tanpa hak hapus atau tanda tangan legal.',
-        ],
-        'keuangan_legal' => [
-            'title' => 'Admin BAST & Mutasi Legal',
-            'icon' => '📜',
-            'color' => 'blue',
-            'description' => 'Fokus penyusunan dokumen BAST, Mutasi Antar-OPD, Reklasifikasi, Hibah, dan TTE.',
         ],
         'data_entry' => [
             'title' => 'Staf Input & Data Entry',
@@ -602,6 +646,12 @@ class User extends Authenticatable
             'icon' => '🔍',
             'color' => 'purple',
             'description' => 'Hanya melihat seluruh katalog inventaris dan mengunduh laporan rekap tanpa izin modifikasi.',
+        ],
+        'full_admin' => [
+            'title' => 'Admin Operasional Penuh',
+            'icon' => '🛡️',
+            'color' => 'cyan',
+            'description' => 'Wewenang mutlak seluruh modul dan seluruh sub-aksi operasional pusat.',
         ],
     ];
 
@@ -623,6 +673,46 @@ class User extends Authenticatable
             }
 
             switch ($presetKey) {
+                case 'admin_ruang':
+                    $isAllowed = in_array($modKey, ['belanja_barang', 'distribusi', 'mutasi_internal', 'unit', 'bast']);
+                    $actions = [];
+                    if ($modKey === 'belanja_barang') {
+                        $actions = array_values(array_intersect($allActions, ['view', 'create', 'edit', 'cetak']));
+                    } elseif ($modKey === 'distribusi') {
+                        $actions = array_values(array_intersect($allActions, ['view', 'create', 'edit', 'konfirmasi', 'cetak']));
+                    } elseif ($modKey === 'mutasi_internal') {
+                        $actions = array_values(array_intersect($allActions, ['view', 'create', 'edit', 'approve', 'cetak']));
+                    } elseif ($modKey === 'unit') {
+                        $actions = array_values(array_intersect($allActions, ['view', 'edit', 'kir']));
+                    } elseif ($modKey === 'bast') {
+                        $actions = array_values(array_intersect($allActions, ['view', 'cetak']));
+                    }
+                    $result[$modKey] = [
+                        'enabled' => $isAllowed && count($actions) > 0,
+                        'actions' => $actions,
+                    ];
+                    break;
+
+                case 'admin_luar':
+                    $isAllowed = in_array($modKey, ['mutasi_eksternal', 'hibah', 'kemitraan', 'bast', 'astap']);
+                    $actions = [];
+                    if ($modKey === 'mutasi_eksternal') {
+                        $actions = array_values(array_intersect($allActions, ['view', 'create', 'edit', 'approve', 'cetak']));
+                    } elseif ($modKey === 'hibah') {
+                        $actions = array_values(array_intersect($allActions, ['view', 'create', 'cetak']));
+                    } elseif ($modKey === 'kemitraan') {
+                        $actions = array_values(array_intersect($allActions, ['view', 'create']));
+                    } elseif ($modKey === 'bast') {
+                        $actions = array_values(array_intersect($allActions, ['view', 'create', 'cetak']));
+                    } elseif ($modKey === 'astap') {
+                        $actions = array_values(array_intersect($allActions, ['view', 'export']));
+                    }
+                    $result[$modKey] = [
+                        'enabled' => $isAllowed && count($actions) > 0,
+                        'actions' => $actions,
+                    ];
+                    break;
+
                 case 'full_admin':
                     $result[$modKey] = [
                         'enabled' => true,
