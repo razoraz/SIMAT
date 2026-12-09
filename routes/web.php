@@ -1074,9 +1074,10 @@ Route::middleware('auth')->group(function () {
                 // Handle Berkas Dokumen BAST / PKS Kerja Sama (Bisa diunggah baru atau otomatis mewarisi dokumen BAST awal)
                 $dokumenPath = null;
                 if ($request->hasFile('dokumen_file')) {
-                    $file = $request->file('dokumen_file');
-                    $filename = 'BAST_KEMITRAAN_' . time() . '_' . \Illuminate\Support\Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $file->getClientOriginalExtension();
-                    $dokumenPath = $file->storeAs('dokumen_kemitraan', $filename, 'public');
+                    $dokumenPath = \App\Services\DocumentStorageService::storeUploadedFile(
+                        $request->file('dokumen_file'),
+                        'dokumen_kemitraan'
+                    );
                 } else {
                     // Otomatis mewarisi dokumen BAST dari objek tanah BMD yang disewa / dikerjasamakan
                     if (!empty($data['objek_astap_id'])) {
@@ -1623,15 +1624,11 @@ Route::middleware('auth')->group(function () {
                     return response()->json(['success' => false, 'message' => 'Aset atau data kemitraan tidak ditemukan.'], 404);
                 }
 
-                // Hapus berkas lama jika ada
                 $oldPath = $kemitraan?->dokumen_path ?: ($astap?->spesifikasi_json['dokumen_path'] ?? null);
-                if ($oldPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($oldPath)) {
-                    \Illuminate\Support\Facades\Storage::disk('public')->delete($oldPath);
-                }
 
                 $file = $request->file('dokumen_file');
-                $filename = 'BAST_KEMITRAAN_' . time() . '_' . \Illuminate\Support\Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $file->getClientOriginalExtension();
-                $newPath = $file->storeAs('dokumen_kemitraan', $filename, 'public');
+                $newPath = \App\Services\DocumentStorageService::storeUploadedFile($file, 'dokumen_kemitraan');
+                $filename = basename($newPath);
 
                 if ($kemitraan) {
                     $kemitraan->update(['dokumen_path' => $newPath]);
@@ -1641,6 +1638,10 @@ Route::middleware('auth')->group(function () {
                     $spec = is_array($astap->spesifikasi_json) ? $astap->spesifikasi_json : (json_decode($astap->spesifikasi_json ?? '[]', true) ?: []);
                     $spec['dokumen_path'] = $newPath;
                     $astap->update(['spesifikasi_json' => $spec]);
+                }
+
+                if ($oldPath && $oldPath !== $newPath) {
+                    \App\Services\DocumentStorageService::deleteIfUnreferenced($oldPath);
                 }
 
                 return response()->json([
@@ -1669,9 +1670,6 @@ Route::middleware('auth')->group(function () {
                 }
 
                 $oldPath = $kemitraan?->dokumen_path ?: ($astap?->spesifikasi_json['dokumen_path'] ?? null);
-                if ($oldPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($oldPath)) {
-                    \Illuminate\Support\Facades\Storage::disk('public')->delete($oldPath);
-                }
 
                 if ($kemitraan) {
                     $kemitraan->update(['dokumen_path' => null]);
@@ -1681,6 +1679,10 @@ Route::middleware('auth')->group(function () {
                     $spec = is_array($astap->spesifikasi_json) ? $astap->spesifikasi_json : (json_decode($astap->spesifikasi_json ?? '[]', true) ?: []);
                     unset($spec['dokumen_path']);
                     $astap->update(['spesifikasi_json' => $spec]);
+                }
+
+                if ($oldPath) {
+                    \App\Services\DocumentStorageService::deleteIfUnreferenced($oldPath);
                 }
 
                 return response()->json([
@@ -2158,12 +2160,13 @@ Route::middleware('auth')->group(function () {
                     $resolvedAlamat = null;
                 }
 
-                // Handle Upload Berkas Dokumen BAST / PKS Kerja Sama (jika ada file baru)
+                // Handle Upload Berkas Dokumen BAST / PKS Kerja Sama (jika ada file baru, dengan deduplikasi hash SHA-256)
                 $dokumenPath = $astap->kemitraan?->dokumen_path ?? ($astap->spesifikasi_json['dokumen_path'] ?? null);
                 if ($request->hasFile('dokumen_file')) {
-                    $file = $request->file('dokumen_file');
-                    $filename = 'BAST_KEMITRAAN_' . time() . '_' . \Illuminate\Support\Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $file->getClientOriginalExtension();
-                    $dokumenPath = $file->storeAs('dokumen_kemitraan', $filename, 'public');
+                    $dokumenPath = \App\Services\DocumentStorageService::storeUploadedFile(
+                        $request->file('dokumen_file'),
+                        'dokumen_kemitraan'
+                    );
                 }
                 $resolvedObjekNibar = $data['objek_nibar'] ?? null;
                 if (empty($resolvedObjekNibar) && !empty($data['objek_register_id'])) {

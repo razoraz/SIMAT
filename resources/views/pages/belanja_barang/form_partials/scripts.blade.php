@@ -226,20 +226,32 @@
             },
 
             // File Handlers
-            handleFileChange(event, type) {
+            async handleFileChange(event, type) {
                 const file = event.target.files[0];
                 if (!file) return;
 
-                if (file.size > 5 * 1024 * 1024) {
+                let finalFile = file;
+                if (typeof window.prepareUploadDocument === 'function') {
+                    const res = await window.prepareUploadDocument(file, {
+                        inputEl: event.target,
+                        maxBytesAfter: 5 * 1024 * 1024,
+                        onToast: (msg, t) => {
+                            if (t === 'error') alert('⚠️ ' + msg);
+                            else if (typeof window.showSimatToast === 'function') window.showSimatToast(msg, t);
+                        },
+                    });
+                    if (!res.ok) return;
+                    finalFile = res.file;
+                } else if (file.size > 5 * 1024 * 1024) {
                     alert('⚠️ Ukuran file melebihi batas maksimal 5MB. Silakan pilih file yang lebih kecil.');
                     event.target.value = '';
                     return;
                 }
 
                 if (type === 'faktur') {
-                    this.fileFaktur = file;
+                    this.fileFaktur = finalFile;
                 } else if (type === 'kuitansi') {
-                    this.fileKuitansi = file;
+                    this.fileKuitansi = finalFile;
                 }
             },
 

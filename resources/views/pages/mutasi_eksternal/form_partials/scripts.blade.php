@@ -1326,18 +1326,28 @@
             },
 
             // File selection
-            handleFileSelect(event) {
+            async handleFileSelect(event) {
                 const file = event.target.files[0];
-                if (file) {
-                    if (file.size > 10 * 1024 * 1024) {
-                        this.showToast('File Terlalu Besar', 'Ukuran dokumen maksimal adalah 10 MB.', 'error');
-                        event.target.value = '';
-                        return;
-                    }
-                    this.selectedFile = file;
-                    this.formData.hapus_dokumen = false;
-                    this.showToast('Berkas Terpilih', `Berkas "${file.name}" siap diunggah.`, 'info');
+                if (!file) return;
+
+                let finalFile = file;
+                if (typeof window.prepareUploadDocument === 'function') {
+                    const prep = await window.prepareUploadDocument(file, {
+                        inputEl: event.target,
+                        maxBytesAfter: 10 * 1024 * 1024,
+                        onToast: (msg, t) => this.showToast(t === 'error' ? 'File Terlalu Besar' : 'Optimasi Berkas', msg, t),
+                    });
+                    if (!prep.ok) return;
+                    finalFile = prep.file;
+                } else if (file.size > 10 * 1024 * 1024) {
+                    this.showToast('File Terlalu Besar', 'Ukuran dokumen maksimal adalah 10 MB.', 'error');
+                    event.target.value = '';
+                    return;
                 }
+
+                this.selectedFile = finalFile;
+                this.formData.hapus_dokumen = false;
+                this.showToast('Berkas Terpilih', `Berkas "${finalFile.name}" (${window.formatFileSizeSimat ? window.formatFileSizeSimat(finalFile.size) : (finalFile.size / 1024).toFixed(0) + ' KB'}) siap diunggah.`, 'info');
             },
 
             // Hapus dokumen lampiran tersimpan pada mode edit

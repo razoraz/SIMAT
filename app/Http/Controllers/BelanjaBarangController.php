@@ -316,17 +316,17 @@ class BelanjaBarangController extends Controller
 
         $dokumenFakturPath = null;
         if ($request->hasFile('dokumen_faktur') && $request->file('dokumen_faktur')->isValid()) {
-            $dokumenFakturPath = $request->file('dokumen_faktur')->store(
-                'belanja_barang/' . $tahun . '/faktur',
-                'public'
+            $dokumenFakturPath = \App\Services\DocumentStorageService::storeUploadedFile(
+                $request->file('dokumen_faktur'),
+                'belanja_barang/' . $tahun . '/faktur'
             );
         }
 
         $dokumenKuitansiPath = null;
         if ($request->hasFile('dokumen_kuitansi') && $request->file('dokumen_kuitansi')->isValid()) {
-            $dokumenKuitansiPath = $request->file('dokumen_kuitansi')->store(
-                'belanja_barang/' . $tahun . '/kuitansi',
-                'public'
+            $dokumenKuitansiPath = \App\Services\DocumentStorageService::storeUploadedFile(
+                $request->file('dokumen_kuitansi'),
+                'belanja_barang/' . $tahun . '/kuitansi'
             );
         }
 
@@ -954,7 +954,10 @@ class BelanjaBarangController extends Controller
         $tahun = $rawTgl ? (int) date('Y', strtotime($rawTgl)) : (int) date('Y');
 
         $oldPath = $belanja->{$column};
-        $newPath = $request->file('file')->store("belanja_barang/{$tahun}/{$jenis}", 'public');
+        $newPath = \App\Services\DocumentStorageService::storeUploadedFile(
+            $request->file('file'),
+            "belanja_barang/{$tahun}/{$jenis}"
+        );
 
         DB::transaction(function () use ($belanja, $column, $newPath) {
             $belanja->update([$column => $newPath]);
@@ -971,8 +974,8 @@ class BelanjaBarangController extends Controller
             }
         });
 
-        if (!empty($oldPath) && $oldPath !== $newPath && Storage::disk('public')->exists($oldPath)) {
-            Storage::disk('public')->delete($oldPath);
+        if (!empty($oldPath) && $oldPath !== $newPath) {
+            \App\Services\DocumentStorageService::deleteIfUnreferenced($oldPath);
         }
 
         $label = $jenis === 'faktur' ? 'Faktur / Nota Toko' : 'Kuitansi / Bukti Gudang';

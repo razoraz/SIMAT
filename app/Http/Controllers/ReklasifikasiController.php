@@ -1388,12 +1388,13 @@ class ReklasifikasiController extends Controller
                     ], 422);
                 }
 
-                // Handle berkas lampiran LHP / BA jika diunggah
+                // Handle berkas lampiran LHP / BA jika diunggah (dengan deduplikasi hash SHA-256)
                 $dokumenLampiranPath = null;
                 if ($request->hasFile('dokumen_file')) {
-                    $docFile = $request->file('dokumen_file');
-                    $docFilename = 'KOREKSI_' . time() . '_' . preg_replace('/[^A-Za-z0-9_\-\.]/', '_', $docFile->getClientOriginalName());
-                    $dokumenLampiranPath = $docFile->storeAs('dokumen_reklasifikasi', $docFilename, 'public');
+                    $dokumenLampiranPath = \App\Services\DocumentStorageService::storeUploadedFile(
+                        $request->file('dokumen_file'),
+                        'dokumen_reklasifikasi'
+                    );
                 }
 
                 // Nilai anggaran hanya berlaku untuk Belanja Modal APBD/BLUD (bukan Hibah/Kemitraan)
@@ -2540,13 +2541,13 @@ class ReklasifikasiController extends Controller
             $asalKibFinal = $validated['asal_kib'] ?? ($asalKibAset ?? null);
             $tujuanKibFinal = $validated['tujuan_kib'] ?? null;
 
-            // Upload berkas lampiran jika diunggah dan belum diproses sebelumnya
+            // Upload berkas lampiran jika diunggah dan belum diproses sebelumnya (dengan deduplikasi hash SHA-256)
             if (empty($dokumenLampiranPath) && $request->hasFile('dokumen_file')) {
-                $docFile = $request->file('dokumen_file');
-                $prefix = ($validated['jenis_reklas'] === 'MUTASI_EKSTERNAL') ? 'BAST_KELUAR_' : 'REKLAS_';
                 $subFolder = ($validated['jenis_reklas'] === 'MUTASI_EKSTERNAL') ? 'dokumen_mutasi_eksternal' : 'dokumen_reklasifikasi';
-                $docFilename = $prefix . time() . '_' . preg_replace('/[^A-Za-z0-9_\-\.]/', '_', $docFile->getClientOriginalName());
-                $dokumenLampiranPath = $docFile->storeAs($subFolder, $docFilename, 'public');
+                $dokumenLampiranPath = \App\Services\DocumentStorageService::storeUploadedFile(
+                    $request->file('dokumen_file'),
+                    $subFolder
+                );
             }
 
             // Resolusi otomatis ID Baris Asal jika belum disertakan
@@ -3071,12 +3072,13 @@ class ReklasifikasiController extends Controller
                 $alamatInstansi = $request->input('alamat_instansi') ?: '';
                 $nomorSk = $request->input('nomor_sk_dasar') ?: $nomorBast;
 
-                // Handle berkas lampiran BAST fisik jika diunggah
+                // Handle berkas lampiran BAST fisik jika diunggah (dengan deduplikasi hash SHA-256)
                 $dokumenLampiranPath = null;
                 if ($request->hasFile('dokumen_file')) {
-                    $docFile = $request->file('dokumen_file');
-                    $docFilename = 'BAST_KELUAR_' . time() . '_' . preg_replace('/[^A-Za-z0-9_\-\.]/', '_', $docFile->getClientOriginalName());
-                    $dokumenLampiranPath = $docFile->storeAs('dokumen_mutasi_eksternal', $docFilename, 'public');
+                    $dokumenLampiranPath = \App\Services\DocumentStorageService::storeUploadedFile(
+                        $request->file('dokumen_file'),
+                        'dokumen_mutasi_eksternal'
+                    );
                 }
 
                 // Ambil register yang dipilih

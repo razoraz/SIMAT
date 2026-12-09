@@ -279,12 +279,12 @@ class HibahController extends Controller
         $kondisiItem    = $data['kondisi'] ?? 'Baik';
         $isExtracom     = filter_var($request->input('is_extracomtable', false), FILTER_VALIDATE_BOOLEAN);
 
-        // Upload file dokumen BAST jika ada
+        // Upload file dokumen BAST jika ada (dengan deduplikasi hash SHA-256)
         $dokumenBastPath = null;
         if ($request->hasFile('dokumen_bast') && $request->file('dokumen_bast')->isValid()) {
-            $dokumenBastPath = $request->file('dokumen_bast')->store(
-                'hibah/bast/' . $tahun,
-                'public'
+            $dokumenBastPath = \App\Services\DocumentStorageService::storeUploadedFile(
+                $request->file('dokumen_bast'),
+                'hibah/bast/' . $tahun
             );
         }
 
@@ -684,12 +684,13 @@ class HibahController extends Controller
             'dokumen_bast'       => 'nullable|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:10240',
         ]);
 
-        // Tangani file upload jika diunggah ulang atau dihapus
+        // Tangani file upload jika diunggah ulang atau dihapus (dengan deduplikasi hash SHA-256)
         $dokumenPath = $astap->spesifikasi_json['dokumen_path'] ?? ($astap->spesifikasi_json['dokumen_bast_path'] ?? null);
         if ($request->hasFile('dokumen_bast') && $request->file('dokumen_bast')->isValid()) {
-            $file = $request->file('dokumen_bast');
-            $filename = 'BAST_HIBAH_' . time() . '_' . \Illuminate\Support\Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $file->getClientOriginalExtension();
-            $dokumenPath = $file->storeAs('dokumen_hibah', $filename, 'public');
+            $dokumenPath = \App\Services\DocumentStorageService::storeUploadedFile(
+                $request->file('dokumen_bast'),
+                'dokumen_hibah'
+            );
         } elseif ($request->boolean('remove_dokumen_bast')) {
             $dokumenPath = null;
         }

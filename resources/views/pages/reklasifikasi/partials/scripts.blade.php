@@ -876,20 +876,37 @@
                 this.rememberCustomPejabat(p.nama, p.nip, p.jabatan);
             },
 
-            handleDokumenFile(event) {
+            async handleDokumenFile(event) {
                 const file = event.target.files ? event.target.files[0] : null;
                 if (!file) {
                     this.selectedDokumenFile = null;
                     return;
                 }
-                if (file.size > 10 * 1024 * 1024) {
-                    if (typeof window.showSimatToast === 'function') window.showSimatToast('Ukuran berkas lampiran BAST melebihi batas 10 MB!', 'error');
-                    else alert('Ukuran berkas lampiran BAST melebihi batas 10 MB!');
-                    event.target.value = '';
-                    this.selectedDokumenFile = null;
-                    return;
+
+                if (typeof window.prepareUploadDocument === 'function') {
+                    const prep = await window.prepareUploadDocument(file, {
+                        inputEl: event.target,
+                        maxBytesAfter: 10 * 1024 * 1024,
+                        onToast: (msg, t) => {
+                            if (typeof window.showSimatToast === 'function') window.showSimatToast(msg, t);
+                            else if (t === 'error') alert(msg);
+                        },
+                    });
+                    if (!prep.ok) {
+                        this.selectedDokumenFile = null;
+                        return;
+                    }
+                    this.selectedDokumenFile = prep.file;
+                } else {
+                    if (file.size > 10 * 1024 * 1024) {
+                        if (typeof window.showSimatToast === 'function') window.showSimatToast('Ukuran berkas lampiran BAST melebihi batas 10 MB!', 'error');
+                        else alert('Ukuran berkas lampiran BAST melebihi batas 10 MB!');
+                        event.target.value = '';
+                        this.selectedDokumenFile = null;
+                        return;
+                    }
+                    this.selectedDokumenFile = file;
                 }
-                this.selectedDokumenFile = file;
             },
 
             clearDokumenFile() {

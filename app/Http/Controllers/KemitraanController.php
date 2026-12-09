@@ -488,9 +488,10 @@ class KemitraanController extends Controller
         return DB::transaction(function () use ($request, $validated, $kemitraan) {
             $berkasPath = $kemitraan->berkas_ba_terminasi;
             if ($request->hasFile('berkas_ba_terminasi')) {
-                $file = $request->file('berkas_ba_terminasi');
-                $filename = 'BA_PENGEMBALIAN_' . $kemitraan->id . '_' . time() . '.' . $file->getClientOriginalExtension();
-                $berkasPath = $file->storeAs('kemitraan/ba_terminasi', $filename, 'public');
+                $berkasPath = \App\Services\DocumentStorageService::storeUploadedFile(
+                    $request->file('berkas_ba_terminasi'),
+                    'kemitraan/ba_terminasi'
+                );
             }
 
             $tglTerminasi = $validated['tanggal_terminasi'];
@@ -594,9 +595,10 @@ class KemitraanController extends Controller
         return DB::transaction(function () use ($request, $validated, $kemitraan) {
             $berkasPath = $kemitraan->berkas_ba_terminasi;
             if ($request->hasFile('berkas_ba_terminasi')) {
-                $file = $request->file('berkas_ba_terminasi');
-                $filename = 'BA_SERAH_TERIMA_RSUD_' . $kemitraan->id . '_' . time() . '.' . $file->getClientOriginalExtension();
-                $berkasPath = $file->storeAs('kemitraan/ba_terminasi', $filename, 'public');
+                $berkasPath = \App\Services\DocumentStorageService::storeUploadedFile(
+                    $request->file('berkas_ba_terminasi'),
+                    'kemitraan/ba_terminasi'
+                );
             }
 
             $tglTerminasi = $validated['tanggal_terminasi'];
@@ -719,10 +721,7 @@ class KemitraanController extends Controller
                 }
             }
 
-            // Hapus file berkas BA terminasi jika ada di storage
-            if ($kemitraan->berkas_ba_terminasi && Storage::disk('public')->exists($kemitraan->berkas_ba_terminasi)) {
-                Storage::disk('public')->delete($kemitraan->berkas_ba_terminasi);
-            }
+            $oldTerminasiBerkas = $kemitraan->berkas_ba_terminasi;
 
             $kemitraan->update([
                 'status_konsesi'         => $statusSemula,
@@ -739,6 +738,10 @@ class KemitraanController extends Controller
                 'catatan_terminasi'      => null,
                 'is_transferred_to_rsud' => false,
             ]);
+
+            if (!empty($oldTerminasiBerkas)) {
+                \App\Services\DocumentStorageService::deleteIfUnreferenced($oldTerminasiBerkas);
+            }
 
             // Sinkronisasi status register fisik aset
             if ($kemitraan->astap_id) {
@@ -1052,12 +1055,13 @@ class KemitraanController extends Controller
             $user = Auth::user();
             $userName = $user ? ($user->name . ' (' . ucfirst($user->role ?? 'user') . ')') : 'Administrator';
 
-            // Upload berkas jika ada
+            // Upload berkas jika ada (dengan deduplikasi hash SHA-256)
             $uploadedPath = $kemitraan->dokumen_adendum_path;
             if ($request->hasFile('berkas_adendum')) {
-                $file = $request->file('berkas_adendum');
-                $filename = 'adendum_' . $kemitraan->id . '_' . time() . '.' . $file->getClientOriginalExtension();
-                $uploadedPath = $file->storeAs('kemitraan/adendum', $filename, 'public');
+                $uploadedPath = \App\Services\DocumentStorageService::storeUploadedFile(
+                    $request->file('berkas_adendum'),
+                    'kemitraan/adendum'
+                );
             }
 
             // Parsing nilai baru jika ada

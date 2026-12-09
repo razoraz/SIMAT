@@ -796,9 +796,10 @@ class MutasiEksternalController extends Controller
 
         $dokumenPath = null;
         if ($request->hasFile('dokumen_file')) {
-            $file = $request->file('dokumen_file');
-            $filename = 'BAST_' . time() . '_' . preg_replace('/[^A-Za-z0-9_\-\.]/', '_', $file->getClientOriginalName());
-            $dokumenPath = $file->storeAs('dokumen_mutasi_eksternal', $filename, 'public');
+            $dokumenPath = \App\Services\DocumentStorageService::storeUploadedFile(
+                $request->file('dokumen_file'),
+                'dokumen_mutasi_eksternal'
+            );
         }
 
         $totalRealisasi = (float) $data['total_realisasi'];
@@ -1226,16 +1227,26 @@ class MutasiEksternalController extends Controller
 
         $dokumenPath = $item->mutasiEksternal?->dokumen_lampiran;
         if ($request->hasFile('dokumen_file')) {
-            $file = $request->file('dokumen_file');
-            $filename = 'BAST_' . time() . '_' . preg_replace('/[^A-Za-z0-9_\-\.]/', '_', $file->getClientOriginalName());
-            $newPath = $file->storeAs('dokumen_mutasi_eksternal', $filename, 'public');
-            if ($dokumenPath && Storage::disk('public')->exists($dokumenPath)) {
-                Storage::disk('public')->delete($dokumenPath);
+            $oldDokumenPath = $dokumenPath;
+            $newPath = \App\Services\DocumentStorageService::storeUploadedFile(
+                $request->file('dokumen_file'),
+                'dokumen_mutasi_eksternal'
+            );
+            if ($oldDokumenPath && $oldDokumenPath !== $newPath) {
+                \App\Services\DocumentStorageService::deleteIfUnreferenced(
+                    $oldDokumenPath,
+                    'mutasi_eksternals',
+                    $item->mutasiEksternal?->id
+                );
             }
             $dokumenPath = $newPath;
         } elseif ($request->boolean('hapus_dokumen')) {
-            if ($dokumenPath && Storage::disk('public')->exists($dokumenPath)) {
-                Storage::disk('public')->delete($dokumenPath);
+            if ($dokumenPath) {
+                \App\Services\DocumentStorageService::deleteIfUnreferenced(
+                    $dokumenPath,
+                    'mutasi_eksternals',
+                    $item->mutasiEksternal?->id
+                );
             }
             $dokumenPath = null;
         }

@@ -1371,23 +1371,36 @@
                 const file = event.target.files && event.target.files[0];
                 if (!file) return;
 
-                if (file.size > 10 * 1024 * 1024) {
-                    this.showToast('Gagal Mengunggah', 'Ukuran berkas melebihi batas maksimal 10 MB.', 'danger');
-                    event.target.value = '';
+                const astapId = this.selectedAstapDetail?.id;
+                if (!astapId) {
+                    this.showToast('ID aset tidak ditemukan.', 'error');
                     return;
                 }
 
-                const astapId = this.selectedAstapDetail?.id;
-                if (!astapId) {
-                    this.showToast('Error', 'ID aset tidak ditemukan.', 'danger');
+                this.isUploadingDokumen = true;
+                let uploadFile = file;
+                if (typeof window.prepareUploadDocument === 'function') {
+                    const prep = await window.prepareUploadDocument(file, {
+                        inputEl: event.target,
+                        maxBytesAfter: 10 * 1024 * 1024,
+                        onToast: (msg, t) => this.showToast(msg, t === 'danger' ? 'error' : t),
+                    });
+                    if (!prep.ok) {
+                        this.isUploadingDokumen = false;
+                        return;
+                    }
+                    uploadFile = prep.file;
+                } else if (file.size > 10 * 1024 * 1024) {
+                    this.showToast('Ukuran berkas melebihi batas maksimal 10 MB.', 'error');
+                    event.target.value = '';
+                    this.isUploadingDokumen = false;
                     return;
                 }
 
                 const formData = new FormData();
-                formData.append('dokumen_file', file);
+                formData.append('dokumen_file', uploadFile);
                 formData.append('_token', '{{ csrf_token() }}');
 
-                this.isUploadingDokumen = true;
                 try {
                     const res = await fetch(`/astap/kemitraan/${astapId}/upload-dokumen`, {
                         method: 'POST',
@@ -2526,11 +2539,26 @@
                 this.extendForm.nilai_aset_baru = Number(val).toLocaleString('id-ID');
             },
 
-            handleExtendFileChange(event) {
-                if (event.target && event.target.files && event.target.files[0]) {
-                    this.extendForm.berkas_adendum = event.target.files[0];
-                } else {
+            async handleExtendFileChange(event) {
+                const file = event?.target?.files?.[0];
+                if (!file) {
                     this.extendForm.berkas_adendum = null;
+                    return;
+                }
+
+                if (typeof window.prepareUploadDocument === 'function') {
+                    const prep = await window.prepareUploadDocument(file, {
+                        inputEl: event.target,
+                        maxBytesAfter: 10 * 1024 * 1024,
+                        onToast: (msg, t) => this.showToast(msg, t),
+                    });
+                    if (!prep.ok) {
+                        this.extendForm.berkas_adendum = null;
+                        return;
+                    }
+                    this.extendForm.berkas_adendum = prep.file;
+                } else {
+                    this.extendForm.berkas_adendum = file;
                 }
             },
 
@@ -4658,9 +4686,22 @@
                 this.removeTerminasiFile();
             },
 
-            handleTerminasiFileChange(e) {
+            async handleTerminasiFileChange(e) {
                 const file = e.target.files ? e.target.files[0] : null;
-                if (file) {
+                if (!file) return;
+
+                if (typeof window.prepareUploadDocument === 'function') {
+                    const prep = await window.prepareUploadDocument(file, {
+                        inputEl: e.target,
+                        maxBytesAfter: 10 * 1024 * 1024,
+                        onToast: (msg, t) => this.showToast(msg, t),
+                    });
+                    if (!prep.ok) {
+                        this.terminasiForm.berkas_ba_terminasi = null;
+                        return;
+                    }
+                    this.terminasiForm.berkas_ba_terminasi = prep.file;
+                } else {
                     if (file.size > 10 * 1024 * 1024) {
                         this.showToast('Ukuran file maksimal 10MB.', 'warning');
                         return;

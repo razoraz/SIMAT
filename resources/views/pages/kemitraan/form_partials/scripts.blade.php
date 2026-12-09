@@ -83,10 +83,23 @@
             selectedFilePreview: null,
             isImageFile: false,
 
-            handleFileSelect(event) {
+            async handleFileSelect(event) {
                 const file = event.target.files && event.target.files[0];
                 if (!file) return;
-                if (file.size > 10 * 1024 * 1024) {
+
+                let finalFile = file;
+                if (typeof window.prepareUploadDocument === 'function') {
+                    const prep = await window.prepareUploadDocument(file, {
+                        inputEl: event.target,
+                        maxBytesAfter: 10 * 1024 * 1024,
+                        onToast: (msg, t) => {
+                            if (t === 'error') this.setStepError(1, msg);
+                            this.showToast(t === 'error' ? 'Gagal Memilih Berkas' : 'Optimasi Berkas', msg, t === 'error' ? 'danger' : t);
+                        },
+                    });
+                    if (!prep.ok) return;
+                    finalFile = prep.file;
+                } else if (file.size > 10 * 1024 * 1024) {
                     this.setStepError(1, 'Ukuran berkas melebihi batas maksimal 10 MB.');
                     this.showToast('Gagal Memilih Berkas', 'Ukuran berkas tidak boleh melebihi 10 MB.', 'danger');
                     event.target.value = '';
@@ -97,12 +110,12 @@
                     URL.revokeObjectURL(this.selectedFilePreview);
                 }
 
-                this.selectedFile = file;
-                const ext = file.name.split('.').pop().toLowerCase();
+                this.selectedFile = finalFile;
+                const ext = finalFile.name.split('.').pop().toLowerCase();
                 this.isImageFile = ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext);
 
                 if (this.isImageFile) {
-                    this.selectedFilePreview = URL.createObjectURL(file);
+                    this.selectedFilePreview = URL.createObjectURL(finalFile);
                 } else {
                     this.selectedFilePreview = null;
                 }

@@ -189,17 +189,31 @@
                 this.stepErrors[step] = null;
             },
 
-            handleFileSelect(event) {
+            async handleFileSelect(event) {
                 const file = event.target.files[0];
                 if (!file) return;
                 const maxMb = 10;
-                if (file.size > maxMb * 1024 * 1024) {
+
+                let finalFile = file;
+                if (typeof window.prepareUploadDocument === 'function') {
+                    const prep = await window.prepareUploadDocument(file, {
+                        inputEl: event.target,
+                        maxBytesAfter: maxMb * 1024 * 1024,
+                        onToast: (msg, t) => this.showToast(t === 'error' ? '❌ File Terlalu Besar' : '📄 Optimasi Berkas', msg, t),
+                    });
+                    if (!prep.ok) {
+                        this.selectedFile = null;
+                        return;
+                    }
+                    finalFile = prep.file;
+                } else if (file.size > maxMb * 1024 * 1024) {
                     this.showToast('❌ File Terlalu Besar', `Ukuran file maksimal ${maxMb} MB. File Anda: ${(file.size/1024/1024).toFixed(2)} MB`, 'error');
                     event.target.value = '';
                     this.selectedFile = null;
                     return;
                 }
-                this.selectedFile = file;
+
+                this.selectedFile = finalFile;
                 this.removeExistingDokumen = false;
             },
 

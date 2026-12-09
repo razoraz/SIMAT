@@ -1,6 +1,16 @@
 import QRCode from 'qrcode';
+import {
+    compressUploadDocument,
+    formatFileSizeSimat,
+    prepareUploadDocument,
+    syncCompressedFileToInput,
+} from './document-compressor';
 
 window.QRCode = QRCode;
+window.compressUploadDocument = compressUploadDocument;
+window.formatFileSizeSimat = formatFileSizeSimat;
+window.prepareUploadDocument = prepareUploadDocument;
+window.syncCompressedFileToInput = syncCompressedFileToInput;
 
 window.getQrCodeSvg = function(text, margin = 1) {
     if (!text) return '';

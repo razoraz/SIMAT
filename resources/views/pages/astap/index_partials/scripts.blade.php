@@ -13526,15 +13526,29 @@
                     this.rememberCustomPejabat(p.nama, p.nip, p.jabatan);
                 },
 
-                handleDokumenFile(e) {
+                async handleDokumenFile(e) {
                     const file = e.target.files && e.target.files[0];
                     if (!file) return;
-                    if (file.size > 10 * 1024 * 1024) {
-                        this.showToast('Ukuran file dokumen melebihi 10MB!', 'error');
-                        e.target.value = '';
-                        return;
+
+                    if (typeof window.prepareUploadDocument === 'function') {
+                        const prep = await window.prepareUploadDocument(file, {
+                            inputEl: e.target,
+                            maxBytesAfter: 10 * 1024 * 1024,
+                            onToast: (msg, t) => this.showToast(msg, t),
+                        });
+                        if (!prep.ok) {
+                            this.selectedDokumenFile = null;
+                            return;
+                        }
+                        this.selectedDokumenFile = prep.file;
+                    } else {
+                        if (file.size > 10 * 1024 * 1024) {
+                            this.showToast('Ukuran file dokumen melebihi 10MB!', 'error');
+                            e.target.value = '';
+                            return;
+                        }
+                        this.selectedDokumenFile = file;
                     }
-                    this.selectedDokumenFile = file;
                 },
 
                 clearDokumenFile() {

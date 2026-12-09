@@ -105,19 +105,35 @@
                     event.target.value = '';
                     return;
                 }
-                if (file.size > 5 * 1024 * 1024) {
+                this.isUploadingDocType = type;
+                let uploadFile = file;
+                if (typeof window.prepareUploadDocument === 'function') {
+                    const prep = await window.prepareUploadDocument(file, {
+                        inputEl: event.target,
+                        maxBytesAfter: 5 * 1024 * 1024,
+                        onToast: (msg, t) => {
+                            if (t === 'error') alert(msg);
+                            else if (typeof window.showSimatToast === 'function') window.showSimatToast(msg, t);
+                        },
+                    });
+                    if (!prep.ok) {
+                        this.isUploadingDocType = '';
+                        return;
+                    }
+                    uploadFile = prep.file;
+                } else if (file.size > 5 * 1024 * 1024) {
                     alert('Ukuran berkas maksimal 5 MB.');
                     event.target.value = '';
+                    this.isUploadingDocType = '';
                     return;
                 }
 
-                this.isUploadingDocType = type;
                 const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
 
                 try {
                     const fd = new FormData();
                     fd.append('jenis', type);
-                    fd.append('file', file);
+                    fd.append('file', uploadFile);
 
                     const res = await fetch(`/master-data/belanja-barang/${this.selectedItem.id}/upload-dokumen`, {
                         method: 'POST',
