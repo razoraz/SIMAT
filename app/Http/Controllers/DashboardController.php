@@ -3,10 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Models\Astap;
+use App\Models\AstapBastTriwulan;
+use App\Models\AstapBelanjaBarang;
+use App\Models\AstapHibah;
+use App\Models\AstapKemitraan;
+use App\Models\AstapMutasi;
 use App\Models\AstapRegister;
-use App\Models\JenisAstap;
-use App\Models\Unit;
+use App\Models\AstapReklas;
 use App\Models\Distribusi;
+use App\Models\JenisAstap;
+use App\Models\MutasiEksternal;
+use App\Models\PeriodeTutupBuku;
+use App\Models\Unit;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -58,16 +67,7 @@ class DashboardController extends Controller
 
         // 2. Card 2: Harga Aset Keseluruhan (Total Rupiah Dana Aset RSUD Aktif)
         $totalValuasi = (float) Astap::where('is_deleted', 0)->sum('total_realisasi');
-        if ($totalValuasi >= 1000000000) {
-            $hargaAsetFormatted = 'Rp ' . number_format($totalValuasi / 1000000000, 2, ',', '.');
-            $hargaAsetUnit = 'Miliar';
-        } elseif ($totalValuasi >= 1000000) {
-            $hargaAsetFormatted = 'Rp ' . number_format($totalValuasi / 1000000, 2, ',', '.');
-            $hargaAsetUnit = 'Juta';
-        } else {
-            $hargaAsetFormatted = 'Rp ' . number_format($totalValuasi, 0, ',', '.');
-            $hargaAsetUnit = '';
-        }
+        [$hargaAsetFormatted, $hargaAsetUnit, $hargaAsetCompact] = $this->formatRupiahRingkas($totalValuasi);
         $hargaAsetFull = 'Rp ' . number_format($totalValuasi, 0, ',', '.');
 
         // 3. Card 3: Jumlah Unit RSUD & Distribusi Barang
@@ -117,12 +117,33 @@ class DashboardController extends Controller
             $chartKumulatifHargaJuta[] = $runningHargaJuta;
         }
 
-        // 6. Data ASTAP Terbaru dari SQLite DB
-        $recentAstaps = Astap::where('is_deleted', 0)
+        // 6. Data ASTAP Aktif & Komposisi KIB (PMDN 108)
+        $astapsActive = Astap::where('is_deleted', 0)
             ->with(['jenisAstap', 'registers.unit'])
             ->orderBy('id', 'desc')
-            ->get()
-            ->map(function ($a) {
+            ->get();
+
+        $kibBuckets = [
+            'KIB A'     => ['label' => 'KIB A (Tanah)', 'volume' => 0, 'items' => 0, 'valuasi' => 0.0],
+            'KIB B'     => ['label' => 'KIB B (Mesin)', 'volume' => 0, 'items' => 0, 'valuasi' => 0.0],
+            'KIB C'     => ['label' => 'KIB C (Gedung)', 'volume' => 0, 'items' => 0, 'valuasi' => 0.0],
+            'KIB D'     => ['label' => 'KIB D (Jaringan)', 'volume' => 0, 'items' => 0, 'valuasi' => 0.0],
+            'KIB E'     => ['label' => 'KIB E (Lainnya)', 'volume' => 0, 'items' => 0, 'valuasi' => 0.0],
+            'KIB F'     => ['label' => 'KIB F (KDP)', 'volume' => 0, 'items' => 0, 'valuasi' => 0.0],
+            'ATB'       => ['label' => 'ATB (Tak Berwujud)', 'volume' => 0, 'items' => 0, 'valuasi' => 0.0],
+            'ASET LAIN' => ['label' => 'Aset Lain-Lain', 'volume' => 0, 'items' => 0, 'valuasi' => 0.0],
+            'EXTRACOM'  => ['label' => 'Ekstrakomptabel', 'volume' => 0, 'items' => 0, 'valuasi' => 0.0],
+        ];
+
+        $recentAstaps = $astapsActive->map(function ($a) use (&$kibBuckets) {
+                $catKey = $a->category;
+                if (!isset($kibBuckets[$catKey])) {
+                    $catKey = 'KIB B';
+                }
+                $kibBuckets[$catKey]['volume'] += (int) ($a->jumlah_volume ?? 0);
+                $kibBuckets[$catKey]['items']++;
+                $kibBuckets[$catKey]['valuasi'] += (float) ($a->total_realisasi ?? 0);
+
                 $firstReg = $a->registers ? $a->registers->first() : null;
                 
                 // Cari lokasi unit dari registers
@@ -154,6 +175,17 @@ class DashboardController extends Controller
                 ];
             });
 
+        $chartKibLabels = [];
+        $chartKibVolume = [];
+        $chartKibValuasiJuta = [];
+        foreach ($kibBuckets as $key => $bucket) {
+            if ($bucket['items'] > 0 || in_array($key, ['KIB A', 'KIB B', 'KIB C', 'KIB D', 'KIB E', 'ATB'], true)) {
+                $chartKibLabels[] = $bucket['label'];
+                $chartKibVolume[] = $bucket['volume'];
+                $chartKibValuasiJuta[] = round($bucket['valuasi'] / 1000000, 2);
+            }
+        }
+
         // 7. Data Grafik Distribusi per Unit/Ruangan Terbanyak
         $topUnitsDist = AstapRegister::where('astap_registers.is_deleted', 0)
             ->whereNotNull('unit_id')
@@ -175,38 +207,191 @@ class DashboardController extends Controller
         $persenTerdistribusi = $totalAsetRegisterCount > 0 ? round(($totalTerdistribusiUnit / $totalAsetRegisterCount) * 100, 1) : 0;
         $persenBaik = $totalAsetRegisterCount > 0 ? round(($kondisiBaik / $totalAsetRegisterCount) * 100, 1) : 0;
 
+        // 8. Statistik Ekosistem Fitur Tambahan (Belanja Barang, Hibah, Kemitraan, Mutasi, Reklas, BAST/Tutup Buku)
+        $belanjaBarangCount = AstapBelanjaBarang::where('is_deleted', 0)->count();
+        $belanjaBarangValuasi = (float) AstapBelanjaBarang::where('is_deleted', 0)->sum('total_pembelian');
+
+        $hibahMasukCount = AstapHibah::where('is_deleted', 0)->where('tipe_hibah', 'masuk')->count();
+        $hibahKeluarCount = AstapHibah::where('is_deleted', 0)->where('tipe_hibah', 'keluar')->count();
+        $hibahCount = $hibahMasukCount + $hibahKeluarCount;
+        $hibahValuasi = (float) AstapHibah::where('is_deleted', 0)->sum('nilai_aset');
+
+        $today = Carbon::today();
+        $kemitraanRows = AstapKemitraan::where('is_deleted', 0)
+            ->where('status_konsesi', '!=', 'Dibatalkan')
+            ->get(['id', 'status_konsesi', 'tanggal_selesai', 'nilai_aset']);
+
+        $kemitraanCount = $kemitraanRows->count();
+        $kemitraanAktifCount = 0;
+        $kemitraanSegeraBerakhirCount = 0;
+        $kemitraanBerakhirCount = 0;
+        $kemitraanValuasi = 0.0;
+
+        foreach ($kemitraanRows as $km) {
+            $kemitraanValuasi += (float) ($km->nilai_aset ?? 0);
+            $statusKonsesi = $km->status_konsesi ?: 'Aktif';
+            $tglSelesai = !empty($km->tanggal_selesai) ? Carbon::parse($km->tanggal_selesai)->endOfDay() : null;
+
+            if ($statusKonsesi === 'Konsesi Berakhir') {
+                $kemitraanBerakhirCount++;
+            } elseif (in_array($statusKonsesi, ['Aktif', 'Perpanjangan'], true)) {
+                if ($tglSelesai && $tglSelesai->lt($today)) {
+                    $kemitraanBerakhirCount++;
+                } else {
+                    $kemitraanAktifCount++;
+                    if ($tglSelesai && $tglSelesai->lte($today->copy()->addDays(90))) {
+                        $kemitraanSegeraBerakhirCount++;
+                    }
+                }
+            }
+        }
+
+        $mutasiInternalCount = AstapMutasi::where('is_deleted', 0)->count();
+        $mutasiInternalSelesaiCount = AstapMutasi::where('is_deleted', 0)
+            ->whereIn('status', ['Disetujui', 'Selesai', 'Disahkan'])
+            ->count();
+
+        $mutasiEksternalQuery = MutasiEksternal::where('is_deleted', 0)->where('status', '!=', 'Dibatalkan');
+        $mutasiEksternalCount = (clone $mutasiEksternalQuery)->count();
+        $mutasiEksternalMasukCount = (clone $mutasiEksternalQuery)->where('tipe', 'masuk')->count();
+        $mutasiEksternalKeluarCount = (clone $mutasiEksternalQuery)->where('tipe', 'keluar')->count();
+        $mutasiEksternalValuasi = (float) (clone $mutasiEksternalQuery)->sum('nilai_perolehan');
+
+        $reklasCount = AstapReklas::where('is_deleted', 0)->count();
+        $reklasValuasi = (float) AstapReklas::where('is_deleted', 0)->sum('nilai_reklas');
+
+        $bastTriwulanTotalCount = AstapBastTriwulan::where('is_deleted', 0)->count();
+        $bastTriwulanSignedCount = AstapBastTriwulan::where('is_deleted', 0)->where('signed', 1)->count();
+        $tutupBukuLockedCount = PeriodeTutupBuku::where('is_locked', 1)->count();
+        $latestLockedPeriod = PeriodeTutupBuku::where('is_locked', 1)
+            ->orderBy('tahun', 'desc')
+            ->orderBy('id', 'desc')
+            ->first();
+        $periodeAktifLabel = $latestLockedPeriod
+            ? ($latestLockedPeriod->triwulan . ' ' . $latestLockedPeriod->tahun)
+            : 'Belum Dikunci';
+
+        $chartModulTambahanLabels = [
+            'Belanja Barang',
+            'Hibah',
+            'Kemitraan/KSO',
+            'Mutasi Internal',
+            'Mutasi Eksternal',
+            'Reklasifikasi 108',
+        ];
+        $chartModulTambahanCounts = [
+            $belanjaBarangCount,
+            $hibahCount,
+            $kemitraanCount,
+            $mutasiInternalCount,
+            $mutasiEksternalCount,
+            $reklasCount,
+        ];
+        $chartModulTambahanValuasiJuta = [
+            round($belanjaBarangValuasi / 1000000, 2),
+            round($hibahValuasi / 1000000, 2),
+            round($kemitraanValuasi / 1000000, 2),
+            0, // Mutasi internal tidak mengubah valuasi total RSUD
+            round($mutasiEksternalValuasi / 1000000, 2),
+            round($reklasValuasi / 1000000, 2),
+        ];
+
         return [
-            'totalAsetVolumeCount'     => $totalAsetVolumeCount,
-            'totalAsetRegisterCount'   => $totalAsetRegisterCount,
-            'totalAstapMasterCount'    => $totalAstapMasterCount,
-            'totalValuasi'             => $totalValuasi,
-            'hargaAsetFormatted'       => $hargaAsetFormatted,
-            'hargaAsetUnit'            => $hargaAsetUnit,
-            'hargaAsetFull'            => $hargaAsetFull,
-            'totalUnitRsudCount'       => $totalUnitRsudCount,
-            'totalTerdistribusiUnit'   => $totalTerdistribusiUnit,
-            'totalTransaksiDistribusi' => $totalTransaksiDistribusi,
-            'belumTerdistribusi'       => $belumTerdistribusi,
-            'persenTerdistribusi'      => $persenTerdistribusi,
-            'persenBaik'               => $persenBaik,
-            'kondisiBaik'              => $kondisiBaik,
-            'kondisiKurangBaik'        => $kondisiKurangBaik,
-            'kondisiRusakRingan'       => $kondisiRusakRingan,
-            'kondisiRusakBerat'        => $kondisiRusakBerat,
-            'totalRusak'               => $totalRusak,
-            'recentAstaps'             => $recentAstaps,
-            'chartLabels'              => $chartLabels,
-            'chartVolumeData'          => $chartVolumeData,
-            'chartHargaDataJuta'       => $chartHargaDataJuta,
-            'chartKumulatifVolume'     => $chartKumulatifVolume,
-            'chartKumulatifHargaJuta'  => $chartKumulatifHargaJuta,
-            'chartKondisiLabels'       => ['Baik', 'Kurang Baik', 'Rusak Berat'],
-            'chartKondisiData'         => [$kondisiBaik, $kondisiKurangBaik, $kondisiRusakBerat],
+            'totalAsetVolumeCount'        => $totalAsetVolumeCount,
+            'totalAsetRegisterCount'      => $totalAsetRegisterCount,
+            'totalAstapMasterCount'       => $totalAstapMasterCount,
+            'totalValuasi'                => $totalValuasi,
+            'hargaAsetFormatted'          => $hargaAsetFormatted,
+            'hargaAsetUnit'               => $hargaAsetUnit,
+            'hargaAsetCompact'            => $hargaAsetCompact,
+            'hargaAsetFull'               => $hargaAsetFull,
+            'totalUnitRsudCount'          => $totalUnitRsudCount,
+            'totalTerdistribusiUnit'      => $totalTerdistribusiUnit,
+            'totalTransaksiDistribusi'    => $totalTransaksiDistribusi,
+            'belumTerdistribusi'          => $belumTerdistribusi,
+            'persenTerdistribusi'         => $persenTerdistribusi,
+            'persenBaik'                  => $persenBaik,
+            'kondisiBaik'                 => $kondisiBaik,
+            'kondisiKurangBaik'           => $kondisiKurangBaik,
+            'kondisiRusakRingan'          => $kondisiRusakRingan,
+            'kondisiRusakBerat'           => $kondisiRusakBerat,
+            'totalRusak'                  => $totalRusak,
+            'recentAstaps'                => $recentAstaps,
+            'chartLabels'                 => $chartLabels,
+            'chartVolumeData'             => $chartVolumeData,
+            'chartHargaDataJuta'          => $chartHargaDataJuta,
+            'chartKumulatifVolume'        => $chartKumulatifVolume,
+            'chartKumulatifHargaJuta'     => $chartKumulatifHargaJuta,
+            'chartKondisiLabels'          => ['Baik', 'Kurang Baik', 'Rusak Berat'],
+            'chartKondisiData'            => [$kondisiBaik, $kondisiKurangBaik, $kondisiRusakBerat],
             'chartDistribusiStatusLabels' => ['Terdistribusi ke Ruangan', 'Belum Didistribusi (Gudang)'],
             'chartDistribusiStatusData'   => [$totalTerdistribusiUnit, $belumTerdistribusi],
-            'chartTopUnitLabels'       => $chartTopUnitLabels,
-            'chartTopUnitData'         => $chartTopUnitData,
+            'chartTopUnitLabels'          => $chartTopUnitLabels,
+            'chartTopUnitData'            => $chartTopUnitData,
+            'chartKibLabels'              => $chartKibLabels,
+            'chartKibVolume'              => $chartKibVolume,
+            'chartKibValuasiJuta'         => $chartKibValuasiJuta,
+            'chartModulTambahanLabels'    => $chartModulTambahanLabels,
+            'chartModulTambahanCounts'    => $chartModulTambahanCounts,
+            'chartModulTambahanValuasiJuta' => $chartModulTambahanValuasiJuta,
+            'modulStats'                  => [
+                'belanja_barang' => [
+                    'count'   => $belanjaBarangCount,
+                    'valuasi' => $this->formatRupiahRingkas($belanjaBarangValuasi)[2],
+                ],
+                'hibah' => [
+                    'count'   => $hibahCount,
+                    'masuk'   => $hibahMasukCount,
+                    'keluar'  => $hibahKeluarCount,
+                    'valuasi' => $this->formatRupiahRingkas($hibahValuasi)[2],
+                ],
+                'kemitraan' => [
+                    'count'          => $kemitraanCount,
+                    'aktif'          => $kemitraanAktifCount,
+                    'segera_berakhir'=> $kemitraanSegeraBerakhirCount,
+                    'berakhir'       => $kemitraanBerakhirCount,
+                    'valuasi'        => $this->formatRupiahRingkas($kemitraanValuasi)[2],
+                ],
+                'mutasi' => [
+                    'internal'         => $mutasiInternalCount,
+                    'internal_selesai' => $mutasiInternalSelesaiCount,
+                    'eksternal'        => $mutasiEksternalCount,
+                    'eksternal_masuk'  => $mutasiEksternalMasukCount,
+                    'eksternal_keluar' => $mutasiEksternalKeluarCount,
+                    'eksternal_valuasi'=> $this->formatRupiahRingkas($mutasiEksternalValuasi)[2],
+                ],
+                'reklas' => [
+                    'count'   => $reklasCount,
+                    'valuasi' => $this->formatRupiahRingkas($reklasValuasi)[2],
+                ],
+                'bast_tutup_buku' => [
+                    'bast_total'   => $bastTriwulanTotalCount,
+                    'bast_signed'  => $bastTriwulanSignedCount,
+                    'locked_count' => $tutupBukuLockedCount,
+                    'latest_locked'=> $periodeAktifLabel,
+                ],
+            ],
         ];
+    }
+
+    /**
+     * Format nominal rupiah ringkas menjadi [nominalFormatted, satuan, gabungan].
+     *
+     * @return array{0: string, 1: string, 2: string}
+     */
+    private function formatRupiahRingkas(float $amount): array
+    {
+        if ($amount >= 1000000000) {
+            $formatted = 'Rp ' . number_format($amount / 1000000000, 2, ',', '.');
+            return [$formatted, 'Miliar', $formatted . ' Miliar'];
+        }
+        if ($amount >= 1000000) {
+            $formatted = 'Rp ' . number_format($amount / 1000000, 2, ',', '.');
+            return [$formatted, 'Juta', $formatted . ' Juta'];
+        }
+
+        $formatted = 'Rp ' . number_format($amount, 0, ',', '.');
+        return [$formatted, '', $formatted];
     }
 
     /**
